@@ -48,7 +48,7 @@ Nine specs (eight shipped) for parallel implementation; ownership, reserved IDs 
 
 ### Series (Serii) [specified — 2026-11-10]
 Site-independent labels for ministries and recurring gatherings (Mom to Mom, Girls Gathering, Young Professionals, Familii, Fiicele Sarei, El-Betel), each with a public home page of its upcoming events and its other current items. [10-series.md](specs/10-series.md), FR-116–FR-129, ADR-029.
-- **Stages 1 + 2 (spec 10):** series entity and admin page, assignment on any content item, public page `/serie/:slug` (site-exclusive items included, undated items too), a discreet series line below every item type, server rendering, `EventSeries` JSON-LD, per-series RSS, sitemap, `llms.txt`, MCP.
+- **Stages 1 + 2 (spec 10):** series entity and admin page, assignment on any content item, public page `/serie/:slug` (site-exclusive items included, undated items too), the series under card titles and in a bottom collar on posters and videos (with the site), a new card reading order, server rendering, `EventSeries` JSON-LD, per-series RSS, sitemap, `llms.txt`, MCP.
 - **Stage 3 (after spec 01 and its first notification phase):** audiences above series (women, youth, families), filtering the hub by series, push subscriptions per series. Must respect the constraint behind the deferred profile-based views: integrated into the hub or reached from content, never a new destination users must discover (ADR-029).
 
 ## Phase 3 — Future / Out of Scope for Now

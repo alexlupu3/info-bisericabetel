@@ -17,17 +17,18 @@ Two existing concepts sit nearby, and neither fits:
 - **A free-form tag in `data` JSONB.** No migration, but no stable slug, no description or page, no translations, typos split a ministry in two, and no indexable relation.
 - **A `series_id` column on `content_items`.** Simple, but a joint evening of two ministries cannot be expressed, and moving to many-to-many later is a data migration.
 - **A `series` table with a `content_series` join table (chosen).** Stable slugs, a page per series, translations, many-to-many from the start, and no coupling to sites.
-- **Where visitors find series:** a "Serii" menu/index page (a new destination, the reason audiences were deferred) vs. reaching a series only from content (a series line below items, the item page, shared links). The second was chosen.
+- **Where visitors find series:** a "Serii" menu/index page (a new destination, the reason audiences were deferred) vs. reaching a series only from content (the series named on each item, the item page, shared links). The second was chosen.
 
 ## Decision
 1. A Series is its own entity (`series`, `content_series`, `series_translations`). It has **no site scope** (BR-065). The site of each event comes from the item.
-2. Items and series are **many-to-many**. The admin UI keeps one series as the easy path.
+2. Items and series are **many-to-many**, capped at two series per item (a joint event of two ministries; more would read as a list). The admin UI keeps one series as the easy path.
 3. Each published series has a public page `/serie/:slug`, server-rendered like item pages, listing every visible item of the series (BR-066): upcoming events first, then its other items. It has `EventSeries` JSON-LD and its own RSS feed (events only).
 4. Site-exclusive items **do** appear on series pages and feeds, with their site named. This is documented as an exception of the `exclusive_site` rule (BR-006), next to the item page, not as a series rule.
-5. The hub stays the single entry point. There is no series menu or index page, and series are reached from content (the series line below each item) and shared links. Stage 3 (audiences, hub filtering, push per series) must meet the same constraint.
+5. The hub stays the single entry point. There is no series menu or index page, and series are reached from content and shared links: the series name under a card's title, or in the collar at the bottom of a poster or video (FR-122). Stage 3 (audiences, hub filtering, push per series) must meet the same constraint.
 6. Slugs are fixed once a series is first published (BR-068). Only published series are visible anywhere public (BR-067).
 
 ## Consequences
+- Showing the series with the title changes every card: a new reading order (title, series, location, date, site, description, button) and a stretched link instead of one `<a>` around the card, so the series link is not nested. Posters and videos gain a collar that also carries the site label.
 - One new public route family (`/serie/…`). The `serie` path segment is reserved, so a future site-creation flow must reject it.
 - The public item query gains a `series` slug list, a small cost on the hub's hottest query. It is measured at implementation, with a second keyed query as the fallback.
 - BR-006 becomes "hidden from church-wide and other-site listings" instead of an absolute rule. Reviewers must keep the exception limited to `listSeriesContent`.

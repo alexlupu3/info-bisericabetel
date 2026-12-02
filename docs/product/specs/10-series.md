@@ -1,7 +1,7 @@
 # Spec 10 — Series (Serii)
 
 - **Status:** Ready for implementation
-- **Date:** 2026-11-10
+- **Date:** 2026-11-10 (item display revised 2026-11-17)
 - **Reserved IDs:** FR-116 – FR-134 (FR-116 – FR-129 used), BR-065 – BR-069, ADR-029
 - **Migration (provisional):** next free file after `0016_group_section_preview.sql` (`0017_series.sql` today; spec 01 may take it first — whoever merges second renumbers)
 - **Coordination:** [README.md](README.md) row 10
@@ -10,7 +10,7 @@
 
 Many recurring gatherings in the church belong to a specific ministry: Mom to Mom, Girls Gathering, Young Professionals, Familii, Fiicele Sarei, El-Betel. Today each event is an isolated card. Nothing ties together the cards of one ministry, and a visitor who likes one Girls Gathering evening cannot find the next one.
 
-A **Series** ("Serie" in the admin and in public copy) is a named label an editor attaches to content items. Each published series gets a public home page `/serie/:slug` with a short description (what it is, who it is for), an optional call to action, and everything currently published in that series: its upcoming events first, then its other items (posters, texts, videos). Every item in the hub shows its series on a quiet line below it, linking to that page.
+A **Series** ("Serie" in the admin and in public copy) is a named label an editor attaches to content items. Each published series gets a public home page `/serie/:slug` with a short description (what it is, who it is for), an optional call to action, and everything currently published in that series: its upcoming events first, then its other items (posters, texts, videos). Every item in the hub names its series, linking to that page: on cards and texts as a quiet line under the title, on posters and videos in a "collar" attached to the bottom of the media, together with the site.
 
 Series are **independent of sites** (BR-065). Some series happen at one site (Girls Gathering → Centru, Fiicele Sarei → Mănăștur), others are church-wide (El-Betel, Mom to Mom). The site is still known from each item, and the series page shows it next to each event.
 
@@ -19,7 +19,7 @@ Series are **independent of sites** (BR-065). Some series happen at one site (Gi
 ### Goals
 - A `series` entity managed by every admin, with a many-to-many link to content items.
 - A public series page with a description and every visible item of the series from every site, including site-exclusive items: upcoming events first, then the rest.
-- A discreet series line below every item type in the hub (Card, Richtext, Poster, Video), linking to the series page.
+- The series shown on every item type in the hub (Card, Richtext, Poster, Video), linking to the series page, without competing with the title or the artwork (FR-122, §6.4.1). Cards get a new reading order: title, series, location, date and time, site, description, button.
 - The same reach as hub pages: server-rendered head and snapshot, JSON-LD (`EventSeries`), RSS feed per series, sitemap, `llms.txt`, MCP.
 - Translations of the series name and description (manual and AI), same as content.
 
@@ -37,7 +37,7 @@ Series are **independent of sites** (BR-065). Some series happen at one site (Gi
 On 2026-10-15 the standalone Audiences plan (`/v/{slug}` pages) was deferred indefinitely, because it adds "a new destination users have to discover" (`docs/product/roadmap.md`, Phase 2). Series pages are a different shape and respect that constraint:
 
 - The hub stays the single entry point. There is no "Serii" menu, tab or index page.
-- Visitors reach a series page only from content they already see: the series line below an item, the item page, or a link someone shared (WhatsApp, Instagram bio, QR code at the event).
+- Visitors reach a series page only from content they already see: the series name on an item (under a card's title, in a poster's or video's collar), the item page, or a link someone shared (WhatsApp, Instagram bio, QR code at the event).
 - A series page is the ministry's shareable "home", not a second feed to browse.
 
 Stage 3 (audiences, hub filtering) must also meet this constraint: either integrated into the hub, or reachable only from content. ADR-029 records it.
@@ -60,7 +60,7 @@ Stage 3 (audiences, hub filtering) must also meet this constraint: either integr
 ## 4. User flows
 
 ### Visitor
-1. On the hub (any site view), any item of a series (card, text, poster or video) has a quiet line below it: a small series glyph and "Girls Gathering".
+1. On the hub (any site view), a card of a series reads "O seară de închinare" with "Girls Gathering" right under the title. A poster or video of a series has a narrow band attached to its bottom edge with "Girls Gathering" on the left and the site name on the right.
 2. Tapping it opens `/serie/girls-gathering`: cover image, name, the description, an optional button (e.g. "Intră în grupul de WhatsApp"), then "Urmează" with the upcoming events of the series in chronological order, then "Mai multe din serie" with its other items (posters, texts, videos) in hub order. Each item shows its site name in the site's accent colour when it has one site.
 3. With no items at all, the page still shows the description and a short "Nu este nimic publicat momentan în această serie." message. A section with no items is omitted.
 4. "← Înapoi la pagina principală" returns to the hub, in the visitor's remembered site view.
@@ -83,7 +83,7 @@ Stage 3 (audiences, hub filtering) must also meet this constraint: either integr
 
 - **FR-116** — Series entity and admin page. A `series` table (§6.1) is managed on `/admin/series` ("Serii", Conținut group, visible to every admin). From that page an admin can list, create, edit, publish/unpublish, delete, and manage translations. Create and edit happen in a `Dialog` (ADR-027) with the BR-060 unsaved-changes rule. Every write is audited (`series.create`, `series.update`, `series.publish`, `series.unpublish`, `series.delete`, `series.translation.upsert`, `series.translation.delete`).
 - **FR-117** — Slugs. A slug matches `^[a-z0-9]+(?:-[a-z0-9]+)*$`, is 2–60 characters long, and is unique. It is prefilled in the admin from the name (diacritics stripped, `slugifySeries()` in `packages/shared/src/series.ts`). It can be edited while the series has never been published, and is locked afterwards (BR-068). Errors, in this order: `slug must use lowercase letters, digits and single hyphens`; `slug must be 2–60 characters`; `slug already in use`; `slug cannot change after the series was published`.
-- **FR-118** — Assignment. Any content item (all four types) can belong to zero or more series through `content_series`. `POST`/`PATCH /api/admin/content` accept `seriesIds: string[]`, which replaces the whole set. An unknown id returns 400 `unknown series`. `GET /api/admin/content` and `/:id` return `seriesIds`. Duplicating an item copies its series. Archiving, soft-deleting and restoring keep them. A permanent delete removes them (cascade). The admin content form shows a "Serii" multi-select (draft series marked "ciornă").
+- **FR-118** — Assignment. Any content item (all four types) can belong to zero or more series through `content_series`. `POST`/`PATCH /api/admin/content` accept `seriesIds: string[]`, which replaces the whole set. An unknown id returns 400 `unknown series`. `GET /api/admin/content` and `/:id` return `seriesIds`. Duplicating an item copies its series. Archiving, soft-deleting and restoring keep them. A permanent delete removes them (cascade). An item belongs to **at most 2 series**; a third returns 400 `an item can belong to at most 2 series` (two names still read as a joint event, more read as a list). The admin content form shows a "Serii" multi-select (draft series marked "ciornă") that stops offering series once two are chosen.
 - **FR-119** — Translations. `series_translations (series_id, locale, name, description)`, editable through `PUT`/`DELETE /api/admin/series/:id/translations/:locale`. AI translation (`scheduleSeriesTranslation`, fire-and-forget, ADR-010) runs after create and after a change to `name` or `description`, when `OPEN_ROUTER_API_KEY` is set. It never overwrites a translation edited by hand later than the last AI run (same rule as content).
 - **FR-120** — Public API.
   - `GET /api/series?locale=` returns `{ series: PublicSeries[] }` for published series, sorted by translated name (Romanian collation).
@@ -97,7 +97,11 @@ Stage 3 (audiences, hub filtering) must also meet this constraint: either integr
   - the not-found state (`series.notFound`) for unknown or draft slugs.
 
   The language switcher works as on the hub.
-- **FR-122** — Series line. Every item type (Card, Richtext, Poster, Video) that has entries in `series` shows a **series line** directly below the item, in both renderers: one line of small, muted text with a series glyph, listing the series names separated by " · ", each a link to `/serie/<slug>`. It sits outside the item's own link wrapper (never a nested link) and never overlays an image or video. On a series page, that series is left out of the line, and the line disappears when nothing is left. The item page `/i/:itemId` shows the same line under the item. In phone deck tiles the line is hidden, like the site label (ADR-026); it appears once the group is expanded. Design details in §6.4.1.
+- **FR-122** — Series on items. Every item type that has entries in `series` names them, each name a link to `/serie/<slug>`, several joined by " · " (like the date line). Shared rules: the names are set in Franie SLight, upright, in the text colour, smaller than the title; no icon, no eyebrow, no per-series colour. On a series page that series is left out, and the element disappears when nothing is left. The item page `/i/:itemId` shows it the same way. Per type (design in §6.4.1):
+  - **Card:** a series line directly under the title, as its subtitle. Cards get a new reading order for every card, with or without series: title → series → location → date · time → site label → description → CTA button or link arrow. The card is no longer wrapped in one `<a>`: the title carries the external link and stretches it over the card (`::after`), and the series links sit above that overlay.
+  - **Richtext:** the same series line under its title, or at the top of the block when it has no title. The site label stays where it is.
+  - **Poster and Video:** a **collar**, a flush full-width band attached to the bottom edge of the image or player, inside one shared frame, holding the series on the left and the item's site label on the right (stacked when the column is too narrow). The site label moves into the collar. With only a series or only a site the collar holds that one; with neither there is no collar and no frame. The poster's `<a>` wraps the image only; the collar is its sibling. A video's own title stays above the player.
+  - **Phone deck tiles (ADR-026):** cards show the series as one ellipsised line under the title, and the title clamp drops to 2 lines. Posters keep the collar at its height and the image crops from its own bottom; the site name is hidden there as on every tile, leaving a short accent hairline. In a tile the series is plain text, not a link (a tap acts on the tile); the links work once the group is expanded.
 - **FR-123** — Server rendering. `GET /serie/:slug` is server-rendered like `/i/:itemId` (ADR-022), with:
   - a unique `<title>` (`seriesPageTitle()` in `packages/shared/src/seo.ts`) and a description (the first 160 characters of the plain-text description, else the `series.metaFallback` key);
   - canonical, `og:*`, and `og:image` from the cover's 1200×630 derivative (`ensureOgImage`, spec 06), else the hub brand image;
@@ -110,7 +114,7 @@ Stage 3 (audiences, hub filtering) must also meet this constraint: either integr
 - **FR-126** — Discoverability. `sitemap.xml` lists `/serie/<slug>` for every published series. Its `lastmod` is the newest of the series' `updated_at` and its visible items' `updatedAt`. `llms.txt` gains a "Series" section listing each published series' page and feed.
 - **FR-127** — MCP. Both surfaces expose:
   - `list_series` (read-only): published and draft series with `slug`, `name`, `state`, `itemCount`, `upcomingCount`;
-  - an optional `series: string[]` (slugs) on `create_card` and `update_card`, which replaces the set, with `[]` clearing it. Unknown slugs are an error.
+  - an optional `series: string[]` (slugs) on `create_card` and `update_card`, which replaces the set, with `[]` clearing it. Unknown slugs and more than two slugs are errors (FR-118).
 
   `list_cards` returns `series`. The contract lives in `packages/shared/src/mcp-tools.ts`. `pnpm --filter @betel/mcp parity` passes.
 - **FR-128** — Analytics. `POST /api/events` accepts `series_visit`, with `url` = `/serie/<slug>` and `site` = the visitor's remembered site or null. The SPA sends it once per series per 30 minutes (`localStorage` key `betel-track-series-<slug>`, wrapped in try/catch).
@@ -155,9 +159,9 @@ CREATE TABLE series_translations (
 
 Mirror these tables in `schema.ts` (`series`, `contentSeries`, `seriesTranslations`). Check that the `languages` FK matches `group_translations`, and copy whatever `content_translations` / `group_translations` use to mark manual vs. AI edits.
 
-Validation (`packages/shared/src/series.ts`, shared by REST, MCP and the admin form): `SERIES_NAME_MAX = 60`, `SERIES_DESCRIPTION_MAX = 5000`, `SERIES_CTA_MAX = 40`, `link` an absolute `http(s)` URL, `isSeriesSlug`, `slugifySeries`, plus fixed error strings (FR-117 and `name is required`, `name must be at most 60 characters`, `description must be at most 5000 characters`, `link must be an http(s) URL`, `ctaText must be at most 40 characters`, `ctaText requires link`).
+Validation (`packages/shared/src/series.ts`, shared by REST, MCP and the admin form): `SERIES_NAME_MAX = 60`, `SERIES_DESCRIPTION_MAX = 5000`, `SERIES_CTA_MAX = 40`, `link` an absolute `http(s)` URL, `isSeriesSlug`, `slugifySeries`, plus fixed error strings (FR-117 and `name is required`, `name must be at most 60 characters`, `description must be at most 5000 characters`, `link must be an http(s) URL`, `ctaText must be at most 40 characters`, `ctaText requires link`, and `an item can belong to at most 2 series` with `SERIES_PER_ITEM_MAX = 2`).
 
-Why many-to-many: a joint evening (Familii + Young Professionals) is realistic, and moving from a single `series_id` column to a join table later is a data migration. The admin UI still makes "one series" the easy path.
+Why many-to-many: a joint evening (Familii + Young Professionals) is realistic, and moving from a single `series_id` column to a join table later is a data migration. The admin UI still makes "one series" the easy path, and an item is capped at two (FR-118).
 
 Room for stage 3 (audiences): a later `audiences` table plus an `audience_id` (or a join table) on `series`. Nothing in this spec depends on it.
 
@@ -206,26 +210,44 @@ Use the `frontend-design` skill before building.
 - `App.tsx`: `<Route path="/serie/:seriesSlug" element={<SharedPublicRoute page="series" />} />`.
 - `public/pages/SeriesPage.tsx`: fetches `/api/series/:slug` (or reads the inline initial data on first load, like `ItemPage`). It renders the header, the "Urmează" and "Mai multe din serie" sections and the empty and not-found states, and sets `document.title` with `seriesPageTitle()`.
 - Site label on the series page: every item is shown with the resolved site of `resolveItemSite(item, null, sites)`. That covers an exclusive site, or exactly one `sites[]` entry. Items with no single site get no label. `SiteLabel` gains a `site` prop (or a sibling component) instead of overloading `showInAllSites`.
-- `public/components/content/SeriesLine.tsx`: renders `item.series` (minus the current page's series) against the series list loaded once (`SeriesContext`, from `GET /api/series`, like `SitesContext`). Unknown slugs render nothing; an empty result renders nothing. Design in §6.4.1.
-- The feed renderer (`ContentRenderer` / `GroupBlock` grid cells) wraps each item and its `SeriesLine` in one cell, so the line stays attached to its item in grids and the item's own `<a>` wrapper is unchanged.
-- `render-snapshot.ts` prints the same line markup and the series page structure (snapshot parity, ADR-022).
+- `public/components/content/SeriesNames.tsx`: renders `item.series` (minus the current page's series) against the series list loaded once (`SeriesContext`, from `GET /api/series`, like `SitesContext`), as links joined by " · ", or as plain text inside a deck tile. Unknown slugs render nothing; an empty result renders nothing. Used by the card and Richtext series line and by the collar.
+- `public/components/content/MediaCollar.tsx`: the poster and video collar (series + site label), rendered by `PosterItem` and `VideoItem` below the media inside a shared frame. It replaces their current standalone `SiteLabel`.
+- `CardItem.tsx`: the new reading order and the stretched link (the `<article>` is no longer inside `<a>`; the title's link covers the card through `::after`; the CTA stays a styled `<span>` under the overlay). The deck tile CSS in `index.css` (`data-tile` slots) follows the new order.
+- `render-snapshot.ts` prints the same markup, card order and collar, and the series page structure (snapshot parity, ADR-022).
 
-#### 6.4.1 Series line design
+#### 6.4.1 How items show their series
 
-Goal: show the series on every item type without competing with the content. That matters most on posters, whose artwork is the content, and on videos, whose frame belongs to YouTube.
+Decided with the product owner on 2026-11-17 after several mockup rounds. Goal: the series is part of the item's identity (event titles today read "Fiicele Sarei: O femeie după inima Lui"), so it sits with the title, but it never competes with the title or covers the artwork.
 
-Constraint from the code: a Card with a link and a Poster with a link are each wrapped entirely in one `<a>` to the external destination (`CardItem.tsx`, `PosterItem.tsx`). A series link inside them would be a nested link, which is invalid HTML and unreliable on touch. The line therefore lives **outside and below** the item, never inside it.
+Shared typography: Franie SLight, upright, normal case, text colour (not muted), about 15 px on items in the grid and 12.5 px in deck tiles; several series joined by a muted " · ". No icon, no letter-spaced eyebrow, no italic, no pill, no per-series colour (site accents keep their meaning). Each name is a link with a tap target of at least 24 px, underlined on hover and focus. A visually hidden `series.lineLabel` prefix ("Serie:") makes screen readers announce "Serie: Girls Gathering". The series is a `<p>` next to the heading, never inside it, so the heading text stays the title alone.
 
-- **Placement:** directly under the item's surface (under the card, the poster image, the Richtext block, the video frame), in the same grid cell, 6–8 px gap. Same position for all four types, so readers learn it once.
-- **Look:** one line, the small meta text size used by the date/location rows, muted text colour (`--text-muted`-level token from `index.css`), no background, no border, no pill. A small series glyph (a 12–14 px icon in `meta-icons.tsx`, e.g. a stacked-layers or bookmark mark), then the names joined by " · ". The neutral colour keeps site accents meaningful (decided: no per-series colour).
-- **Interaction:** each name is its own link to `/serie/<slug>`. The tap target is extended to at least 24 px high with padding, without changing the visual size. Hover/focus underline the name. The line never truncates a single name to an ellipsis unless it overflows the cell, in which case it wraps to a second line.
-- **Accessibility:** the line is a `<nav>`-less `<p>` (or `<div>`) with a visually hidden prefix from `series.lineLabel` ("Serie:" / "Serii:") so screen readers announce "Serie: Girls Gathering". The glyph is `aria-hidden`.
-- **Never:** an overlay on the poster image or the video frame, a badge in a corner (the poster's link icon already lives bottom-right), or anything that changes the item's own height or layout.
-- **Phone deck tiles (ADR-026):** hidden (`data-tile="hide"`), like the site label and description; shown once the group is expanded.
-- **Series page:** the current series is omitted. An item that also belongs to another series still shows that one.
-- **Item page:** shown below the item, same component.
+**Card** (top to bottom):
+1. media head, when present (16:9 thumbnail; unchanged);
+2. **title**, Franie Bold, the dominant element;
+3. **series line**, about 3 px under the title, so it reads as the title's second line; about 12 px to the next block binds it to the title;
+4. **location** and **date · time**, in today's meta style (`META_ROW_CLASS`, pin and calendar glyphs), location first, rows tightly spaced;
+5. **site label** (`SiteLabel`, today's style and colour), closing the practical block, aligned with the meta rows;
+6. **description**;
+7. **CTA** button (today's outlined button) when `cta` is set, else today's bottom-right link arrow, with enough bottom padding that the arrow never touches the site label.
 
-The implementer validates the final look with the `frontend-design` skill, in both themes and at phone width, against a mixed group (card, poster, video).
+Missing rows collapse: a minimal card is title + date. This order applies to every card, with or without series, so the deck tile slots, the snapshot and the Cypress selectors that assume the date row comes first need the same change.
+
+**Link structure (card).** Today the whole card is one `<a>`, and a series link inside it would be a nested link (invalid HTML, unreliable on touch). The card becomes an `<article>` whose title holds the external `<a>`, stretched over the card with `::after`; the series links get `position: relative` and a higher `z-index`, so they stay clickable while a tap anywhere else opens the item's link. Hover lift and focus ring move to the article (`:focus-within`). Cards without a link keep no overlay.
+
+**Richtext.** Same series line under the title, or at the top of the block when there is no title. Nothing else changes.
+
+**Poster and Video: the collar.** A flush, full-width band on the bottom edge of the image or player, in the same 1 px frame and surface, so the item reads as one object whose body is the media. It holds the series names (same typography as on cards) on the left and the site label (today's style) on the right, sharing a line, and stacking when they do not fit (narrow columns, two series). Series only or site only: that element alone, left-aligned. Neither: no collar and no frame, the media stands alone as today. The poster's link arrow stays inside the image, above the seam. Structure: one `<article>` frame with the media and the collar as siblings, the poster's `<a>` wrapping only the image, so no stretched link is needed. A video's optional title stays above the player. Why the bottom: a poster's own artwork usually carries its headline at the top, and a video reads like a player with its caption under it.
+
+**Phone deck tiles (ADR-026).**
+- Card tile: the series is one ellipsised line under the title; the title clamp drops from 3 to 2 lines when a series is present. Site label, description and CTA stay hidden as today.
+- Poster tile: the tile is a flex column; the collar keeps its height (one line, ellipsis) and the image takes the rest, anchored top, so only the image's bottom is cropped. The site name is hidden as on every tile and remains as a short accent hairline on the seam. A site-only poster has no collar in the tile.
+- In tiles the series names are plain text, not links: a tap acts on the tile (swipe, expand). The links work once the group is expanded.
+
+**Series page:** the current series is omitted from every item; an item that also belongs to another series still shows that one.
+
+**Item page:** the same rendering as in the hub.
+
+The implementer validates the final look with the `frontend-design` skill, in both themes and at phone width, against a mixed group (card, poster, video) and with two series plus a site on a narrow poster.
 
 UI keys, appended to `keys.ts` and `UI_DEFAULTS` with the `series.` prefix:
 
@@ -280,7 +302,7 @@ Check the placeholder syntax against the existing keys and use whatever they use
 - Spec 06: `ensureOgImage` / `ogDerivativePath` for the cover.
 - Spec 05: the MCP tool contract.
 - Spec 09: `navigation.ts`, `Dialog`, BR-060.
-- Spec 08: tile rules (the series line is hidden in tiles).
+- Spec 08: tile rules and `data-tile` slots (§6.4.1 changes the card tile order and adds the collar to poster tiles).
 - Spec 01 (not yet shipped): owns the service-worker denylist and Vite proxy lists. This spec adds `/serie/*/feed.xml` to the lists as they exist today. If spec 01 lands first, add it to `packages/app/src/pwa/denylist.ts` instead.
 
 ## 8. Rollout
@@ -294,9 +316,10 @@ Check the placeholder syntax against the existing keys and use whatever they use
 Cypress (`cypress/e2e/series.cy.ts`, API stubbed):
 - Admin happy flow: create a series → slug prefilled → save draft → publish → slug field locked; assign a series in the content dialog, and the payload contains `seriesIds`.
 - Admin delete confirmation shows the item count.
-- Public: a hub card with `series: ['girls-gathering']` shows the series line, and clicking it opens the series page; the page shows "Urmează" with the stubbed events and "Mai multe din serie" with the other items, in the given order, each with its site label; a section with no items is not rendered; the empty state; the unknown slug state.
-- Poster and video: the series line renders below the item, outside the poster's `<a>` (no `a a` in the DOM), and links to the series page; clicking the poster image still opens its external link.
-- Regression: the series line is not visible in phone deck tiles and appears once the group is expanded; on a series page the current series is left out of the line.
+- Public: a hub card with `series: ['girls-gathering']` shows the series line directly under the title, and clicking it opens the series page while clicking elsewhere on the card still opens the card's link (no `a a` in the DOM); the card's rows come in the FR-122 order; the page shows "Urmează" with the stubbed events and "Mai multe din serie" with the other items, in the given order, each with its site label; a section with no items is not rendered; the empty state; the unknown slug state.
+- Poster and video: the collar renders under the media with the series and the site label, outside the poster's `<a>`; the series links to the series page; clicking the poster image still opens its external link; series-only, site-only and neither (no collar) variants.
+- Admin: a third series cannot be chosen in the content form, and the API stub's 400 is shown.
+- Regression: in phone deck tiles the series is plain text (no link) under a card's title and in a poster's collar; it becomes a link once the group is expanded; on a series page the current series is left out.
 
 Unit (`pnpm test:unit`):
 - `series.ts` slug, slugify and validation, including error order.
@@ -322,7 +345,7 @@ Manual, against a real database (routes and SQL are untested by the suite):
 | T3 | Content assignment (`seriesIds` on create/patch/get, duplicate copies) + media usage | `routes/admin/content.ts`, `routes/admin/media.ts` | T1 |
 | T4 | Public visibility: `series` on items, `listSeriesContent`, `findSeriesBySlug`, public routes | `services/public-content.ts`, `routes/series.ts`, `routes/content.ts` | T1 |
 | T5 | Admin UI: nav item, Series page, dialog, content form field, client | `admin/navigation.ts`, `AdminApp.tsx`, `admin/pages/SeriesPage.tsx`, `admin/components/series/*`, `ContentForm.tsx`, `admin/api/client.ts` | T2, T3 (stub-able) |
-| T6 | Public UI: route, `SeriesPage`, `SeriesContext`, `SeriesLine` (+ grid cell wrapper), site label prop, UI keys, `series_visit` | `App.tsx`, `public/pages/SeriesPage.tsx`, `public/context/SeriesContext.tsx`, `public/components/content/*`, `i18n/keys.ts`, `shared/i18n-defaults.ts`, `routes/events.ts` | T4 (stub-able) |
+| T6 | Public UI: route, `SeriesPage`, `SeriesContext`, `SeriesNames`, card reorder + stretched link, `MediaCollar` for poster/video, tile CSS, site label prop, UI keys, `series_visit` | `App.tsx`, `public/pages/SeriesPage.tsx`, `public/context/SeriesContext.tsx`, `public/components/content/*`, `i18n/keys.ts`, `shared/i18n-defaults.ts`, `routes/events.ts` | T4 (stub-able) |
 | T7 | Server rendering + JSON-LD + snapshot | `routes/pages.ts`, `services/seo/{page-data,page-model,render-head,render-snapshot,structured-data}.ts`, `shared/seo.ts` | T4, T6 markup |
 | T8 | Feeds, sitemap, llms.txt, proxy/denylist | `routes/feed.ts`, `services/rss.ts`, `services/feed-strings.ts`, `services/seo/sitemap.ts`, `routes/sitemap.ts`, `services/llms-txt.ts`, `vite.config.ts` | T4 |
 | T9 | MCP: `list_series`, `series` on card tools | `shared/mcp-tools.ts`, `routes/mcp.ts`, `packages/mcp/src/index.ts` | T2, T3 |
@@ -334,12 +357,12 @@ Decided by the product owner on 2026-11-10:
 - ~~Do `exclusive_site` items appear on series pages?~~ **Yes**, with the site label. The exception is documented as part of the `exclusive_site` rule (BR-006), not as a series rule.
 - ~~Past events on the series page?~~ **No**, only what is upcoming (BR-066).
 - ~~Who manages series?~~ **Every admin.**
-- ~~Phasing?~~ Stages 1 (entity, admin, page, series line) and 2 (SEO, RSS, sitemap, MCP) ship together in this spec. Stage 3 (audiences, hub filtering, push per series) comes after spec 01 and its first notification phase.
+- ~~Phasing?~~ Stages 1 (entity, admin, page, series on items) and 2 (SEO, RSS, sitemap, MCP) ship together in this spec. Stage 3 (audiences, hub filtering, push per series) comes after spec 01 and its first notification phase.
 
 Decided by the product owner on 2026-11-12:
 - ~~Non-dated items on the series page?~~ **Yes.** Every visible item marked as part of the series appears, whatever its type or content (BR-066): upcoming events first, then the rest.
-- ~~Series on Posters and Videos in the hub?~~ **Yes, without being intrusive.** One series line below every item type, outside the item and never over the artwork (FR-122, §6.4.1).
-- ~~A per-series colour?~~ **No.** The series line stays neutral, and site accents keep their meaning.
+- ~~Series on Posters and Videos in the hub?~~ **Yes, without being intrusive.** Never over the artwork (superseded in form on 2026-11-17, below).
+- ~~A per-series colour?~~ **No.** Series names stay neutral, and site accents keep their meaning.
 - ~~Slug locked after the first publish?~~ **Yes** (BR-068).
 - ~~Many-to-many?~~ **Yes**, with a single series as the easy path in the admin.
 - The word is **"Serie"**; code uses `series`.
@@ -347,9 +370,17 @@ Decided by the product owner on 2026-11-12:
 Decided by the product owner on 2026-11-16:
 - ~~Series line on the item page `/i/:itemId`?~~ **Yes, kept.** It is the item page's only way to the ministry's page (FR-122).
 
+Decided by the product owner on 2026-11-17 (design rounds):
+- ~~A quiet line below every item?~~ **Replaced.** The series is part of the item's identity: under the title on cards and texts, in a bottom collar on posters and videos together with the site, which fixes the same "detached label" problem for the site (FR-122, §6.4.1).
+- ~~Card reading order?~~ **Title, series, location, date · time, site, description, button**, for every card.
+- ~~Typography?~~ Upright Franie SLight, smaller than the title, the same on cards and in the collar. No icon, eyebrow or italic.
+- ~~Separator between series?~~ **" · "**, like the date line.
+- ~~How many series per item?~~ **At most 2** (FR-118). More than two reads as a list, not a joint event.
+
 Still open, each with the default this spec uses:
 1. **Audience model shape for stage 3** (one audience per series vs. many). *Default: decide in the stage 3 spec. Nothing here blocks either.*
 2. **Short links to a series page** (for WhatsApp groups and QR codes). *Default: out of scope. The canonical `/serie/<slug>` URL is already short and shares a proper preview.*
+3. **Series name repeated in the title** ("Fiicele Sarei: O femeie după inima Lui" right above "Fiicele Sarei"). *Default: where the series name is shown (hub, series page, item page), a title that starts with the translated name of one of its series followed by `:`, `–`, `—` or `|` is displayed without that prefix (`stripSeriesPrefix()` in `packages/shared/src/series.ts`, case- and diacritic-insensitive). The stored title is unchanged, and `<title>`, share previews, feeds and JSON-LD keep the full title. No match → the full title is shown.*
 
 ## 12. Doc integration
 
@@ -359,9 +390,9 @@ Still open, each with the default this spec uses:
 
 `docs/domain/business-rules.md`
 - BR-006 (amended): "…visible only when that specific site is selected (`GET /api/content?site=<slug>`). **Exceptions:** the item's own page `/i/:itemId` and the pages and feeds of the published series it belongs to (`/serie/:slug`, `/serie/:slug/feed.xml`) show it regardless of the site view, with its site named. This is a hard visibility rule for church-wide and other-site listings regardless of its `sites[]` array."
-- BR-065: Series are independent of sites. A series has no site scope, and its page lists items from every site. The site of each item is still resolved from the item (`exclusive_site`, else a single `sites[]` entry) and shown next to it.
+- BR-065: Series are independent of sites. A series has no site scope, and its page lists items from every site. The site of each item is still resolved from the item (`exclusive_site`, else a single `sites[]` entry) and shown next to it. An item belongs to at most two series.
 - BR-066: A series page lists every item of the series that the hub would consider visible (published, not expired), from every site, whatever its type, through `listSeriesContent` (`services/public-content.ts`): first the upcoming events (items with a `data.startDate` that has not ended, in-progress multi-day included) ordered by `compareEventSchedules`, then every other item in hub display order; each list is capped at 100. Group membership is ignored on the series page. A series feed lists only the upcoming events (feeds are event feeds, BR-025). Ended events disappear, as on the hub.
-- BR-067: Only published series are public. A draft series has no page (404), no series line, no feed, and no sitemap or `llms.txt` entry, and is absent from every item's `series` list. Its assignments are kept and appear when it is published.
+- BR-067: Only published series are public. A draft series has no page (404), is not shown on items, has no feed, and no sitemap or `llms.txt` entry, and is absent from every item's `series` list, so no item shows it. Its assignments are kept and appear when it is published.
 - BR-068: A series slug can change only until the series is first published (`first_published_at`). Afterwards it is fixed, because shared links and printed QR codes point at it.
 - BR-069: Deleting a series removes only its assignments and translations, never its items. Soft-deleting, archiving or restoring an item keeps its series. A permanent delete removes them. Duplicating an item copies them.
 
@@ -375,7 +406,7 @@ Still open, each with the default this spec uses:
 
 Plus, on **Content Item** → Relationships: "may belong to zero or more Series (`content_series`)". On **AnalyticsEvent**: add `series_visit` to the event types.
 
-`docs/domain/content-model.md` — new section "Series" after "Groups": what a series is, the difference from a group (identity vs. layout), N:M, the public page and the series line rules (FR-122), BR-065–BR-069 links. Duplication section: "series assignments are copied".
+`docs/domain/content-model.md` — new section "Series" after "Groups": what a series is, the difference from a group (identity vs. layout), N:M, the public page and how items show their series (FR-122: card order, collar), BR-065–BR-069 links. Duplication section: "series assignments are copied".
 
 `docs/domain/glossary.md`
 > | Serie (Series) | A named ministry or recurring gathering (e.g. Mom to Mom) that content items are labelled with; it has a public page `/serie/:slug` listing its upcoming events and its other current items. Not a Group (layout on the hub) and not a Site (location) | FR-116 – FR-129 |
