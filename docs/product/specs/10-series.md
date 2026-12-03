@@ -30,6 +30,7 @@ Series are **independent of sites** (BR-065). Some series happen at one site (Gi
 - **Past events** on the series page. Items follow the hub's expiry rules, so ended events are gone (decided).
 - A per-series accent colour. Site accents keep their meaning (§11 Q4).
 - Short links that point at a series page (§11 Q6).
+- **Recurring events** (an event repeating daily, weekly, monthly or every *n* periods, with cancellations and pauses). Deferred to its own future spec; the direction and the questions to settle are in `docs/product/roadmap.md` → Phase 3 → "Recurring events".
 - Series analytics in the admin dashboard. Visits are recorded (FR-128), and the MCP tools show them through `byEventType`.
 
 ### 2.1 Relationship to the deferred profile-based views

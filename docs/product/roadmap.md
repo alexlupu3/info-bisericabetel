@@ -59,6 +59,32 @@ Site-independent labels for ministries and recurring gatherings (Mom to Mom, Gir
 - Users should be able to complete forms without leaving the app.
 - Current workaround: curated links pointing to Google Forms.
 
+### Recurring events — deferred [noted 2026-12-03]
+Raised while specifying series ([10-series.md](specs/10-series.md)) and deliberately left out of it. Today every event card is one occurrence with one `startDate` (BR-013–BR-015, BR-035), so editors duplicate weekly or monthly gatherings by hand. When picked up, this becomes its own spec on top of series.
+
+**Intent:** an event (typically one that belongs to a series) can be marked recurring: daily, weekly (chosen weekdays), monthly, or every *n* days / weeks / months. Exceptions must be cheap: cancel one occurrence, change one occurrence, pause for a period, and stop the recurrence to restart it from a future date (possibly with a different rhythm).
+
+**Preferred direction (not decided):**
+- A template item holds the rule (a subset of iCal RRULE, so a per-series `.ics` export stays possible). A job materialises the occurrences as ordinary content items over a short horizon (e.g. next 4 occurrences or 60 days). Each occurrence is then a normal item, so visibility, expiry, RSS, `Event` JSON-LD, analytics and short links keep working unchanged, and each one can carry its own topic (e.g. one Fiicele Sarei evening's subject). The alternative, computing occurrences at read time from one item, would touch every reader of `startDate` and makes per-occurrence content awkward.
+- Each occurrence is keyed by (rule, date). The generator never recreates a cancelled date and never overwrites an occurrence edited by hand.
+- Times stay Romanian local time (ADR-023), so DST changes don't shift meetings.
+- Exception operations, from one admin screen listing upcoming occurrences:
+  - **Cancel** one date. Optionally the card stays visible as "does not take place" instead of disappearing.
+  - **Edit** one occurrence (different topic or time). It detaches from the template, and later template changes no longer touch it.
+  - **Pause** from date to date (e.g. summer break). Generated, unedited occurrences in the range are cancelled.
+  - **Resume from** a date. The current rule ends there, and a new rule (same or different rhythm) starts on that date.
+
+**Questions to settle before a spec:**
+1. **What the hub shows:** only the next occurrence of each recurrence, or every occurrence in the horizon? (Leaning: only the next one in the hub, all of them on the series page, so a weekly gathering doesn't fill a group.)
+2. **Does recurrence require a series?** (Leaning: no, but series is its natural home and its page benefits most.)
+3. **Per-occurrence topics:** do editors fill in each occurrence's title ahead of time, or do occurrences appear with a generic title (the series name) until they get a topic?
+4. **Status of generated occurrences:** published directly, or created as drafts for review? (Leaning: published.)
+5. **Monthly semantics:** by weekday position ("second Thursday", "first Saturday"), by day of month ("the 15th"), or both? (Leaning: weekday position is the common church case; offer both if cheap.)
+6. **Horizon:** how far ahead to generate (count vs. days), and is it configurable per rule?
+7. **Cancelled occurrences in feeds and JSON-LD:** dropped, or kept with `eventStatus: EventCancelled`?
+8. **Multi-day and untimed events:** can a multi-day event recur, and how does the end date move with it?
+9. **Notifications (spec 01):** should a generated occurrence trigger the "new event" push, or only the first one of a rule?
+
 ### Push notifications (PWA) — reminders and manual alerts
 - **Event reminder:** user opts in to be reminded about a specific dated content item.
 - **Manual content alert:** admin-triggered notification for new content added to a site, with admin controls to prevent notification spam for minor changes.
