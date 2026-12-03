@@ -35,6 +35,18 @@ export const UI_KEYS = {
   SECTION_SHOW_LESS: 'section.showLess',
   SECTION_EXPANDED: 'section.expanded',
   SECTION_COLLAPSED: 'section.collapsed',
+  // Spec 10 (series)
+  SERIES_UPCOMING: 'series.upcoming',
+  SERIES_MORE: 'series.more',
+  SERIES_EMPTY: 'series.empty',
+  SERIES_NOT_FOUND: 'series.notFound',
+  SERIES_BACK_TO_HUB: 'series.backToHub',
+  SERIES_CTA_DEFAULT: 'series.ctaDefault',
+  SERIES_LINE_LABEL: 'series.lineLabel',
+  SERIES_META_FALLBACK: 'series.metaFallback',
+  // Spec 10 — rendered server-side by the series feed
+  FEED_TITLE_SERIES: 'feed.title.series',
+  FEED_DESCRIPTION_SERIES: 'feed.description.series',
 } as const
 
 export { UI_DEFAULTS } from '@betel/shared'
