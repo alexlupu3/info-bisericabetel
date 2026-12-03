@@ -7,6 +7,8 @@ import { useToast } from '../../context/ToastContext'
 import ShortLinksTab from './ShortLinksTab'
 import ImagePicker from './ImagePicker'
 import SiteLinkOverrides from './SiteLinkOverrides'
+import SeriesPicker from '../series/SeriesPicker'
+import { seriesErrorMessage } from '../series/series-errors'
 import { CONTENT_TYPES, formToPayload, itemToForm, isSameValue, type FormData } from './form-model'
 import { DialogBody, DialogFooter } from '../ui/Dialog'
 
@@ -111,6 +113,13 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
     enabled: !!item,
   })
 
+  // Every series, drafts included (FR-118); shares the Serii page's cache.
+  const { data: seriesList } = useQuery({
+    queryKey: ['admin-series'],
+    queryFn: () => api.series.list(),
+    staleTime: 30_000,
+  })
+
   const nonDefaultLanguages = (langData?.languages ?? []).filter(l => !l.isDefault && l.enabled)
   const isEdit = !!item
   const isTranslating = isEdit && transLocale !== ''
@@ -171,7 +180,7 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
         onSaved(saved ?? null)
         return
       }
-    } catch (e: any) { setError(e.message) }
+    } catch (e: any) { setError(seriesErrorMessage(e.message)) }
     setBusy(false)
   }
 
@@ -519,6 +528,13 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
             </div>
           )}
         </div>
+
+        {/* Series (spec 10, FR-118): every content type, below the site scope */}
+        <SeriesPicker
+          value={form.seriesIds}
+          series={seriesList ?? []}
+          onChange={seriesIds => set({ seriesIds })}
+        />
       </>)}
 
       </DialogBody>

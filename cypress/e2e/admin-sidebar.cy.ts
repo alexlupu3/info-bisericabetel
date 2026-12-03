@@ -5,8 +5,8 @@
  */
 import { contentItem, stubAdmin, visitAdmin } from '../support/helpers/admin'
 
-const SUPER_LINKS = ['content', 'media', 'archive', 'analytics', 'locations', 'users', 'translations', 'logs', 'error-logs', 'sql']
-const ADMIN_LINKS = ['content', 'media', 'archive', 'analytics']
+const SUPER_LINKS = ['content', 'series', 'media', 'archive', 'analytics', 'locations', 'users', 'translations', 'logs', 'error-logs', 'sql']
+const ADMIN_LINKS = ['content', 'series', 'media', 'archive', 'analytics']
 const SUPER_ONLY = SUPER_LINKS.filter(l => !ADMIN_LINKS.includes(l))
 
 function stubPages() {
@@ -16,7 +16,7 @@ function stubPages() {
 describe('Admin sidebar — desktop', () => {
   beforeEach(() => stubPages())
 
-  it('super-admin: four labelled groups, ten links, current page marked, no top bar', () => {
+  it('super-admin: four labelled groups, eleven links, current page marked, no top bar', () => {
     cy.viewport(1280, 800)
     stubAdmin({ role: 'super-admin' })
     visitAdmin('/admin/content')
@@ -38,14 +38,14 @@ describe('Admin sidebar — desktop', () => {
     cy.get('[data-testid="nav-content"]').should('not.have.attr', 'aria-current')
   })
 
-  it('regular admin: a flat list of four pages, no headings, email and "Admin" in the footer', () => {
+  it('regular admin: a flat list of five pages, no headings, email and "Admin" in the footer', () => {
     cy.viewport(1280, 800)
     stubAdmin({ role: 'admin' })
     visitAdmin('/admin/content')
 
     cy.get('nav[aria-label="Navigare admin"]').within(() => {
       cy.get('h2').should('not.exist')
-      cy.get('a[data-testid^="nav-"]').should('have.length', 4)
+      cy.get('a[data-testid^="nav-"]').should('have.length', 5)
     })
     ADMIN_LINKS.forEach(id => cy.get(`[data-testid="nav-${id}"]`).should('be.visible'))
     SUPER_ONLY.forEach(id => cy.get(`[data-testid="nav-${id}"]`).should('not.exist'))

@@ -10,6 +10,7 @@ export type FormData = {
   title: string; body: string; description: string; date: string; endDate: string; startTime: string; location: string; link: string; cta: string; imageUrl: string; url: string
   name: string; thumbnail: string
   siteLinks: Record<string, string>
+  seriesIds: string[]
 }
 
 export function itemToForm(item?: ContentItem | null): FormData {
@@ -35,6 +36,7 @@ export function itemToForm(item?: ContentItem | null): FormData {
     name:        d.name       ?? '',
     thumbnail:   d.thumbnail  ?? '',
     siteLinks:   d.siteLinks ?? {},
+    seriesIds:   item?.seriesIds ?? [],
   }
 }
 
@@ -75,6 +77,7 @@ export function formToPayload(f: FormData) {
     exclusiveSite: f.exclusiveSite,
     groupId: f.groupId || null,
     expiresAt: f.expiresAt || null,
+    seriesIds: f.seriesIds,
     data,
   }
 }
