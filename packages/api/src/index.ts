@@ -11,6 +11,8 @@ import { contentRoutes } from './routes/content.js'
 import { authRoutes } from './routes/auth.js'
 import { adminContentRoutes } from './routes/admin/content.js'
 import { adminGroupsRoutes } from './routes/admin/groups.js'
+import { adminSeriesRoutes } from './routes/admin/series.js'
+import { seriesRoutes } from './routes/series.js'
 import { adminMediaRoutes } from './routes/admin/media.js'
 import { adminUsersRoutes } from './routes/admin/users.js'
 import { adminSitesRoutes } from './routes/admin/sites.js'
@@ -144,9 +146,11 @@ async function start() {
   // All API routes are registered under the /api prefix
   await app.register(sitesRoutes, { prefix: '/api' })
   await app.register(contentRoutes, { prefix: '/api' })
+  await app.register(seriesRoutes, { prefix: '/api' })
   await app.register(authRoutes, { prefix: '/api' })
   await app.register(adminContentRoutes, { prefix: '/api' })
   await app.register(adminGroupsRoutes, { prefix: '/api' })
+  await app.register(adminSeriesRoutes, { prefix: '/api' })
   await app.register(adminMediaRoutes, { prefix: '/api' })
   await app.register(adminUsersRoutes, { prefix: '/api' })
   await app.register(adminSitesRoutes, { prefix: '/api' })

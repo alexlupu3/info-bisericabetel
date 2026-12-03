@@ -20,15 +20,23 @@ function newest(items: Array<{ updatedAt: Date | string }>): string | null {
   return max
 }
 
-/** Pure: sitemap entries from the all-sites list and each site's list. */
+/**
+ * Pure: sitemap entries from the all-sites list, each site's list and each published
+ * series (spec 10 FR-126: `lastmod` is the newest of the series' own `updatedAt` and its
+ * visible items' `updatedAt`).
+ */
 export function sitemapEntries(
   allItems: SitemapItem[],
   siteLists: Array<{ slug: string; items: SitemapItem[] }>,
+  seriesLists: Array<{ slug: string; updatedAt: Date | string; items: SitemapItem[] }> = [],
 ): SitemapEntry[] {
   const entries: SitemapEntry[] = [{ path: '/', lastmod: newest(allItems) }]
   for (const s of siteLists) entries.push({ path: `/${s.slug}`, lastmod: newest(s.items) })
+  for (const s of seriesLists) {
+    entries.push({ path: `/serie/${encodeURIComponent(s.slug)}`, lastmod: newest([{ updatedAt: s.updatedAt }, ...s.items]) })
+  }
   const seen = new Map<string, string>()
-  for (const it of [...allItems, ...siteLists.flatMap(s => s.items)]) {
+  for (const it of [...allItems, ...siteLists.flatMap(s => s.items), ...seriesLists.flatMap(s => s.items)]) {
     if (!seen.has(it.id)) seen.set(it.id, isoDay(it.updatedAt))
   }
   for (const [id, lastmod] of seen) entries.push({ path: `/i/${id}`, lastmod })

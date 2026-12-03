@@ -1,6 +1,6 @@
 import { eq, and, ne } from 'drizzle-orm'
 import { db } from '../db/client.js'
-import { languages, contentTranslations, groupTranslations, uiTranslations } from '../db/schema.js'
+import { languages, contentTranslations, groupTranslations, uiTranslations, seriesTranslations } from '../db/schema.js'
 import { mergePartialTranslation, sanitizeTranslatedLocation } from './event-location.js'
 
 const OPEN_ROUTER_BASE = 'https://openrouter.ai/api/v1'
@@ -33,7 +33,7 @@ interface OpenRouterResult {
 interface TranslationLogBase {
   service: 'ai-translation'
   model: string
-  entityType: 'content' | 'group' | 'ui'
+  entityType: 'content' | 'group' | 'series' | 'ui'
   entityId: string
   mode: 'full' | 'partial'
   targetLocales: string[]
@@ -337,6 +337,97 @@ export async function scheduleGroupTranslation(groupId: string, title: string): 
     }
     } catch (err) {
       console.error(JSON.stringify({ service: 'ai-translation', event: 'unhandled_error', entityType: 'group', entityId: groupId, error: String(err) }))
+    }
+  })
+}
+
+export type SeriesTranslatableKey = 'name' | 'description' | 'ctaText'
+
+/**
+ * Series texts (spec 10 FR-119, ADR-010): translates `name`, `description` and `ctaText`
+ * after create (no `changedKeys`) and after a change to any of them (`changedKeys`).
+ * Locales that already have a row get only the changed fields (overwriting them, hand edits
+ * included, as for content and groups); locales without a row get every field. Empty source
+ * values are not sent: the translated column is set to null (Romanian fallback).
+ */
+export async function scheduleSeriesTranslation(
+  seriesId: string,
+  source: { name: string; description: string; ctaText: string | null },
+  changedKeys?: SeriesTranslatableKey[],
+): Promise<void> {
+  setImmediate(async () => {
+    try {
+    const apiKey = buildApiKey()
+    if (!apiKey) {
+      console.warn(JSON.stringify({ service: 'ai-translation', event: 'skipped_no_api_key', entityType: 'series', entityId: seriesId }))
+      return
+    }
+
+    const targetLocales = await getTargetLocales()
+    if (targetLocales.length === 0) return
+
+    const ALL_KEYS: SeriesTranslatableKey[] = ['name', 'description', 'ctaText']
+    const existing = await db.select({ locale: seriesTranslations.locale }).from(seriesTranslations)
+      .where(eq(seriesTranslations.seriesId, seriesId))
+    const existingLocales = new Set(existing.map(r => r.locale))
+
+    const batches: Array<{ locales: Array<{ code: string; name: string }>; keys: SeriesTranslatableKey[]; mode: 'full' | 'partial' }> = changedKeys
+      ? [
+          { locales: targetLocales.filter(l => existingLocales.has(l.code)), keys: changedKeys, mode: 'partial' },
+          { locales: targetLocales.filter(l => !existingLocales.has(l.code)), keys: ALL_KEYS, mode: 'full' },
+        ]
+      : [{ locales: targetLocales, keys: ALL_KEYS, mode: 'full' }]
+
+    for (const batch of batches) {
+      if (batch.locales.length === 0 || batch.keys.length === 0) continue
+      const text = (k: SeriesTranslatableKey) => {
+        const v = source[k]
+        return typeof v === 'string' && v.trim() !== '' ? v : null
+      }
+      const toSend = Object.fromEntries(batch.keys.filter(k => text(k) !== null).map(k => [k, text(k)]))
+      const cleared = batch.keys.filter(k => text(k) === null)
+
+      const logBase: Omit<TranslationLogBase, 'durationMs'> = {
+        service: 'ai-translation',
+        model: MODEL,
+        entityType: 'series',
+        entityId: seriesId,
+        mode: batch.mode,
+        targetLocales: batch.locales.map(l => l.code),
+        translatedKeys: Object.keys(toSend),
+      }
+
+      let translations: Record<string, unknown> = {}
+      if (Object.keys(toSend).length > 0) {
+        const startMs = Date.now()
+        try {
+          const result = await callOpenRouter(apiKey, JSON.stringify(toSend), batch.locales)
+          translations = result.translations
+          logSuccess({ ...logBase, durationMs: result.durationMs }, result.usage)
+        } catch (err) {
+          logFailure(logBase, Date.now() - startMs, err)
+          continue
+        }
+      }
+
+      for (const { code } of batch.locales) {
+        const translated = (translations[code] && typeof translations[code] === 'object' ? translations[code] : {}) as Record<string, unknown>
+        const values: Partial<Record<SeriesTranslatableKey, string | null>> = {}
+        for (const k of Object.keys(toSend) as SeriesTranslatableKey[]) {
+          if (typeof translated[k] === 'string') values[k] = translated[k] as string
+        }
+        for (const k of cleared) values[k] = null
+        if (Object.keys(values).length === 0) continue
+        await db.insert(seriesTranslations)
+          .values({ seriesId, locale: code, ...values, updatedAt: new Date() })
+          .onConflictDoUpdate({
+            target: [seriesTranslations.seriesId, seriesTranslations.locale],
+            set: { ...values, updatedAt: new Date() },
+          })
+      }
+    }
+    } catch (err) {
+      console.error(JSON.stringify({ service: 'ai-translation', event: 'unhandled_error', entityType: 'series', entityId: seriesId, error: String(err) }))
     }
   })
 }

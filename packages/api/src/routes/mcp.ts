@@ -18,6 +18,7 @@ import { MCP_SESSION_LIMITS, SessionRegistry } from '../services/mcp-sessions.js
 import { invalidContentData } from '../services/content-validation.js'
 import { applyLocation } from '../services/event-location.js'
 import { dropTranslatedLocation } from '../services/content-translations.js'
+import { listAdminSeries, resolveSeriesSlugs, seriesByItem, setItemSeries } from '../services/series.js'
 import { toolContract, toolNames, type ToolHandlers, type ToolResult } from '@betel/shared/mcp-tools'
 
 const UPLOADS_DIR = process.env.UPLOADS_DIR || join(process.cwd(), '..', 'uploads')
@@ -66,6 +67,13 @@ function buildMcpServer(): McpServer {
         .where(ne(groups.state, 'deleted'))
         .orderBy(asc(groups.orderPosition)),
     ),
+
+    // ── list_series (spec 10 FR-127) ────────────────────────────
+    list_series: async () => viaService(async () => ({
+      series: (await listAdminSeries()).map(s => ({
+        slug: s.slug, name: s.name, state: s.state, itemCount: s.itemCount, upcomingCount: s.upcomingCount,
+      })),
+    })),
 
     // ── list_media ──────────────────────────────────────────────
     list_media: async () => ok(await db.select().from(media)),
@@ -123,15 +131,18 @@ function buildMcpServer(): McpServer {
     },
 
     // ── list_cards ──────────────────────────────────────────────
-    list_cards: async () => ok(
-      await db.select().from(contentItems)
+    list_cards: async () => {
+      const cards = await db.select().from(contentItems)
         .where(and(eq(contentItems.type, 'card'), ne(contentItems.state, 'deleted')))
-        .orderBy(asc(contentItems.orderPosition)),
-    ),
+        .orderBy(asc(contentItems.orderPosition))
+      // Assigned series slugs, drafts included, sorted by series name (FR-127).
+      const assigned = await seriesByItem(cards.map(c => c.id))
+      return ok(cards.map(c => ({ ...c, series: (assigned.get(c.id) ?? []).map(s => s.slug) })))
+    },
 
     // ── create_card ─────────────────────────────────────────────
     create_card: async ({ title, description, thumbnail, startDate, endDate, startTime, location, link, cta,
-             sites: sitesList, exclusiveSite, groupId }) => {
+             sites: sitesList, exclusiveSite, groupId, series: seriesSlugs }) => {
       const normalizedExclusive = exclusiveSite?.length ? exclusiveSite : null
       if (normalizedExclusive) {
         const [row] = await db.select({ slug: sites.slug }).from(sites).where(eq(sites.slug, normalizedExclusive))
@@ -152,6 +163,17 @@ function buildMcpServer(): McpServer {
       const dataError = applyLocation('card', data) ?? invalidContentData('card', data)
       if (dataError) return err(dataError)
 
+      // Series slugs → ids with the FR-118 errors (unknown series, more than two).
+      let seriesIds: string[] = []
+      if (seriesSlugs !== undefined) {
+        try {
+          seriesIds = await resolveSeriesSlugs(seriesSlugs)
+        } catch (e) {
+          if (isServiceError(e)) return err(e.message)
+          throw e
+        }
+      }
+
       const item = await db.transaction(async (tx) => {
         await tx.execute(sql`SELECT pg_advisory_xact_lock(1001)`)
         const [{ max }] = await tx.select({ max: sql<number>`COALESCE(MAX(order_position), -1)` })
@@ -165,6 +187,7 @@ function buildMcpServer(): McpServer {
           orderPosition: max + 1,
           state:         'draft',
         }).returning()
+        if (seriesIds.length > 0) await setItemSeries(tx, row.id, seriesIds)
         return row
       })
 
@@ -176,16 +199,16 @@ function buildMcpServer(): McpServer {
         userEmail: MCP_ACTOR,
         action:    'content.create',
         entityId:  item.id,
-        detail:    { type: 'card', via: 'mcp', exclusiveSite: normalizedExclusive },
+        detail:    { type: 'card', via: 'mcp', exclusiveSite: normalizedExclusive, ...(seriesIds.length > 0 && { seriesIds }) },
       })
       scheduleContentTranslation(item.id, data)
 
-      return ok({ ...item, orderPosition })
+      return ok({ ...item, orderPosition, seriesIds })
     },
 
     // ── update_card ─────────────────────────────────────────────
     update_card: async ({ id, title, description, thumbnail, startDate, endDate, startTime, location, link, cta,
-             sites: sitesList, exclusiveSite }) => {
+             sites: sitesList, exclusiveSite, series: seriesSlugs }) => {
       const [existing] = await db.select().from(contentItems)
         .where(and(eq(contentItems.id, id), eq(contentItems.type, 'card'), ne(contentItems.state, 'deleted')))
       if (!existing) return err(`card "${id}" not found or is not an active card`)
@@ -234,18 +257,33 @@ function buildMcpServer(): McpServer {
       const dataError = applyLocation('card', mergedData) ?? invalidContentData('card', mergedData)
       if (dataError) return err(dataError)
 
-      const [updated] = await db.update(contentItems).set({
-        ...(hasDataChanges && { data: mergedData }),
-        ...(sitesPatch ?? {}),
-        ...(exclusiveProvided && { exclusiveSite: normalizedExclusive }),
-        updatedAt: new Date(),
-      }).where(and(eq(contentItems.id, id), eq(contentItems.type, 'card'), ne(contentItems.state, 'deleted'))).returning()
+      // Series (FR-127): omitted keeps the set, [] clears it.
+      let seriesIds: string[] | undefined
+      if (seriesSlugs !== undefined) {
+        try {
+          seriesIds = await resolveSeriesSlugs(seriesSlugs)
+        } catch (e) {
+          if (isServiceError(e)) return err(e.message)
+          throw e
+        }
+      }
+
+      const updated = await db.transaction(async (tx) => {
+        const [row] = await tx.update(contentItems).set({
+          ...(hasDataChanges && { data: mergedData }),
+          ...(sitesPatch ?? {}),
+          ...(exclusiveProvided && { exclusiveSite: normalizedExclusive }),
+          updatedAt: new Date(),
+        }).where(and(eq(contentItems.id, id), eq(contentItems.type, 'card'), ne(contentItems.state, 'deleted'))).returning()
+        if (row && seriesIds !== undefined) await setItemSeries(tx, id, seriesIds)
+        return row
+      })
 
       await logAudit({
         userEmail: MCP_ACTOR,
         action:    'content.update',
         entityId:  id,
-        detail:    { via: 'mcp', ...(exclusiveProvided ? { exclusiveSite: normalizedExclusive } : {}) },
+        detail:    { via: 'mcp', ...(exclusiveProvided ? { exclusiveSite: normalizedExclusive } : {}), ...(seriesIds !== undefined && { seriesIds }) },
       })
 
       if (hasDataChanges) {
@@ -260,7 +298,8 @@ function buildMcpServer(): McpServer {
         if ('location' in oldData && !('location' in mergedData)) await dropTranslatedLocation(id)
       }
 
-      return ok(updated)
+      const assigned = await seriesByItem([id])
+      return ok({ ...updated, seriesIds: (assigned.get(id) ?? []).map(s => s.id) })
     },
 
     // ── publish_card ────────────────────────────────────────────

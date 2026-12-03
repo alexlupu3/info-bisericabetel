@@ -279,3 +279,21 @@ test('sitemap: hub, site pages and each visible item once, lastmod from updatedA
   assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>/)
   assert.match(xml, /<url><loc>http[^<]+\/i\/b<\/loc><lastmod>2026-10-07<\/lastmod><\/url>/)
 })
+
+test('sitemap: one entry per published series, lastmod = newest of the series and its items (spec 10)', () => {
+  const a = { id: 'a', updatedAt: '2026-10-05T10:00:00Z' }
+  const x = { id: 'x', updatedAt: '2026-10-09T10:00:00Z' }
+  const entries = sitemapEntries([a], [], [
+    { slug: 'girls-gathering', updatedAt: '2026-10-01T10:00:00Z', items: [a, x] },
+    { slug: 'mom-to-mom', updatedAt: '2026-10-08T10:00:00Z', items: [a] },
+    { slug: 'el-betel', updatedAt: new Date('2026-10-03T10:00:00Z'), items: [] },
+  ])
+  assert.deepEqual(entries, [
+    { path: '/', lastmod: '2026-10-05' },
+    { path: '/serie/girls-gathering', lastmod: '2026-10-09' },
+    { path: '/serie/mom-to-mom', lastmod: '2026-10-08' },
+    { path: '/serie/el-betel', lastmod: '2026-10-03' },
+    { path: '/i/a', lastmod: '2026-10-05' },
+    { path: '/i/x', lastmod: '2026-10-09' },
+  ])
+})

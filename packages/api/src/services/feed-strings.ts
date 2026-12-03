@@ -16,6 +16,8 @@ export const FEED_STRING_KEYS = [
   'feed.title.site',
   'feed.description',
   'feed.description.site',
+  'feed.title.series',
+  'feed.description.series',
   'feed.when',
   'feed.where',
   'feed.details',

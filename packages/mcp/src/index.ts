@@ -2,6 +2,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { toolContract, toolNames, type ToolHandlers, type ToolResult } from '@betel/shared/mcp-tools'
+import { SERIES_ERRORS, validateItemSeriesIds } from '@betel/shared'
 
 const apiUrl = (process.env.BETEL_API_URL || 'http://localhost:3100/api').replace(/\/$/, '')
 const email = process.env.BETEL_EMAIL
@@ -121,6 +122,32 @@ async function passThrough(res: Response): Promise<ToolResult> {
   return text(message, true)
 }
 
+// ── Series (spec 10 FR-127) ─────────────────────────────────────
+// The remote surface resolves slugs in services/series.ts; here the authenticated admin
+// list does it, with the same error messages, before the content REST call gets seriesIds.
+
+type AdminSeriesRow = { id: string; slug: string; name: string; state: string; itemCount: number; upcomingCount: number }
+
+async function fetchAdminSeries(): Promise<{ ok: true; series: AdminSeriesRow[] } | { ok: false; result: ToolResult }> {
+  const res = await apiFetch('/admin/series')
+  const { ok, data } = await jsonResponse(res)
+  if (!ok) return { ok: false, result: errorText('Error', data) }
+  return { ok: true, series: ((data as { series?: AdminSeriesRow[] }).series ?? []) }
+}
+
+/** Slugs → ids: duplicates collapse; more than two or an unknown slug is an error (FR-118). */
+async function resolveSeriesSlugs(slugs: string[]): Promise<{ ok: true; ids: string[] } | { ok: false; result: ToolResult }> {
+  const distinct = [...new Set(slugs)]
+  const shapeError = validateItemSeriesIds(distinct)
+  if (shapeError) return { ok: false, result: text(shapeError, true) }
+  if (distinct.length === 0) return { ok: true, ids: [] }
+  const listed = await fetchAdminSeries()
+  if (!listed.ok) return listed
+  const bySlug = new Map(listed.series.map(s => [s.slug, s.id]))
+  if (!distinct.every(s => bySlug.has(s))) return { ok: false, result: text(SERIES_ERRORS.unknownSeries, true) }
+  return { ok: true, ids: distinct.map(s => bySlug.get(s)!) }
+}
+
 const handlers: ToolHandlers = {
   list_sites: async () => {
     const res = await apiFetch('/sites')
@@ -134,6 +161,15 @@ const handlers: ToolHandlers = {
     const { ok, data } = await jsonResponse(res)
     if (!ok) return errorText('Error', data)
     return text(JSON.stringify(data, null, 2))
+  },
+
+  list_series: async () => {
+    const listed = await fetchAdminSeries()
+    if (!listed.ok) return listed.result
+    const series = listed.series.map(s => ({
+      slug: s.slug, name: s.name, state: s.state, itemCount: s.itemCount, upcomingCount: s.upcomingCount,
+    }))
+    return text(JSON.stringify({ series }, null, 2))
   },
 
   list_media: async () => {
@@ -169,16 +205,35 @@ const handlers: ToolHandlers = {
     const res = await apiFetch('/admin/content')
     const { ok, data } = await jsonResponse(res) as { ok: boolean; data: { items?: unknown[] } }
     if (!ok) return errorText('Error', data)
-    const cards = (data.items ?? []).filter((i: any) => i.type === 'card')
+    const listed = await fetchAdminSeries()
+    if (!listed.ok) return listed.result
+    // seriesIds → slugs, in the admin list's order (series name), as on the remote surface.
+    const order = new Map(listed.series.map((s, i) => [s.id, i]))
+    const slugOf = new Map(listed.series.map(s => [s.id, s.slug]))
+    const cards = (data.items ?? []).filter((i: any) => i.type === 'card').map((i: any) => {
+      const { seriesIds = [], ...rest } = i as { seriesIds?: string[] }
+      const series = [...seriesIds]
+        .filter(id => slugOf.has(id))
+        .sort((a, b) => order.get(a)! - order.get(b)!)
+        .map(id => slugOf.get(id)!)
+      return { ...rest, series }
+    })
     return text(JSON.stringify(cards, null, 2))
   },
 
-  create_card: async ({ title, description, thumbnail, startDate, endDate, startTime, location, link, cta, sites, exclusiveSite, groupId }) => {
+  create_card: async ({ title, description, thumbnail, startDate, endDate, startTime, location, link, cta, sites, exclusiveSite, groupId, series }) => {
+    let seriesIds: string[] | undefined
+    if (series !== undefined) {
+      const resolved = await resolveSeriesSlugs(series)
+      if (!resolved.ok) return resolved.result
+      seriesIds = resolved.ids
+    }
     const body = {
       type: 'card',
       sites: sites ?? [],
       exclusiveSite: exclusiveSite ?? null,
       groupId: groupId ?? null,
+      ...(seriesIds !== undefined && { seriesIds }),
       data: {
         title,
         ...(description !== undefined && { description }),
@@ -201,7 +256,7 @@ const handlers: ToolHandlers = {
     return text(`Card created (draft):\n${JSON.stringify(data, null, 2)}`)
   },
 
-  update_card: async ({ id, title, description, thumbnail, startDate, endDate, startTime, location, link, cta, sites, exclusiveSite }) => {
+  update_card: async ({ id, title, description, thumbnail, startDate, endDate, startTime, location, link, cta, sites, exclusiveSite, series }) => {
     const dataFields: Record<string, unknown> = {}
     if (title !== undefined) dataFields.title = title
     if (description !== undefined) dataFields.description = description
@@ -217,6 +272,11 @@ const handlers: ToolHandlers = {
     if (Object.keys(dataFields).length > 0) body.data = dataFields
     if (sites !== undefined) body.sites = sites
     if (exclusiveSite !== undefined) body.exclusiveSite = exclusiveSite
+    if (series !== undefined) {
+      const resolved = await resolveSeriesSlugs(series)
+      if (!resolved.ok) return resolved.result
+      body.seriesIds = resolved.ids
+    }
 
     const res = await apiFetch(`/admin/content/${id}`, {
       method: 'PATCH',

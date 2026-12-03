@@ -1,8 +1,9 @@
 // MCP parity check (spec 05 §9, FR-084): connects to the stdio server (spawns the
 // bundled dist/index.js) and to the remote /mcp endpoint, then
 //   - always: diffs tools/list (name, description, inputSchema, annotations);
-//   - with --calls: calls the read-only analytics tools and list_short_links with a
-//     fixed input set on both transports and deep-compares the parsed JSON.
+//   - with --calls: calls the read-only analytics tools, list_short_links, list_series and
+//     list_cards (series slugs per card) with a fixed input set on both transports and
+//     deep-compares the parsed JSON.
 // Exits 1 on the first difference. Write tools are never called.
 //
 // Env: BETEL_MCP_URL (e.g. http://localhost:3100/mcp), MCP_SECRET, and the stdio
@@ -119,6 +120,9 @@ async function main() {
       ['get_short_link_stats', {}],
       ['list_short_links', {}],
       ['list_short_links', { limit: 2 }],
+      // Spec 10: series list and a card read that carries series slugs.
+      ['list_series', {}],
+      ['list_cards', {}],
     ]
     if (itemId) {
       cases.push(

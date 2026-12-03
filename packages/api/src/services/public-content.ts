@@ -1,11 +1,16 @@
 // Server-side "visible items" query of the public hub, shared by GET /api/content,
 // the server-rendered pages and sitemap (spec 03) and the RSS feed (spec 02).
 // Extracted unchanged in behaviour from routes/content.ts (spec 02 §6.3).
+// Series pages and feeds (spec 10) use listSeriesContent from this module: it shares
+// visibilityFilter() but not siteFilter() — the only place the BR-006 series exception lives.
 
 import { and, asc, eq, isNull, or, gt, sql, getTableColumns, type SQL } from 'drizzle-orm'
+import type { PublicSeries } from '@betel/shared'
+import { isSeriesSlug } from '@betel/shared'
 import { db } from '../db/client.js'
-import { contentItems, groups, contentTranslations, groupTranslations } from '../db/schema.js'
+import { contentItems, groups, contentTranslations, groupTranslations, series, seriesTranslations, contentSeries } from '../db/schema.js'
 import { CHURCH_TIME_ZONE } from './time.js'
+import { selectUpcomingEvents as selectUpcoming } from './upcoming-events.js'
 
 import { DEFAULT_LOCALE } from './locale.js'
 
@@ -15,13 +20,24 @@ export interface PublicContentOptions { site: string | null; locale: string }
 
 /**
  * A row of content_items plus `groupTitle` and `groupPreview` (the group's section-preview
- * switch; null for ungrouped items), with `data` merged with the locale's translation.
+ * switch; null for ungrouped items), with `data` merged with the locale's translation, and
+ * `series`: the slugs of its published series sorted by name (spec 10 FR-120).
  */
 export type PublicContentItem = typeof contentItems.$inferSelect & {
   groupTitle: string | null
   groupPreview: boolean | null
   data: Record<string, unknown>
+  series: string[]
 }
+
+// Slugs of the item's published series, sorted by name; '{}' when none (spec 10 §6.2).
+// Drafts never appear (BR-067).
+const seriesSlugsColumn = sql<string[]>`COALESCE((
+  SELECT array_agg(s.slug ORDER BY s.name, s.slug)
+  FROM content_series cs
+  JOIN series s ON s.id = cs.series_id
+  WHERE cs.content_item_id = ${contentItems.id} AND s.state = 'published'
+), '{}'::text[])`
 
 // Site-exclusive items belong to exactly one site and are hidden from the all-sites view.
 // When a site is selected: include items exclusive to that site OR non-exclusive items
@@ -90,6 +106,7 @@ async function queryVisible(where: SQL | undefined, locale: string): Promise<Pub
         ...getTableColumns(contentItems),
         groupTitle: groups.title,
         groupPreview: groups.sectionPreview,
+        series: seriesSlugsColumn,
         translatedData: contentTranslations.data,
         translatedGroupTitle: groupTranslations.title,
       })
@@ -125,6 +142,7 @@ async function queryVisible(where: SQL | undefined, locale: string): Promise<Pub
       ...getTableColumns(contentItems),
       groupTitle: groups.title,
       groupPreview: groups.sectionPreview,
+      series: seriesSlugsColumn,
     })
     .from(contentItems)
     .leftJoin(groups, eq(contentItems.groupId, groups.id))
@@ -164,3 +182,98 @@ export async function findPublicItem(id: string, locale: string): Promise<Public
 // Pure, DB-free implementation lives in upcoming-events.ts so renderers and tests can use it
 // without a database connection.
 export { selectUpcomingEvents } from './upcoming-events.js'
+
+// ── Series (spec 10) ──────────────────────────────────────────────
+
+/**
+ * The visible items of one series (BR-066), from every site: no siteFilter(), which is the
+ * BR-006 exception for series (§6.2.1). `events` are the upcoming events in chronological
+ * order, `items` every other visible item in hub display order. Neither list is capped.
+ */
+export async function listSeriesContent(opts: { seriesId: string; locale: string }): Promise<{ events: PublicContentItem[]; items: PublicContentItem[] }> {
+  const inSeries = sql`EXISTS (
+    SELECT 1 FROM content_series cs
+    WHERE cs.content_item_id = ${contentItems.id} AND cs.series_id = ${opts.seriesId}
+  )`
+  const visible = await queryVisible(and(visibilityFilter(), inSeries), opts.locale)
+  const events = selectUpcoming(visible, Number.POSITIVE_INFINITY)
+  const eventIds = new Set(events.map(e => e.id))
+  return { events, items: visible.filter(it => !eventIds.has(it.id)) }
+}
+
+type SeriesRow = typeof series.$inferSelect
+
+/** Field-wise translation merge with Romanian fallback (FR-119): empty translated values fall back. */
+function toPublicSeries(row: SeriesRow, tr: { name: string | null; description: string | null; ctaText: string | null } | null): PublicSeries {
+  const pick = (translated: string | null | undefined, base: string) =>
+    typeof translated === 'string' && translated.trim() !== '' ? translated : base
+  return {
+    slug: row.slug,
+    name: pick(tr?.name, row.name),
+    description: pick(tr?.description, row.description),
+    coverImage: row.coverImage,
+    link: row.link,
+    // No Romanian CTA text means none in any language (the UI then uses series.ctaDefault).
+    ctaText: row.ctaText === null ? null : pick(tr?.ctaText, row.ctaText),
+  }
+}
+
+async function queryPublishedSeries(locale: string, slug?: string): Promise<Array<{ row: SeriesRow; pub: PublicSeries }>> {
+  const where = slug === undefined
+    ? eq(series.state, 'published')
+    : and(eq(series.state, 'published'), eq(series.slug, slug))
+  if (!locale || locale === DEFAULT_LOCALE) {
+    const rows = await db.select().from(series).where(where)
+    return rows.map(row => ({ row, pub: toPublicSeries(row, null) }))
+  }
+  const rows = await db
+    .select({
+      row: series,
+      trName: seriesTranslations.name,
+      trDescription: seriesTranslations.description,
+      trCtaText: seriesTranslations.ctaText,
+    })
+    .from(series)
+    .leftJoin(seriesTranslations, and(eq(seriesTranslations.seriesId, series.id), eq(seriesTranslations.locale, locale)))
+    .where(where)
+  return rows.map(r => ({
+    row: r.row,
+    pub: toPublicSeries(r.row, { name: r.trName, description: r.trDescription, ctaText: r.trCtaText }),
+  }))
+}
+
+const roCollator = new Intl.Collator('ro', { sensitivity: 'base' })
+
+/** Published series with translated texts (Romanian fallback), sorted by translated name (Romanian collation). */
+export async function listPublicSeries(locale: string): Promise<PublicSeries[]> {
+  const rows = await queryPublishedSeries(locale)
+  return rows
+    .map(r => r.pub)
+    .sort((a, b) => roCollator.compare(a.name, b.name) || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0))
+}
+
+/** A published series merged with its translation (field-wise Romanian fallback), or null (unknown or draft). */
+export async function findSeriesBySlug(slug: string, locale: string): Promise<(PublicSeries & { id: string; updatedAt: Date }) | null> {
+  if (!isSeriesSlug(slug)) return null
+  const [found] = await queryPublishedSeries(locale, slug)
+  return found ? { ...found.pub, id: found.row.id, updatedAt: found.row.updatedAt } : null
+}
+
+/**
+ * Per series id: `itemCount` (publicly visible items, BR-066) and `upcomingCount` (of which
+ * items with a startDate, i.e. upcoming or in-progress events). Kept here so the visibility
+ * rule stays in one module (BR-025). Series without visible items are absent.
+ */
+export async function countVisibleBySeries(): Promise<Map<string, { itemCount: number; upcomingCount: number }>> {
+  const rows = await db
+    .select({
+      seriesId: contentSeries.seriesId,
+      itemCount: sql<number>`count(*)::int`,
+      upcomingCount: sql<number>`count(*) FILTER (WHERE coalesce(trim(${contentItems.data}->>'startDate'), '') <> '')::int`,
+    })
+    .from(contentItems)
+    .innerJoin(contentSeries, eq(contentSeries.contentItemId, contentItems.id))
+    .where(visibilityFilter())
+    .groupBy(contentSeries.seriesId)
+  return new Map(rows.map(r => [r.seriesId, { itemCount: Number(r.itemCount), upcomingCount: Number(r.upcomingCount) }]))
+}

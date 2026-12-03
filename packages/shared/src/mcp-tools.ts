@@ -49,6 +49,9 @@ export const compare = z.boolean().optional()
 export const siteSlug = z.string().min(1).optional()
   .describe('Restrict to one church site (slug from list_sites). Omit for all sites.')
 
+// Series slugs on the card tools (spec 10 FR-127): the whole set, at most two, drafts allowed.
+const seriesSchema = z.array(z.string()).describe('Series slugs (from list_series, draft series included) this card belongs to; replaces the whole set. At most 2. Pass [] to remove every series; omit to keep the current set.')
+
 const readOnly = { readOnlyHint: true } as const
 const write = { readOnlyHint: false } as const
 
@@ -62,6 +65,11 @@ export const toolContract = {
   },
   list_groups: {
     description: 'List all content groups. Use group IDs when attaching a card to a group.',
+    input: {},
+    annotations: readOnly,
+  },
+  list_series: {
+    description: 'List every series (ministries or recurring gatherings such as "Girls Gathering"), published and draft, with slug, name, state, itemCount (publicly visible items) and upcomingCount (of which upcoming events). Use slugs in the "series" field of create_card / update_card. Published series have a public page /serie/<slug>.',
     input: {},
     annotations: readOnly,
   },
@@ -80,7 +88,7 @@ export const toolContract = {
     annotations: { readOnlyHint: false, idempotentHint: false },
   },
   list_cards: {
-    description: 'List all card content items (including drafts and archived). Returns id, state, data, and site scoping.',
+    description: 'List all card content items (including drafts and archived). Returns id, state, data, site scoping and series (assigned series slugs, draft series included).',
     input: {},
     annotations: readOnly,
   },
@@ -99,6 +107,7 @@ export const toolContract = {
       sites: z.array(z.string()).optional().describe('Site slugs to show this card on; omit or pass [] for all sites'),
       exclusiveSite: z.string().optional().describe('Restrict card to exactly one site (mutually exclusive with sites[])'),
       groupId: z.string().uuid().optional().describe('ID of the group to attach this card to'),
+      series: seriesSchema.optional(),
     },
     annotations: { readOnlyHint: false, idempotentHint: false },
   },
@@ -117,6 +126,7 @@ export const toolContract = {
       cta: z.string().optional().describe('New CTA label'),
       sites: z.array(z.string()).optional().describe('New site slugs array'),
       exclusiveSite: z.string().optional().describe('New exclusive site slug; pass empty string to clear'),
+      series: seriesSchema.optional(),
     },
     annotations: { readOnlyHint: false, idempotentHint: true },
   },
