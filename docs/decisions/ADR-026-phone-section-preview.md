@@ -42,3 +42,7 @@ User testing found the fan of three tiles hard to take in. The collapsing mechan
 5. **Per-group opt-out** as a column, for the same reason as the pin: `groups.section_preview BOOLEAN NOT NULL DEFAULT true` (migration `0016_group_section_preview.sql`), editable in the admin group dialog and carried to the public feed as `groupPreview` on each grouped item so the app and the snapshot agree (FR-115, BR-059). Rejected: a global setting (groups differ: a prayer-request list reads better as a list), and a per-site setting (the choice is about the group's content).
 
 Consequences: swiping adds gesture code and a state beyond expanded/collapsed that resets on reload; keyboard and screen-reader users cannot swipe and expand with the button (unchanged); crawlers still see every item in order; tile content stays clipped until the group is opened; all tiles of a group share the tallest tile's height.
+
+## Update History
+
+- 2026-12-03: Series in deck tiles (ADR-029, FR-122, FR-098). Card tiles follow the new card order: title (clamped to 3 lines, 2 when a series is shown), the series as one ellipsised line of plain text, then the location and date rows. Poster tiles become a flex column whose series collar keeps its height while the image fills the rest and crops from its own bottom. In collapsed tiles series names are plain text, not links, so the gestures above are unchanged; the switch keys on the collapsed phone state, not on `previewTile`, so desktop and expanded groups render links.

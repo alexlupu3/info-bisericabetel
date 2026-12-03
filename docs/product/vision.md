@@ -17,9 +17,10 @@
   - bookmarked or curated links
   - filtering content by church site
   - an option to view all church-wide content
+  - series: ministries and recurring gatherings (e.g. Mom to Mom) that content is labelled with, each with a public page reached from the content itself (FR-116 – FR-129, ADR-029)
 - Out of scope (for now — see `docs/product/roadmap.md`):
   - member accounts or any authentication on the public hub
-  - profile/audience-based views (youth, family, etc.) — deferred indefinitely
+  - standalone profile/audience-based pages (youth, family, etc.) — deferred indefinitely. The deferral applies to separate pages; audiences are revisited as stage 3 of Series, under the same constraint of no new destination users must discover (ADR-029)
   - in-app forms (external Google Forms links are used instead) and push notifications — Phase 3
   - public third-party API access (API key layer is pending)
 - Constraints already known:

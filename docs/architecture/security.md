@@ -1,6 +1,6 @@
 # Security
 
-All REST paths below include the `/api` prefix under which every API route is registered (`packages/api/src/index.ts`). The remote MCP endpoint (`/mcp`), the short-link redirect (`/s/:code`), the event feeds (`/feed.xml`, `/:siteSlug/feed.xml`), `/llms.txt`, `/uploads/*` (including the generated `/uploads/og/*`) and `/health` are outside that prefix. Environment variables are documented in [configuration.md](configuration.md).
+All REST paths below include the `/api` prefix under which every API route is registered (`packages/api/src/index.ts`). The remote MCP endpoint (`/mcp`), the short-link redirect (`/s/:code`), the event feeds (`/feed.xml`, `/:siteSlug/feed.xml`, `/serie/:slug/feed.xml`), the server-rendered series page (`/serie/:slug`), `/llms.txt`, `/uploads/*` (including the generated `/uploads/og/*`) and `/health` are outside that prefix. Environment variables are documented in [configuration.md](configuration.md).
 
 ## Security Baseline
 
@@ -15,7 +15,7 @@ All REST paths below include the `/api` prefix under which every API route is re
 
 ### Authorization
 - **Roles:** `admin` and `super-admin` (stored in `users.role`; note the hyphen). Checks are per-route `preHandler`s after `app.authenticate` verifies the JWT.
-- **admin or super-admin:** content (`/api/admin/content/*`), groups, media, short links (including `PATCH …/short-links/:shortLinkId` and `GET …/short-links/:shortLinkId/preview`), analytics, and read-only listings of languages (`GET /api/admin/languages`) and UI translations (`GET /api/admin/translations`).
+- **admin or super-admin:** content (`/api/admin/content/*`), groups, media, short links (including `PATCH …/short-links/:shortLinkId` and `GET …/short-links/:shortLinkId/preview`), series (`/api/admin/series/*`, open to every admin role, FR-116) and the `seriesIds` field of content writes, analytics, and read-only listings of languages (`GET /api/admin/languages`) and UI translations (`GET /api/admin/translations`).
 - **super-admin only:**
   - users: `/api/admin/users` list, create, delete, and `POST /api/admin/users/:id/reset-password`
   - site edits: `PATCH /api/admin/sites/:slug`
@@ -25,14 +25,15 @@ All REST paths below include the `/api` prefix under which every API route is re
   - error logs: `/api/admin/error-logs`
   - SQL console: `POST /api/admin/sql` (see "SQL console" below)
 - **Admin menu:** the admin sidebar shows a menu page only to roles whose route guard renders it (`packages/app/src/admin/navigation.ts` drives both); routes outside the menu, such as the legacy unlinked `/admin/groups` (ADR-002), are not linked and keep their own guard. It is presentation only and never replaces the API's role checks; the API may allow more than a page exposes (e.g. `admin` may read languages and UI translations, while the Traduceri page is super-admin only).
-- **Public (no auth):** `GET /api/sites`, `GET /api/content`, `GET /api/languages`, `GET /api/translations`, `POST /api/events`, `POST /api/errors`, `POST /api/auth/login`, `POST /api/setup`, `GET /s/:code`, `/uploads/*`, `/health`, `GET /robots.txt`, `GET /sitemap.xml`, `GET /feed.xml`, `GET /:siteSlug/feed.xml`, `GET /llms.txt` (published, non-expired items only, through the same `listPublicContent` gate as the hub; XML-escaped, no HTML), the server-rendered pages `GET /`, `GET /:siteSlug`, `GET /i/:itemId`, and `GET /api/content/:id` (visible items only — published and not expired, the same rule as `GET /api/content`; drafts and archived items return 404, deleted ones 410).
+- **Public (no auth):** `GET /api/sites`, `GET /api/content`, `GET /api/series`, `GET /api/series/:slug`, `GET /api/languages`, `GET /api/translations`, `POST /api/events`, `POST /api/errors`, `POST /api/auth/login`, `POST /api/setup`, `GET /s/:code`, `/uploads/*`, `/health`, `GET /robots.txt`, `GET /sitemap.xml`, `GET /feed.xml`, `GET /:siteSlug/feed.xml`, `GET /llms.txt` (published, non-expired items only, through the same `listPublicContent` gate as the hub; XML-escaped, no HTML), the server-rendered pages `GET /`, `GET /:siteSlug`, `GET /i/:itemId`, `GET /serie/:slug`, `GET /serie/:slug/feed.xml`, and `GET /api/content/:id` (visible items only — published and not expired, the same rule as `GET /api/content`; drafts and archived items return 404, deleted ones 410).
+- **Series exposure:** the public series endpoints, the series page, its feed, the sitemap and `llms.txt` expose only published series and visible items (BR-067); draft series names never appear in public JSON, snapshots or feeds, and every item's public `series` list holds published slugs only. Site-exclusive items appear on a published series' page and feed with their site named (BR-006 exceptions). `POST /api/events` accepts `series_visit` only with `url` = `/serie/<valid-slug>`.
 
 ### Rate limiting
 `@fastify/rate-limit` is registered with `global: false`, so only routes that opt in are limited:
 - `POST /api/events`: 60 requests per minute per IP.
 - `POST /api/errors`: 20 requests per minute per IP.
 - `POST /api/admin/sql`: 30 requests per minute (plugin default key, per IP).
-- `GET /feed.xml`, `GET /:siteSlug/feed.xml`, `GET /llms.txt`: 120 requests per minute per IP.
+- `GET /feed.xml`, `GET /:siteSlug/feed.xml`, `GET /serie/:slug/feed.xml`, `GET /llms.txt`: 120 requests per minute per IP.
 - `POST /mcp`: 120 requests per minute per IP (checked before the secret, so guessing is throttled too).
 
 `POST /api/auth/login` and `POST /api/setup` are **not** rate-limited.
@@ -106,7 +107,7 @@ The system processes very little personal data (admin accounts, anonymous analyt
 ### Audit requirements
 FR-023 requires every content and configuration change to be logged (who, what, when). `logAudit` (`packages/api/src/db/audit.ts`) writes to `audit_log` and never throws, so an audit failure is silently dropped rather than failing the request. The log is viewable by super-admins at `/api/admin/logs`.
 
-Currently audited: content create, update, publish, archive, delete, restore, permanent-delete and duplicate; content and group translation upsert and delete; `group.delete`; language create, update and delete; `translation.bulk-upsert`; `translation.ai-generate`; `reset_password`; `sql_query` and `sql_query_blocked` (SQL console); `short-link.create` and `short-link.delete` (all paths: admin UI, REST, MCP; `detail.via` is `admin` or `mcp`); and `media.upload` (remote MCP only). Writes through the remote MCP endpoint are attributed to `mcp@betel` with no user ID.
+Currently audited: content create, update, publish, archive, delete, restore, permanent-delete and duplicate; content and group translation upsert and delete; `group.delete`; language create, update and delete; `translation.bulk-upsert`; `translation.ai-generate`; `reset_password`; `sql_query` and `sql_query_blocked` (SQL console); `short-link.create` and `short-link.delete` (all paths: admin UI, REST, MCP; `detail.via` is `admin` or `mcp`); `series.create`, `series.update`, `series.publish`, `series.unpublish`, `series.delete`, `series.translation.upsert` and `series.translation.delete`; and `media.upload` (remote MCP only). Writes through the remote MCP endpoint are attributed to `mcp@betel` with no user ID.
 
 Permanent delete purges an item's history by design: `DELETE /api/admin/content/:id/permanent` deletes every audit entry with that `entity_id` (and the item's analytics events) before writing a single `content.permanent-delete` entry, which records who removed the item and when. `audit_log` is therefore not append-only for permanently deleted items; this is intended (repository owner decision, 2026-10-17). See [content-model.md](../domain/content-model.md).
 
