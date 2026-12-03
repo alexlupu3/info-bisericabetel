@@ -31,6 +31,7 @@ export type SeoPage =
   | { kind: 'hub' }
   | { kind: 'site'; siteName: string }
   | { kind: 'item'; title: string | null; siteName: string | null }
+  | { kind: 'series'; seriesName: string }
   | { kind: 'not-found'; message: string }
 
 const TITLE_SEPARATOR = ' – '
@@ -46,9 +47,16 @@ export function pageTitle(page: SeoPage, names: SeoNames = SEO_DEFAULT_NAMES): s
       const context = page.siteName ?? names.orgName
       return page.title ? `${page.title}${TITLE_SEPARATOR}${context}` : `${names.siteName}${TITLE_SEPARATOR}${context}`
     }
+    case 'series':
+      return seriesPageTitle(page.seriesName, names)
     case 'not-found':
       return `${page.message.trim().replace(/[.!…]+$/, '')}${TITLE_SEPARATOR}${names.siteName}`
   }
+}
+
+/** `<title>` of a series page `/serie/:slug` (spec 10, FR-123): "<series> – <org>". */
+export function seriesPageTitle(seriesName: string, names: SeoNames = SEO_DEFAULT_NAMES): string {
+  return `${seriesName.trim() || names.siteName}${TITLE_SEPARATOR}${names.orgName}`
 }
 
 function sentence(text: string): string {

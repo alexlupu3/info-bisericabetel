@@ -158,3 +158,39 @@ export const groupTranslations = pgTable('group_translations', {
 }, t => [
   unique().on(t.groupId, t.locale),
 ])
+
+// Series (spec 10, 0017_series): site-independent ministry labels; N:M with content items (max 2 per item).
+export const series = pgTable('series', {
+  id:               uuid('id').primaryKey().defaultRandom(),
+  slug:             text('slug').notNull().unique(),
+  name:             text('name').notNull(),
+  description:      text('description').notNull().default(''),
+  coverImage:       text('cover_image'),
+  link:             text('link'),
+  ctaText:          text('cta_text'),
+  state:            text('state').$type<'draft' | 'published'>().notNull().default('draft'),
+  /** Set on the first publish; the slug is locked once set (BR-068). */
+  firstPublishedAt: timestamp('first_published_at', { withTimezone: true }),
+  createdAt:        timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt:        timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+export const contentSeries = pgTable('content_series', {
+  contentItemId: uuid('content_item_id').notNull().references(() => contentItems.id, { onDelete: 'cascade' }),
+  seriesId:      uuid('series_id').notNull().references(() => series.id, { onDelete: 'cascade' }),
+}, t => [
+  primaryKey({ columns: [t.contentItemId, t.seriesId] }),
+  index('content_series_series_idx').on(t.seriesId),
+])
+
+export const seriesTranslations = pgTable('series_translations', {
+  id:          uuid('id').primaryKey().defaultRandom(),
+  seriesId:    uuid('series_id').notNull().references(() => series.id, { onDelete: 'cascade' }),
+  locale:      text('locale').notNull().references(() => languages.code, { onDelete: 'cascade' }),
+  name:        text('name'),
+  description: text('description'),
+  ctaText:     text('cta_text'),
+  updatedAt:   timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, t => [
+  unique().on(t.seriesId, t.locale),
+])
