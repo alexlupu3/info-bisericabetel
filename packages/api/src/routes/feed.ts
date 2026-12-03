@@ -93,6 +93,8 @@ export function seriesFeedHeadTag(series: { slug: string; name: string }): strin
 export async function feedRoutes(app: FastifyInstance, opts: { version: string }) {
   // The static all-sites link lives in index.html; site pages add their own feed next to it.
   registerHeadTags(page => (page.kind === 'site' && page.site ? [siteFeedHeadTag(page.site)] : []))
+  // Spec 10 (FR-125): a series page announces its own feed.
+  registerHeadTags(page => (page.kind === 'series' && page.series ? [seriesFeedHeadTag(page.series)] : []))
 
   /** Serializes the selected events of one scope (site, all-sites or series). */
   async function render(args: {

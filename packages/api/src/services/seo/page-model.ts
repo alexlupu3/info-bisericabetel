@@ -2,7 +2,7 @@
 // pure rules that derive it: feed grouping and Event eligibility (§6.2.3).
 // No database access here, so renderers and tests can build a model from fixtures.
 
-import type { Language, Site } from '@betel/shared'
+import type { Language, PublicSeries, Site } from '@betel/shared'
 import { itemDisplayTitle, itemSiteSlug } from '@betel/shared'
 import { selectUpcomingEvents } from '../upcoming-events.js'
 import type { SeoConfig } from './organization.js'
@@ -29,9 +29,17 @@ export interface FeedItem {
   data: Record<string, unknown>
   createdAt: string | Date
   updatedAt: string | Date
+  /** Slugs of the item's published series (spec 10, FR-120); absent reads as none. */
+  series?: string[]
 }
 
-export type PageKind = 'hub' | 'site' | 'item' | 'not-found' | 'gone'
+export type PageKind = 'hub' | 'site' | 'item' | 'series' | 'not-found' | 'gone'
+
+/** The two lists of a series page (BR-066): upcoming events, then the other visible items. */
+export interface SeriesContent {
+  events: FeedItem[]
+  items: FeedItem[]
+}
 
 /** An item that is marked up as a schema.org Event, with the site it takes place at. */
 export interface EventEntry {
@@ -58,8 +66,16 @@ export interface PageModel {
   item: FeedItem | null
   /** Eligible events (§6.2.3): ItemList entries on hub pages, the Event on an item page. */
   events: EventEntry[]
-  /** Crawler-safe share image of an item page (spec 06 FR-087); null when the item has no upload. */
+  /** Crawler-safe share image of an item or series page (spec 06 FR-087); null when there is no upload. */
   shareImage: OgImage | null
+  /** The series of a series page (spec 10); null otherwise. */
+  series: PublicSeries | null
+  /** The two lists of a series page (`items` then holds both, events first); null otherwise. */
+  seriesContent: SeriesContent | null
+  /** Published slug → name for the series named on the rendered items (and the page's own series). */
+  seriesNames: Record<string, string>
+  /** True for a not-found model of a `/serie/:slug` path (series wording instead of the item's). */
+  seriesNotFound: boolean
 }
 
 const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -135,8 +151,22 @@ export interface PageModelInput {
   siteSlug?: string | null
   items?: FeedItem[]
   item?: FeedItem | null
-  /** The item's `/uploads/og/` derivative (kind 'item'), resolved by page-data.ts. */
+  /** The item's or series cover's `/uploads/og/` derivative, resolved by page-data.ts. */
   shareImage?: OgImage | null
+  /** Kind 'series': the series and its two lists. */
+  series?: PublicSeries | null
+  seriesContent?: SeriesContent | null
+  /** Published slug → translated name (every published series is fine; it is narrowed to the page). */
+  seriesNames?: Record<string, string>
+}
+
+/** The slug → name map narrowed to the series named on `items` (plus `extra`). */
+export function pageSeriesNames(all: Record<string, string>, items: FeedItem[], extra: string[] = []): Record<string, string> {
+  const out: Record<string, string> = {}
+  const add = (slug: string) => { if (typeof all[slug] === 'string') out[slug] = all[slug] }
+  for (const item of items) for (const slug of item.series ?? []) add(slug)
+  extra.forEach(add)
+  return out
 }
 
 export function buildPageModel(input: PageModelInput): PageModel {
@@ -152,6 +182,23 @@ export function buildPageModel(input: PageModelInput): PageModel {
     config: input.config,
     sites: input.sites,
     languages: input.languages,
+    seriesNotFound: false,
+  }
+  const allNames = input.seriesNames ?? {}
+  const noSeries = { series: null, seriesContent: null }
+
+  if (input.kind === 'series' && input.series && input.seriesContent) {
+    const { events, items } = input.seriesContent
+    const all = [...events, ...items]
+    return {
+      ...base, status: input.status ?? 200, site: null, items: all, item: null,
+      // FR-124: subEvent lists only the BR-030-eligible events of the upcoming list, site resolved with no page site.
+      events: selectEvents(events, null, input.sites),
+      shareImage: input.shareImage ?? null,
+      series: input.series,
+      seriesContent: { events, items },
+      seriesNames: pageSeriesNames(allNames, all, [input.series.slug]),
+    }
   }
 
   if (input.kind === 'item' && input.item) {
@@ -162,6 +209,8 @@ export function buildPageModel(input: PageModelInput): PageModel {
       ...base, status: input.status ?? 200, site, items: [], item,
       events: eventSite ? [{ item, site: eventSite }] : [],
       shareImage: input.shareImage ?? null,
+      ...noSeries,
+      seriesNames: pageSeriesNames(allNames, [item]),
     }
   }
 
@@ -171,11 +220,15 @@ export function buildPageModel(input: PageModelInput): PageModel {
       ...base, status: input.status ?? 200, site: pageSite, items, item: null,
       events: selectEvents(items, pageSite, input.sites),
       shareImage: null,
+      ...noSeries,
+      seriesNames: pageSeriesNames(allNames, items),
     }
   }
 
   return {
     ...base, status: input.status ?? (input.kind === 'gone' ? 410 : 404),
     site: null, items: [], item: null, events: [], shareImage: null,
+    ...noSeries, seriesNames: {},
+    seriesNotFound: input.path.startsWith('/serie/'),
   }
 }

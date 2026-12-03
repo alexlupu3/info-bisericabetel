@@ -9,6 +9,7 @@ import {
   itemPlainText,
   pageTitle,
   siteDescription,
+  stripMarkdown,
   truncateText,
   type SeoPage,
 } from '@betel/shared'
@@ -21,6 +22,8 @@ import { buildStructuredData } from './structured-data.js'
 import { itemImagePath } from './item-image.js'
 
 const DESCRIPTION_MAX = 300
+/** FR-123: a series page's description is the first 160 characters of its plain-text description. */
+const SERIES_DESCRIPTION_MAX = 160
 
 const OG_LOCALES: Record<string, string> = { ro: 'ro_RO', en: 'en_US', de: 'de_DE', hu: 'hu_HU' }
 
@@ -39,8 +42,14 @@ export function seoPageOf(model: PageModel): SeoPage {
       title: model.item ? itemDisplayTitle(model.item) : null,
       siteName: model.site?.name ?? null,
     }
-    default: return { kind: 'not-found', message: UI_DEFAULTS['item.notFound'] }
+    case 'series': return { kind: 'series', seriesName: model.series?.name ?? '' }
+    default: return { kind: 'not-found', message: notFoundMessage(model) }
   }
+}
+
+/** The not-found wording: the series one for `/serie/:slug`, else the item one. */
+export function notFoundMessage(model: PageModel): string {
+  return model.seriesNotFound ? UI_DEFAULTS['series.notFound'] : UI_DEFAULTS['item.notFound']
 }
 
 export function pageDescription(model: PageModel): string {
@@ -58,8 +67,16 @@ export function pageDescription(model: PageModel): string {
       const fallback = [itemDateLine(item.data), model.site?.name].filter(Boolean).join(' · ')
       return fallback || itemDisplayTitle(item) || subtitle
     }
+    case 'series': {
+      const series = model.series
+      if (!series) return subtitle
+      const text = stripMarkdown(series.description)
+      return text
+        ? truncateText(text, SERIES_DESCRIPTION_MAX)
+        : UI_DEFAULTS['series.metaFallback'].replaceAll('{name}', series.name)
+    }
     default:
-      return UI_DEFAULTS['item.notFound']
+      return notFoundMessage(model)
   }
 }
 
@@ -79,13 +96,15 @@ export function renderHead(model: PageModel): RenderedHead {
   const { config, baseUrl } = model
   const title = pageTitle(seoPageOf(model), config)
   const description = pageDescription(model)
-  const indexable = model.kind === 'hub' || model.kind === 'site' || model.kind === 'item'
+  const indexable = model.kind === 'hub' || model.kind === 'site' || model.kind === 'item' || model.kind === 'series'
   const canonical = indexable ? absoluteUrl(model.path, baseUrl) : null
 
   // Item pages prefer the crawler-safe derivative (spec 06 FR-087), then the original image,
   // then the organisation logo.
-  const share = model.kind === 'item' ? model.shareImage : null
-  const ownImage = model.kind === 'item' && model.item ? itemImagePath(model.item) : null
+  const share = model.kind === 'item' || model.kind === 'series' ? model.shareImage : null
+  const ownImage = model.kind === 'item' && model.item
+    ? itemImagePath(model.item)
+    : model.kind === 'series' ? model.series?.coverImage ?? null : null
   const image = absoluteUrl(share ? `/uploads/og/${share.name}` : ownImage ?? config.orgLogoPath, baseUrl)
   const knownLogoSize = !ownImage && config.orgLogoPath === DEFAULT_LOGO_PATH ? DEFAULT_LOGO_SIZE : null
   const imageWidth = share ? share.width : knownLogoSize

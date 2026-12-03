@@ -6,7 +6,7 @@ import { asc, desc, eq } from 'drizzle-orm'
 import type { Language } from '@betel/shared'
 import { db } from '../../db/client.js'
 import { languages, sites } from '../../db/schema.js'
-import { DEFAULT_LOCALE, findPublicItem, listPublicContent } from '../public-content.js'
+import { DEFAULT_LOCALE, findPublicItem, findSeriesBySlug, listPublicContent, listPublicSeries, listSeriesContent } from '../public-content.js'
 import { publicBaseUrl } from '../public-url.js'
 import { ensureOgImage, type OgImage } from '../og-image.js'
 import { itemImageUrl, ogDerivativePath } from '../preview-image.js'
@@ -26,7 +26,11 @@ export async function loadLanguages(): Promise<Language[]> {
  * og:image:width/height are real; null when the item has no uploaded image or it fails.
  */
 async function loadShareImage(item: FeedItem): Promise<OgImage | null> {
-  const upload = itemImageUrl(item.type, item.data)
+  return loadOgDerivative(itemImageUrl(item.type, item.data))
+}
+
+/** The 1200×630 derivative of an uploaded image (`/uploads/...`), or null. */
+async function loadOgDerivative(upload: string | null | undefined): Promise<OgImage | null> {
   const path = upload ? ogDerivativePath(upload) : null
   if (!path) return null
   try {
@@ -41,11 +45,32 @@ export type PageRequest =
   | { kind: 'hub'; path: string }
   | { kind: 'site'; path: string; siteSlug: string }
   | { kind: 'item'; path: string; itemId: string }
+  | { kind: 'series'; path: string; seriesSlug: string }
+
+/** Published series slug → name in the default locale (spec 10: names on items, superEvent). */
+async function loadSeriesNames(): Promise<Record<string, string>> {
+  const list = await listPublicSeries(DEFAULT_LOCALE)
+  return Object.fromEntries(list.map(s => [s.slug, s.name]))
+}
 
 /** Builds the page model; unknown site slugs and invisible items become 404/410 models. */
 export async function loadPageModel(req: PageRequest): Promise<PageModel> {
-  const [siteRows, languageRows] = await Promise.all([loadSites(), loadLanguages()])
-  const common = { path: req.path, baseUrl: publicBaseUrl(), config: seoConfig(), sites: siteRows, languages: languageRows }
+  const [siteRows, languageRows, seriesNames] = await Promise.all([loadSites(), loadLanguages(), loadSeriesNames()])
+  const common = { path: req.path, baseUrl: publicBaseUrl(), config: seoConfig(), sites: siteRows, languages: languageRows, seriesNames }
+
+  if (req.kind === 'series') {
+    const series = await findSeriesBySlug(req.seriesSlug, DEFAULT_LOCALE)
+    if (!series) return buildPageModel({ ...common, kind: 'not-found' })
+    const [content, shareImage] = await Promise.all([
+      listSeriesContent({ seriesId: series.id, locale: DEFAULT_LOCALE }),
+      loadOgDerivative(series.coverImage),
+    ])
+    const { id: _id, updatedAt: _updatedAt, ...publicSeries } = series
+    return buildPageModel({
+      ...common, kind: 'series', series: publicSeries, shareImage,
+      seriesContent: { events: content.events as FeedItem[], items: content.items as FeedItem[] },
+    })
+  }
 
   if (req.kind === 'hub') {
     const items = await listPublicContent({ site: null, locale: DEFAULT_LOCALE })

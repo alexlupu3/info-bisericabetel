@@ -20,6 +20,11 @@ export function initialData(model: PageModel) {
     languages: model.languages,
     content: model.kind === 'hub' || model.kind === 'site' ? { site: contentSite, items: model.items } : null,
     item: model.kind === 'item' ? model.item : null,
+    // Spec 10: the GET /api/series/:slug payload, and the names of the series named on the page.
+    seriesPage: model.kind === 'series' && model.series && model.seriesContent
+      ? { series: model.series, events: model.seriesContent.events, items: model.seriesContent.items }
+      : null,
+    seriesNames: model.seriesNames,
     seo: {
       siteName: model.config.siteName,
       orgName: model.config.orgName,
