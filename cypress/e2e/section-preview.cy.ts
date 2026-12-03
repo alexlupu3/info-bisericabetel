@@ -389,12 +389,12 @@ describe('Section preview — phone pair of tiles', () => {
       expect(getComputedStyle(el).textOverflow).to.equal('ellipsis')
       expect(el.scrollWidth).to.be.greaterThan(el.clientWidth)
     })
-    // The rows stay within the tile, above the title.
+    // The rows stay within the tile, under the title (spec 10 reading order).
     li('E').then($li => {
       const loc = $li[0].querySelector<HTMLElement>('[data-testid="event-location"]')!
       const title = $li[0].querySelector('[data-tile="title"]')!
       expect(loc.scrollWidth).to.be.at.most(loc.clientWidth + 1)
-      expect(loc.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).to.be.greaterThan(0)
+      expect(loc.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_PRECEDING).to.be.greaterThan(0)
     })
   })
 

@@ -10,6 +10,27 @@ export function isAutomatedVisitor(nav: Pick<Navigator, 'userAgent' | 'webdriver
   return nav.webdriver === true || BOT_USER_AGENT_PATTERN.test(nav.userAgent ?? '')
 }
 
+/**
+ * A series page view (spec 10, FR-128): once per series per 30 minutes, with the visitor's
+ * remembered site (or null).
+ */
+export function trackSeriesVisit(slug: string, site: string | null) {
+  if (isAutomatedVisitor()) return
+  const key = `betel-track-series-${slug}`
+  try {
+    const last = Number(localStorage.getItem(key) ?? 0)
+    if (Date.now() - last < SESSION_MS) return
+    localStorage.setItem(key, String(Date.now()))
+  } catch {
+    // Storage unavailable (private mode, blocked): count the visit anyway.
+  }
+  fetch('/api/events', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: 'series_visit', site, url: `/serie/${slug}` }),
+  }).catch(() => {})
+}
+
 export function track(
   type: 'site_visit' | 'link_click',
   site: string | null,

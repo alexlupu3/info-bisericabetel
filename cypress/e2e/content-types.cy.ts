@@ -38,18 +38,20 @@ describe('Card content type', () => {
     cy.visit('/')
     cy.contains('Conferința de Tineret').should('be.visible')
     cy.contains('Un weekend de rugăciune').should('be.visible')
-    // CTA text is visible as a span (not a link), whole card is wrapped in <a>
-    cy.contains('Înregistrează-te').should('be.visible')
-    cy.get('a[href="https://example.com"] article').should('exist')
+    // CTA text is visible as a span (not a link); the title's link is stretched over the card (spec 10)
+    cy.contains('Înregistrează-te').should('be.visible').and('match', 'span')
+    cy.get('article h2 > a[href="https://example.com"]').should('exist')
+    cy.get('a article').should('not.exist')
   })
 
-  it('whole card is wrapped in an anchor when link is present', () => {
+  it('the title carries the card link, stretched over the card, when a link is present', () => {
     mockContent([{
       ...base, id: 'c1b', type: 'card',
       data: { title: 'Card cu link', link: 'https://example.com/card' },
     }])
     cy.visit('/')
-    cy.get('a[href="https://example.com/card"][target="_blank"] article').should('exist')
+    cy.get('article.betel-card-link h2 > a[href="https://example.com/card"][target="_blank"]').should('exist')
+    cy.get('a article').should('not.exist')
   })
 
   it('renders without a wrapping anchor when no link', () => {
@@ -93,13 +95,13 @@ describe('Poster content type', () => {
     cy.get('img[alt="Poster test"]').should('exist')
   })
 
-  it('wraps entire article in a link when link is provided', () => {
+  it('wraps the poster image in a link when link is provided', () => {
     mockContent([{
       ...base, id: 'p2', type: 'poster',
       data: { imageUrl: '/icons/icon-192.png', link: 'https://example.com' },
     }])
     cy.visit('/')
-    cy.get('a[href="https://example.com"][target="_blank"] article').should('exist')
+    cy.get('article[data-item-id="p2"] > a[href="https://example.com"][target="_blank"] img').should('exist')
   })
 
   it('renders without a wrapping anchor when no link', () => {

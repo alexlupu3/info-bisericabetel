@@ -2,12 +2,13 @@
 //
 // The API embeds `<script id="betel-initial-data" type="application/json">` with the
 // same payloads GET /api/sites, /api/languages, /api/content and /api/content/:id
-// return, so the first paint needs no API round-trip. When absent (Vite dev, or the
+// return (plus, for series, GET /api/series/:slug and the slug → name map of the series
+// named on the page, spec 10), so the first paint needs no API round-trip. When absent (Vite dev, or the
 // service worker's precached shell) the app fetches as usual.
 
 import type { QueryClient } from '@tanstack/react-query'
 import { SEO_DEFAULT_NAMES, type Language, type Site } from '@betel/shared'
-import type { ContentItem } from './api/client'
+import type { ContentItem, SeriesPageData } from './api/client'
 
 export const INITIAL_DATA_ID = 'betel-initial-data'
 
@@ -26,8 +27,15 @@ export interface InitialData {
   languages: Language[]
   content: { site: string | null; items: ContentItem[] } | null
   item: ContentItem | null
+  /** Series page `/serie/:slug` (spec 10): the GET /api/series/:slug payload. */
+  seriesPage?: SeriesPageData | null
+  /** Translated names (for `locale`) of the published series named on the page, by slug (spec 10). */
+  seriesNames?: Record<string, string> | null
   seo: InitialSeo
 }
+
+/** React Query key of the series slug → name map (SeriesContext). */
+export const seriesNamesKey = (locale: string) => ['series-names', locale] as const
 
 let seo: InitialSeo = { ...SEO_DEFAULT_NAMES }
 
@@ -50,6 +58,14 @@ export function seedInitialData(queryClient: QueryClient, data: InitialData | nu
   if (Array.isArray(data.languages)) queryClient.setQueryData(['languages'], { languages: data.languages })
   if (data.content) queryClient.setQueryData(['content', data.content.site, data.locale], data.content)
   if (data.item) queryClient.setQueryData(['item', data.item.id, data.locale], { item: data.item })
+  if (data.seriesPage?.series?.slug) {
+    queryClient.setQueryData(['series', data.seriesPage.series.slug, data.locale], data.seriesPage)
+  }
+  if (data.seriesNames && typeof data.seriesNames === 'object' && !Array.isArray(data.seriesNames)) {
+    // Only the series named on this page: seeded as stale so the full map is still fetched
+    // (the first render already names the same series as the snapshot).
+    queryClient.setQueryData(seriesNamesKey(data.locale), { ...data.seriesNames }, { updatedAt: 0 })
+  }
 }
 
 /** Organisation names for titles (server config when inline data was present, else defaults). */

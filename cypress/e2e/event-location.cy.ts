@@ -190,7 +190,8 @@ describe('Public card — event location', () => {
         expect(row.find('svg[aria-hidden="true"]')).to.have.length(1)
         expect(row.find('.sr-only').text()).to.contain('Loc de desfășurare')
       })
-    cy.get('time').parent('p').next().should('have.attr', 'data-testid', 'event-location')
+    // Spec 10 reading order: title → series → location → date · time.
+    cy.get('time').parent('p').prev().should('have.attr', 'data-testid', 'event-location')
   })
 
   it('centres a glyph on each metadata row with a 4px gap', () => {
@@ -207,7 +208,7 @@ describe('Public card — event location', () => {
     cy.contains('Grup de rugăciune').parents('article').within(() => {
       cy.get('time').should('not.exist')
       cy.get('[data-testid="event-location"]').should('contain', 'Sala mică')
-        .prev().should('not.exist')
+        .prev().should('match', 'h2')
     })
   })
 
@@ -252,6 +253,8 @@ describe('Public card — event location', () => {
   it('is never a link inside a linked card', () => {
     visitPublic([{ ...publicItem, id: 'p-link', data: { title: 'Concert', location: 'Sala mare', link: 'https://example.com' } }])
     cy.get('[data-testid="event-location"]').find('a').should('not.exist')
-    cy.get('article[data-item-id="p-link"]').parents('a').should('have.length', 1)
+    // Spec 10: the card is no longer inside a link; its title carries it.
+    cy.get('article[data-item-id="p-link"]').parents('a').should('have.length', 0)
+    cy.get('article[data-item-id="p-link"] h2 > a').should('have.attr', 'href', 'https://example.com')
   })
 })

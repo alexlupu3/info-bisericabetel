@@ -1,4 +1,4 @@
-import type { Site } from '@betel/shared'
+import type { PublicSeries, Site } from '@betel/shared'
 
 export interface ContentItem {
   id: string
@@ -14,6 +14,8 @@ export interface ContentItem {
   /** The group's section-preview switch (false = opted out); absent in older cached responses. */
   groupPreview?: boolean | null
   expiresAt: string | null
+  /** Slugs of the item's published series, sorted by name (spec 10 FR-120); absent in older responses = none. */
+  series?: string[]
   data: Record<string, unknown>
   createdAt: string
   updatedAt: string
@@ -24,6 +26,15 @@ export class HttpError extends Error {
     super(`${status} ${statusText}`)
   }
 }
+
+/** `GET /api/series/:slug` (spec 10 FR-120): the series, its upcoming events and its other items. */
+export interface SeriesPageData {
+  series: PublicSeries
+  events: ContentItem[]
+  items: ContentItem[]
+}
+
+const localeQuery = (locale?: string) => (locale && locale !== 'ro' ? `?locale=${encodeURIComponent(locale)}` : '')
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(path)
@@ -47,4 +58,9 @@ export const api = {
     const qs = locale && locale !== 'ro' ? `?locale=${encodeURIComponent(locale)}` : ''
     return get<{ item: ContentItem }>(`/api/content/${encodeURIComponent(id)}${qs}`)
   },
+  /** Published series (translated names), sorted by name. */
+  seriesList: (locale?: string) => get<{ series: PublicSeries[] }>(`/api/series${localeQuery(locale)}`),
+  /** One published series page; rejects with HttpError 404 for unknown or draft slugs. */
+  series: (slug: string, locale?: string) =>
+    get<SeriesPageData>(`/api/series/${encodeURIComponent(slug)}${localeQuery(locale)}`),
 }
