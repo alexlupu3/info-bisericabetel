@@ -22,6 +22,7 @@
 - **Goal:** extend reach and reduce friction for content creation
 
 ### Profile-based views — deferred indefinitely / current approach rejected
+> 2026-11-10: the deferral applies to standalone profile pages. Audiences come back as stage 3 of Series (below), under the same no-new-destination constraint (ADR-029).
 > The detailed Audiences plan is kept for reference and must not be deleted. Implementing it as separate public pages (`/v/{slug}`) is deferred indefinitely, because it adds a new destination users have to discover and disproportionate operational complexity. A better solution is needed: one integrated into the existing single hub, without separate pages and without making users search in a second place for information.
 
 - Church-goer profile types (youth, family, elderly, leaders, etc.) as a second filtering dimension alongside site.
@@ -46,6 +47,11 @@ Nine specs (eight shipped) for parallel implementation; ownership, reserved IDs 
 - ~~**Section preview on phones**~~ **[done — 2026-11-04]** — long groups collapse into a swipeable deck of 2 preview tiles with "see all" and a floating "show less" on phones; item counts in group headings; admin pins choose the cards in front. Reworked 2026-11-05 after user testing (two-tile swipeable deck instead of a fanned hand of 3, per-group opt-out; 2026-11-06 swipe moves one card between two piles). FR-096–FR-104, FR-115, ADR-026, BR-055–BR-059, migrations `0015`, `0016`. Follow-ups not scheduled: MCP pinning, expand/collapse analytics.
 - ~~**Admin sidebar and content dialog**~~ **[done — 2026-11-04]** — grouped, role-aware sidebar (icon rail on desktop, FAB drawer on phones) replacing the top bar; item and group create/edit in accessible modal dialogs with leave-page protection. FR-105–FR-114, ADR-027, BR-060. Follow-ups not scheduled: move `ItemDailyModal` and `SqlConfirmModal` onto `Dialog`, remove the legacy `/admin/groups` route, replace `UnsavedChangesProvider` with `useBlocker` if the app moves to a data router.
 
+### Series (Serii) [specified — 2026-11-10]
+Site-independent labels for ministries and recurring gatherings (Mom to Mom, Girls Gathering, Young Professionals, Familii, Fiicele Sarei, El-Betel), each with a public home page of its upcoming events and its other current items. [10-series.md](specs/10-series.md), FR-116–FR-129, ADR-029.
+- **Stages 1 + 2 (spec 10):** series entity and admin page, assignment on any content item (up to two series), public page `/serie/:slug` (site-exclusive items included, undated items too), the series under card titles and in a bottom collar on posters and videos (with the site), a new card reading order, server rendering, `EventSeries` JSON-LD, per-series RSS, sitemap, `llms.txt`, MCP.
+- **Stage 3 (after spec 01 and its first notification phase):** audiences above series (women, youth, families), filtering the hub by series, push subscriptions per series. Must respect the constraint behind the deferred profile-based views: integrated into the hub or reached from content, never a new destination users must discover (ADR-029).
+
 ## Phase 3 — Future / Out of Scope for Now
 
 ### In-app form builder
@@ -53,6 +59,33 @@ Nine specs (eight shipped) for parallel implementation; ownership, reserved IDs 
 - Forms should know which site and profile the user is on to simplify data collection.
 - Users should be able to complete forms without leaving the app.
 - Current workaround: curated links pointing to Google Forms.
+
+### Recurring events — deferred [noted 2026-12-03]
+Raised while specifying series ([10-series.md](specs/10-series.md)) and deliberately left out of it. Today every event card is one occurrence with one `startDate` (BR-013–BR-015, BR-035), so editors duplicate weekly or monthly gatherings by hand. When picked up, this becomes its own spec on top of series.
+
+**Intent:** an event (typically one that belongs to a series) can be marked recurring: daily, weekly (chosen weekdays), monthly, or every *n* days / weeks / months. Exceptions must be cheap: cancel one occurrence, change one occurrence, pause for a period, and stop the recurrence to restart it from a future date (possibly with a different rhythm).
+
+**Preferred direction (not decided):**
+- A template item holds the rule (a subset of iCal RRULE, so a per-series `.ics` export stays possible). A job materialises the occurrences as ordinary content items over a short horizon (e.g. next 4 occurrences or 60 days). Each occurrence is then a normal item that inherits the existing date rules (BR-013 ordering, BR-014/015 expiry, BR-035 single-day start time), so expiry, RSS, `Event` JSON-LD, analytics and short links work per occurrence without new readers, and each one can carry its own topic (e.g. one Fiicele Sarei evening's subject). The alternative, computing occurrences at read time from one item, would touch every reader of `startDate` and makes per-occurrence content awkward.
+- Each occurrence is keyed by (rule, originally scheduled date); moving a meeting keeps its key. The generator never recreates a cancelled date and never overwrites an occurrence edited by hand.
+- What the existing readers would *not* handle on their own, and the future spec must decide: hiding all but the next occurrence on the hub (BR-025 keeps hub and feeds in step), marking a cancelled occurrence (JSON-LD today always says `EventScheduled`), and notification suppression (under spec 01, FR-055 / BR-020, every published dated card notifies once).
+- Times stay Romanian local time (ADR-023), so DST changes don't shift meetings.
+- Exception operations, from one admin screen listing upcoming occurrences:
+  - **Cancel** one date. Optionally the card stays visible as "does not take place" instead of disappearing.
+  - **Edit** one occurrence (different topic or time). It detaches from the template, and later template changes no longer touch it.
+  - **Pause** from date to date (e.g. summer break). Generated, unedited occurrences in the range are cancelled.
+  - **Resume from** a date. The current rule ends the day before, and a new rule (same or different rhythm) owns that date and everything after it, so the cutover never produces two meetings on one day.
+
+**Questions to settle before a spec:**
+1. **What the hub shows:** only the next occurrence of each recurrence, or every occurrence in the horizon? (Leaning: only the next one in the hub, all of them on the series page, so a weekly gathering doesn't fill a group.)
+2. **Does recurrence require a series?** (Leaning: no, but series is its natural home and its page benefits most.)
+3. **Per-occurrence topics:** do editors fill in each occurrence's title ahead of time, or do occurrences appear with a generic title (the series name) until they get a topic?
+4. **Status of generated occurrences:** published directly, or created as drafts for review? (Leaning: published.)
+5. **Monthly semantics:** by weekday position ("second Thursday", "first Saturday"), by day of month ("the 15th"), or both? (Leaning: weekday position is the common church case; offer both if cheap.)
+6. **Horizon:** how far ahead to generate (count vs. days), and is it configurable per rule?
+7. **Cancelled occurrences in feeds and JSON-LD:** dropped, or kept with `eventStatus: EventCancelled`?
+8. **Multi-day and untimed events:** can a multi-day event recur, and how does the end date move with it?
+9. **Notifications (spec 01):** should a generated occurrence trigger the "new event" push, or only the first one of a rule? The latter needs an explicit exception to FR-055 / BR-020.
 
 ### Push notifications (PWA) — reminders and manual alerts
 - **Event reminder:** user opts in to be reminded about a specific dated content item.

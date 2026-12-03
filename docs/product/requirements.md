@@ -197,6 +197,23 @@ Spec: [01-pwa.md](specs/01-pwa.md); ADR-019, ADR-020.
 - FR-058: `/admin/pwa` shows subscription statistics (never endpoints), the notification log with status/cancel reason and sent/failed/opened counts, a cancel action for queued rows and a test send to beta subscriptions (log rows without an item). **[Planned]**
 - FR-059: `POST /api/events` accepts `pwa_invite_shown`, `pwa_install`, `pwa_launch` (standalone launches, 30-min dedupe) and `notification_open`. **[Planned]**
 
+#### Series (Serii)
+Spec: [10-series.md](specs/10-series.md); ADR-029.
+- FR-116: A `series` entity (slug, name, Markdown description, cover image, optional link + CTA text, `draft` / `published`) is managed by every admin on `/admin/series` ("Serii", Conținut group), with create/edit in a dialog and audited writes. **[Planned]**
+- FR-117: Series slugs are lowercase words joined by single hyphens, 2–60 characters, unique, prefilled from the name, and fixed once the series has been published. **[Planned]**
+- FR-118: Any content item can belong to zero, one or two series (`content_series`, at most 2); `seriesIds` replaces the set (omitted on PATCH keeps it); the admin content form has a "Serii" field; duplicates copy series; permanent delete removes them. **[Planned]**
+- FR-119: Series name, description and CTA text are translatable (`series_translations`, Romanian fallback per field), by hand and by background AI translation, which follows ADR-010 (a changed source re-translates and overwrites). **[Planned]**
+- FR-120: `GET /api/series`, `GET /api/series/:slug` (series, its upcoming events and its other visible items) and a `series` slug list on every public content item expose published series only. **[Planned]**
+- FR-121: Each published series has a public page `/serie/:slug`: cover, name, description, optional CTA, then every visible item of the series from every site (site-exclusive items included), upcoming events first and the other items after (both lists complete), each with the site label of its single resolvable site, if any; an empty state; a not-found state. **[Planned]**
+- FR-122: Every item type names its published series, linking to their pages (several joined by " · "): on cards and texts as a quiet line under the title, with cards reordered to title, series, location, date · time, site, description, button; on posters and videos in a collar attached to the bottom of the media that also holds the site label. The hub keeps today's site-label rule (all-sites view only). A title starting with a shown series name and a separator is displayed without that prefix. Never over the artwork; plain text in collapsed phone deck tiles; the current series is left out on a series page. **[Planned]**
+- FR-123: `/serie/:slug` is server-rendered (head, Open Graph with the cover's share image, snapshot, inline data, ETag) like item pages; unknown or draft series return 404 `noindex`. **[Planned]**
+- FR-124: Series pages embed an `EventSeries` JSON-LD node with its events as `subEvent`; item-page `Event` nodes link their series via `superEvent`. **[Planned]**
+- FR-125: Each published series has an RSS feed `/serie/:slug/feed.xml` of its upcoming events (channel link `/serie/:slug`, 100-item cap); in every feed, items carry one `betel:series` element per published series. **[Planned]**
+- FR-126: Published series pages are listed in `sitemap.xml` and `llms.txt`. **[Planned]**
+- FR-127: Both MCP surfaces expose `list_series` and an optional `series` slug list on `create_card` / `update_card` (omitted keeps, `[]` clears); `list_cards` returns assigned slugs. **[Planned]**
+- FR-128: `POST /api/events` accepts `series_visit` (30-min dedupe per series in the browser). **[Planned]**
+- FR-129: A media file used as a series cover counts as in use in the media library. **[Planned]**
+
 
 ## Non-Functional Requirements
 - NFR-001: Both the public hub and the admin tool must be optimized for mobile-first access.

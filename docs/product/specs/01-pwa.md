@@ -3,7 +3,7 @@
 - **Owner area:** PWA / service worker / push (see [README.md](README.md))
 - **FR range:** FR-050 – FR-059
 - **ADRs:** [ADR-019](../../decisions/ADR-019-custom-service-worker-inject-manifest.md) (custom service worker), [ADR-020](../../decisions/ADR-020-web-push-and-staged-rollout.md) (Web Push + staged rollout) — both *Proposed*
-- **Migration:** `0013_pwa.sql` (provisional number)
+- **Migration:** `0013_pwa.sql` (provisional number; `0013`–`0016` are taken — use the next free file at merge, see the specs README)
 - **Status:** Draft for implementation, 2026-10-28
 
 ## 1. Summary
