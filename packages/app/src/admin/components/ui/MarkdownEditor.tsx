@@ -49,17 +49,24 @@ function toDoc(editor: Editor, markdown: string, newlines: MarkdownNewlines, tit
   return { ...doc, content: [{ type: 'heading', attrs: { level: 1 } }, ...(content.length ? content : [{ type: 'paragraph' }])] }
 }
 
+// Characters the Markdown writer may legitimately spell differently from the source (emphasis
+// and list markers, escapes, heading and quote marks, autolink brackets): not compared.
+const MARKUP = /[*_\\\-+#>< \t\n\r]/u
+
 /**
- * True when the visual editor cannot hold this Markdown without dropping text: a construct its
- * schema lacks (an image, raw HTML, a table…) would lose letters or digits once parsed and
- * written back. Such a text stays in the Markdown view, so a first visual edit cannot rewrite it.
+ * True when the visual editor cannot hold this Markdown without dropping content: a construct
+ * its schema lacks (an image, raw HTML, a table…) would lose characters once parsed and written
+ * back. Every character except markup that may be respelled is compared, punctuation included,
+ * so `![poster](/_)` counts as lossy too. Such a text stays in the Markdown view, so a first
+ * visual edit cannot rewrite it. A false alarm only means the Markdown view.
  */
 function losesText(editor: Editor, markdown: string, newlines: MarkdownNewlines): boolean {
   if (!markdown.trim() || !editor.markdown) return false
   const roundTrip = editor.markdown.serialize(editor.markdown.parse(forEditor(markdown, newlines)))
   const counts = new Map<string, number>()
-  for (const ch of roundTrip.match(/[\p{L}\p{N}]/gu) ?? []) counts.set(ch, (counts.get(ch) ?? 0) + 1)
-  for (const ch of markdown.match(/[\p{L}\p{N}]/gu) ?? []) {
+  for (const ch of roundTrip) if (!MARKUP.test(ch)) counts.set(ch, (counts.get(ch) ?? 0) + 1)
+  for (const ch of markdown) {
+    if (MARKUP.test(ch)) continue
     const left = counts.get(ch) ?? 0
     if (left === 0) return true
     counts.set(ch, left - 1)
@@ -79,6 +86,21 @@ function toMarkdown(editor: Editor, titleLine: boolean): string {
   const json = editor.getJSON()
   const rest = editor.markdown.serialize({ ...json, content: (json.content ?? []).slice(1) }).trim()
   return /^#(?:[ \t]|$)/.test(rest) ? `#\n\n${rest}` : rest
+}
+
+/**
+ * Nothing worth saving: no text other than whitespace and no content node without text (a
+ * horizontal rule). A rule left alone after its text was deleted is still content.
+ */
+function isBlank(editor: Editor): boolean {
+  if (editor.isEmpty) return true
+  if (editor.state.doc.textContent.trim()) return false
+  let leaf = false
+  editor.state.doc.descendants(node => {
+    if (node.isLeaf && !node.isText && node.type.name !== 'hardBreak') leaf = true
+    return !leaf
+  })
+  return !leaf
 }
 
 /** Replaces the document without an update event or an undo step (loading is not an edit). */
@@ -182,7 +204,7 @@ export default function MarkdownEditor({
       },
     },
     onUpdate: ({ editor: e }) => {
-      const markdown = e.isEmpty || !e.state.doc.textContent.trim() ? '' : toMarkdown(e, withTitle)
+      const markdown = isBlank(e) ? '' : toMarkdown(e, withTitle)
       emitted.current = markdown
       onChangeRef.current(markdown)
     },

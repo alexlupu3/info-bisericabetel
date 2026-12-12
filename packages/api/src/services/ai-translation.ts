@@ -2,6 +2,9 @@ import { eq, and, ne } from 'drizzle-orm'
 import { db } from '../db/client.js'
 import { languages, contentTranslations, groupTranslations, uiTranslations, series, seriesTranslations } from '../db/schema.js'
 import { seoCache } from './seo/cache.js'
+import { createKeyedQueue } from './keyed-queue.js'
+
+const seriesTranslationQueue = createKeyedQueue()
 import { mergePartialTranslation, sanitizeTranslatedLocation } from './event-location.js'
 
 const OPEN_ROUTER_BASE = 'https://openrouter.ai/api/v1'
@@ -356,7 +359,9 @@ export async function scheduleSeriesTranslation(
   source: { name: string; description: string; ctaText: string | null },
   changedKeys?: SeriesTranslatableKey[],
 ): Promise<void> {
-  setImmediate(async () => {
+  // One job at a time per series, in save order: an older job can never finish after a newer
+  // one (even when the text goes A → B → A), nor overwrite a hand edit made after the newer one.
+  void seriesTranslationQueue.run(seriesId, () => new Promise<void>(resolve => setImmediate(resolve)).then(async () => {
     try {
     const apiKey = buildApiKey()
     if (!apiKey) {
@@ -421,8 +426,7 @@ export async function scheduleSeriesTranslation(
         for (const k of cleared) values[k] = null
         if (Object.keys(values).length === 0) continue
         // Under a lock on the series row, keep only the fields whose Romanian source is still the
-        // one this job translated: a newer save already scheduled its own job for the others, so an
-        // older job finishing last cannot overwrite a newer translation.
+        // one this job translated: a newer save already queued its own job for the others.
         await db.transaction(async tx => {
           const [current] = await tx.select({ name: series.name, description: series.description, ctaText: series.ctaText })
             .from(series).where(eq(series.id, seriesId)).for('update')
@@ -445,5 +449,5 @@ export async function scheduleSeriesTranslation(
     } catch (err) {
       console.error(JSON.stringify({ service: 'ai-translation', event: 'unhandled_error', entityType: 'series', entityId: seriesId, error: String(err) }))
     }
-  })
+  }))
 }

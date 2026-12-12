@@ -246,6 +246,30 @@ describe('Serii page', () => {
     cy.get('[data-testid="series-description-input"] code').should('have.text', 'cod')
   })
 
+  it('an image whose address has no letters still keeps the Markdown view', () => {
+    const s = series('s1', 'Mom to Mom', { slug: 'mom-to-mom', description: 'Afiș ![poster](/_)' })
+    cy.intercept('GET', '/api/admin/series', { series: [s] })
+    visitAdmin('/admin/series')
+    cy.get('[data-testid="series-edit-s1"]').click()
+    cy.get('[data-testid="series-description-input-unsupported"]').should('be.visible')
+    cy.get('[data-testid="series-description-input-mode-visual"]').click()
+    cy.get('textarea[data-testid="series-description-input"]').should('have.value', 'Afiș ![poster](/_)')
+  })
+
+  it('a horizontal rule left alone after its text is deleted is still saved', () => {
+    const s = series('s1', 'Mom to Mom', { slug: 'mom-to-mom', description: 'Text\n\n---' })
+    cy.intercept('GET', '/api/admin/series', { series: [s] })
+    cy.intercept('PATCH', '/api/admin/series/s1', req => req.reply({ statusCode: 200, body: { ...s, ...req.body } })).as('patch')
+    visitAdmin('/admin/series')
+    cy.get('[data-testid="series-edit-s1"]').click()
+    cy.get('[data-testid="series-description-input"] hr').should('exist')
+    cy.get('[data-testid="series-description-input"] p').first().should('have.text', 'Text')
+      .type('{end}{backspace}{backspace}{backspace}{backspace}')
+    cy.get('[data-testid="series-description-input"] p').first().should('have.text', '')
+    cy.get('[data-testid="series-submit-btn"]').click()
+    cy.wait('@patch').its('request.body.description').should('eq', '---')
+  })
+
   it('delete confirmation counts every assignment, drafts included', () => {
     // No visible item (itemCount 0), but two drafts are assigned.
     const s = series('s2', 'Young Professionals', { itemCount: 0, upcomingCount: 0, assignmentCount: 2 })

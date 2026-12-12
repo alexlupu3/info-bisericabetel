@@ -167,8 +167,8 @@ export async function createSeries(input: unknown, actor: SeriesActor): Promise<
     if (isUniqueViolation(e)) throw new ValidationError(SERIES_ERRORS.slugInUse)
     throw e
   }
-  await audit(actor, 'series.create', row.id, { slug, name })
   scheduleSeriesTranslation(row.id, translatableSource(row))
+  await audit(actor, 'series.create', row.id, { slug, name })
   return toAdminSeries(row, undefined, 0)
 }
 
@@ -236,8 +236,9 @@ export async function updateSeries(id: string, input: unknown, actor: SeriesActo
   const changedKeys = (['name', 'description', 'ctaText'] as SeriesTranslatableKey[])
     .filter(k => (row[k] ?? null) !== (existing[k] ?? null))
   const changedFields = Object.keys(body).filter(k => ['slug', 'name', 'description', 'coverImage', 'link', 'ctaText'].includes(k))
-  await audit(actor, 'series.update', id, { fields: changedFields, ...(slug !== undefined && { slug }) })
+  // Queued before any other await, so translation jobs queue in the order the saves committed.
   if (changedKeys.length > 0) scheduleSeriesTranslation(id, translatableSource(row), changedKeys)
+  await audit(actor, 'series.update', id, { fields: changedFields, ...(slug !== undefined && { slug }) })
   return getAdminSeries(id)
 }
 
