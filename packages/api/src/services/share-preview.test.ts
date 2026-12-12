@@ -19,8 +19,8 @@ import { initPublicBaseUrl } from './public-url.js'
 initPublicBaseUrl({ PUBLIC_BASE_URL: 'https://hub.test' })
 
 const UUID = '0b7f2c1e-1111-4222-8333-444455556666'
-const itemImage = { name: `${UUID}.jpg`, width: 1200, height: 630 }
-const brandImage = { name: 'brand-111111.jpg', width: 1200, height: 630 }
+const itemImage = { name: `${UUID}.v2.jpg`, width: 1200, height: 630 }
+const brandImage = { name: 'brand-e6e6ea.jpg', width: 1200, height: 630 }
 
 function input(overrides: Partial<PreviewInput> = {}): PreviewInput {
   return {
@@ -94,7 +94,7 @@ test('description chain: authored text unchanged, else when · location, else no
 test('eligibility: own title or own image; brand images never make an item previewable', () => {
   const noImage = buildPreview(input({ itemImage: null, item: { type: 'card', data: { title: 'Doar titlu' } } }))
   assert.equal(noImage.willPreview, true)
-  assert.equal(noImage.imageUrl, 'https://hub.test/uploads/og/brand-111111.jpg')
+  assert.equal(noImage.imageUrl, 'https://hub.test/uploads/og/brand-e6e6ea.jpg')
   const empty = buildPreview(input({ itemImage: null, item: { type: 'card', data: {} } }))
   assert.deepEqual([empty.willPreview, empty.reason], [false, 'no-title-no-image'])
   const richtext = buildPreview(input({ itemImage: null, item: { type: 'richtext', data: { title: 'Text', body: 'x' } } }))
@@ -143,18 +143,18 @@ test('preview-image chain helpers', () => {
   assert.equal(itemImageUrl('poster', { imageUrl: `/uploads/${UUID}.webp` }), `/uploads/${UUID}.webp`)
   assert.equal(itemImageUrl('card', { thumbnail: 'https://cdn.test/x.jpg' }), null)
   assert.equal(itemImageUrl('richtext', { thumbnail: `/uploads/${UUID}.webp` }), null)
-  assert.equal(ogDerivativePath(`/uploads/${UUID}.webp`), `/uploads/og/${UUID}.jpg`)
+  assert.equal(ogDerivativePath(`/uploads/${UUID}.webp`), `/uploads/og/${UUID}.v2.jpg`)
   assert.equal(ogDerivativePath('/uploads/../etc/passwd'), null)
-  assert.equal(brandDerivativePath(null), '/uploads/og/brand-111111.jpg')
+  assert.equal(brandDerivativePath(null), '/uploads/og/brand-e6e6ea.jpg')
   assert.equal(brandDerivativePath('#17D3C3'), '/uploads/og/brand-17d3c3.jpg')
   assert.equal(accentHex('#f60'), 'ff6600')
-  assert.equal(accentHex('red'), '111111')
+  assert.equal(accentHex('red'), 'e6e6ea')
 })
 
-test('og-image: derivative is a 1.91:1 JPEG within the size bound, even for noise', async () => {
+test('og-image: derivative is the image itself, at its own aspect, within the size bound even for noise', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'og-'))
   try {
-    // Worst case for JPEG: random noise at the upload maximum width.
+    // Worst case for JPEG: random noise at the upload maximum width, portrait like a poster.
     const width = 1980
     const height = 2800
     const noise = Buffer.alloc(width * height * 3)
@@ -164,15 +164,24 @@ test('og-image: derivative is a 1.91:1 JPEG within the size bound, even for nois
     writeFileSync(logo, await sharp({ create: { width: 512, height: 512, channels: 4, background: '#ffffff' } }).png().toBuffer())
     configureOgImages({ uploadsDir: dir, brandSources: [logo] })
 
-    const [image, again] = await Promise.all([ensureOgImage(`${UUID}.jpg`), ensureOgImage(`${UUID}.jpg`)])
+    const [image, again] = await Promise.all([ensureOgImage(`${UUID}.v2.jpg`), ensureOgImage(`${UUID}.v2.jpg`)])
     assert.ok(image)
     assert.deepEqual(again, image)
-    const file = readFileSync(join(dir, 'og', `${UUID}.jpg`))
+    const file = readFileSync(join(dir, 'og', `${UUID}.v2.jpg`))
     assert.ok(file.length <= OG_MAX_BYTES, `${file.length} bytes`)
     const meta = await sharp(file).metadata()
     assert.equal(meta.format, 'jpeg')
     assert.deepEqual([meta.width, meta.height], [image.width, image.height])
-    assert.ok(Math.abs(image.width / image.height - 1.905) < 0.01)
+    assert.ok(Math.max(image.width, image.height) <= 1200)
+    // No letter-box: the source aspect is kept.
+    assert.ok(Math.abs(image.width / image.height - width / height) < 0.01)
+
+    // A small upload is not enlarged and keeps its exact pixels' frame.
+    const SMALL = '22222222-2222-4222-8222-222222222222'
+    await sharp({ create: { width: 640, height: 360, channels: 3, background: '#ff0000' } }).webp().toFile(join(dir, `${SMALL}.webp`))
+    assert.deepEqual(await ensureOgImage(`${SMALL}.v2.jpg`), { name: `${SMALL}.v2.jpg`, width: 640, height: 360 })
+    // The retired letter-boxed name is not served any more.
+    assert.equal(await ensureOgImage(`${UUID}.jpg`), null)
 
     const brand = await ensureOgImage('brand-17d3c3.jpg')
     assert.deepEqual(brand, { name: 'brand-17d3c3.jpg', width: 1200, height: 630 })
@@ -183,7 +192,7 @@ test('og-image: derivative is a 1.91:1 JPEG within the size bound, even for nois
     assert.ok(red(20, 20) < 40 && red(1180, 610) < 40, 'corners are background')
     assert.ok(red(300, 315) < 40 && red(900, 315) < 40, 'logo does not reach the side margins')
     assert.equal(await ensureOgImage('../secret.jpg'), null)
-    assert.equal(await ensureOgImage('00000000-0000-4000-8000-000000000000.jpg'), null)
+    assert.equal(await ensureOgImage('00000000-0000-4000-8000-000000000000.v2.jpg'), null)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

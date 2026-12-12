@@ -122,7 +122,10 @@ export default function ShortLinkPreviewPanel({ itemId, link, shortUrl, language
                 src={preview.imageUrl}
                 alt=""
                 loading="lazy"
-                className="block w-full aspect-[1.91/1] object-cover bg-[var(--surface-2)]"
+                width={preview.imageWidth}
+                height={preview.imageHeight}
+                // The image at its own aspect, as the apps receive it (ADR-030); tall posters are capped.
+                className="block w-full h-auto max-h-[28rem] object-contain bg-[var(--surface-2)]"
               />
               <div className="theme-selected mx-2 my-2 pl-2 space-y-0.5">
                 <p className="text-sm font-content font-bold leading-snug line-clamp-2">{preview.title}</p>

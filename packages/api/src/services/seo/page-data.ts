@@ -22,7 +22,7 @@ export async function loadLanguages(): Promise<Language[]> {
 }
 
 /**
- * The item's 1200×630 share-image derivative (spec 06 FR-087), generated on first use so
+ * The item's share-image derivative (spec 06 FR-087), generated on first use so
  * og:image:width/height are real; null when the item has no uploaded image or it fails.
  */
 async function loadShareImage(item: FeedItem): Promise<OgImage | null> {
