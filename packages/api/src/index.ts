@@ -3,6 +3,7 @@ import { fileURLToPath } from 'url'
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
 import jwt from '@fastify/jwt'
+import cookie from '@fastify/cookie'
 import multipart from '@fastify/multipart'
 import fastifyStatic from '@fastify/static'
 import rateLimit from '@fastify/rate-limit'
@@ -64,6 +65,7 @@ async function start() {
 
   await app.register(cors, { origin: true })
   await app.register(jwt, { secret: JWT_SECRET! })
+  await app.register(cookie)
   await app.register(multipart)
   await app.register(rateLimit, { global: false })
 

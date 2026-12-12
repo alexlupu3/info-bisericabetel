@@ -64,7 +64,7 @@ const BLOCKED_FUNCTIONS = new Set([
 // trail that records console use, migration bookkeeping, and pg_settings (an
 // UPDATE on it calls set_config, which could switch back from the console role).
 // The database role enforces the table part too; this gives a clearer error.
-const PROTECTED_TABLES = new Set(['users', 'audit_log', '_migrations', 'pg_settings'])
+const PROTECTED_TABLES = new Set(['users', 'admin_sessions', 'admin_session_used_tokens', 'audit_log', '_migrations', 'pg_settings'])
 
 // Statements that can run as a server-side cursor, so only ROW_LIMIT + 1 rows are fetched
 const CURSOR_LEADING = new Set(['SELECT', 'WITH', 'VALUES', 'TABLE'])
