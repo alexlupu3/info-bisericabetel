@@ -70,6 +70,7 @@ CapRover nginx (TLS) ──► single container: node dist/index.js (Fastify, PO
   - `short_links` reference a content item and resolve the destination at redirect time ([ADR-011](../decisions/ADR-011-short-link-dynamic-url-resolution.md)).
   - `error_logs` is append-only. `analytics_events` is append-only except that permanently deleting a content item also deletes its events (see [content-model.md](../domain/content-model.md)). `analytics_events.item_id` is a soft reference (no foreign key), so events survive soft deletion of the item; `short_link_id` has an `ON DELETE SET NULL` foreign key, so events survive deletion of a short link. Both ingest endpoints (`POST /api/events`, `POST /api/errors`) respond 204 immediately and are rate-limited per IP.
   - `audit_log` records admin writes (see `security.md` for coverage).
+  - `admin_sessions` holds hashed refresh tokens for admin login sessions ([ADR-030](../decisions/ADR-030-admin-refresh-token-sessions.md)).
 
 ## File Storage
 - Uploaded images are re-encoded to WebP and written to `UPLOADS_DIR`, which must be a persistent volume in production. Fastify serves them at `/uploads/*`.

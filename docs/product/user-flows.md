@@ -58,6 +58,7 @@ Member-facing flows come first, followed by admin flows.
   - On confirmation the API generates a temporary password, sets `must_change_password = true`, and returns the plaintext once
   - The admin UI displays the temporary password in a panel (same pattern as new user creation)
   - The super-admin copies the temporary password and communicates it to the affected admin via an out-of-band channel (e.g. direct message)
+  - The reset ends the affected admin's existing sessions (they are asked to sign in again once their 15-minute access token expires)
   - On the affected admin's next login they are immediately prompted to set a new permanent password
 - Success state: the affected admin regains access with a new password they chose themselves; the temporary credential is no longer valid after the forced change
 - Failure or edge states:
