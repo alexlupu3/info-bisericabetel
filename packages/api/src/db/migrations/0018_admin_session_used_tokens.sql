@@ -1,4 +1,4 @@
--- Every refresh token a rotation replaced, kept until its session ends (ADR-030).
+-- Every refresh token a rotation replaced, kept until its session ends (ADR-031).
 -- Presenting any of them again (outside the grace window for the latest one)
 -- is reuse: the session is revoked, however many rotations ago the token was replaced.
 CREATE TABLE IF NOT EXISTS "admin_session_used_tokens" (

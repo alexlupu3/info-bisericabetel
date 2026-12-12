@@ -1,4 +1,4 @@
--- Admin login sessions backing the refresh-token cookie (ADR-030).
+-- Admin login sessions backing the refresh-token cookie (ADR-031).
 -- Only SHA-256 hashes of refresh tokens are stored. `previous_token_hash` lets a
 -- refresh that raced a rotation (two tabs) succeed within a short grace window;
 -- an older token presented later is treated as reuse and revokes the session.

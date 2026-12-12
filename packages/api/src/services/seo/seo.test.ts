@@ -110,12 +110,12 @@ test('item page og:image: share derivative when resolved, original image otherwi
   const it = item(UUID(10), { data: { title: 'Afiș', thumbnail: `/uploads/${UUID(11)}.webp` } })
   const withShare = renderHead(buildPageModel({
     kind: 'item', path: `/i/${UUID(10)}`, baseUrl: BASE, config, sites, languages, item: it,
-    shareImage: { name: `${UUID(11)}.jpg`, width: 900, height: 472 },
+    shareImage: { name: `${UUID(11)}.v2.jpg`, width: 849, height: 1200 },
   }))
-  assert.match(withShare.tags, new RegExp(`property="og:image" content="https://hub\\.test/uploads/og/${UUID(11)}\\.jpg"`))
+  assert.match(withShare.tags, new RegExp(`property="og:image" content="https://hub\\.test/uploads/og/${UUID(11)}\\.v2\\.jpg"`))
   assert.match(withShare.tags, /property="og:image:type" content="image\/jpeg"/)
-  assert.match(withShare.tags, /property="og:image:width" content="900"/)
-  assert.match(withShare.tags, /property="og:image:height" content="472"/)
+  assert.match(withShare.tags, /property="og:image:width" content="849"/)
+  assert.match(withShare.tags, /property="og:image:height" content="1200"/)
   assert.match(withShare.tags, /name="twitter:card" content="summary_large_image"/)
 
   const without = renderHead(buildPageModel({ kind: 'item', path: `/i/${UUID(10)}`, baseUrl: BASE, config, sites, languages, item: it }))

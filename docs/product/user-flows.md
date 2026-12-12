@@ -221,7 +221,7 @@ Member-facing flows come first, followed by admin flows.
 ### Flow 18 — Sharing a short link in a messaging app
 - Trigger: someone pastes `https://<host>/s/<code>` into a chat
 - Steps:
-  - The app's link-preview crawler fetches `/s/<code>` and receives a small HTML page with the content's title, description and a 1200×630 image (in the language of the request, Romanian by default)
+  - The app's link-preview crawler fetches `/s/<code>` and receives a small HTML page with the content's title, description and the content's own image (or the logo on the site's colour) (in the language of the request, Romanian by default)
   - The chat renders the card; tapping it opens `/s/<code>` in a browser, which redirects to the destination as usual
 - Success state: the card shows the poster and title the admin wrote, not the destination's generic preview; the crawler fetch is not counted as a click
 - Failure or edge states: a crawler not on the allowlist, a link set to "Pagina destinație" or an item with nothing to show → the destination's own preview, exactly as before

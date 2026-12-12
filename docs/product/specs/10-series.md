@@ -109,7 +109,7 @@ Stage 3 (audiences, hub filtering) must also meet this constraint: either integr
   - **Phone deck tiles (ADR-026):** in the collapsed phone deck only, cards show the series as one ellipsised line under the title, and the title clamp drops to 2 lines when a series is shown. Posters keep the collar at its height and the image crops from its own bottom; the site name is hidden there as on every tile, leaving a short accent hairline. In a collapsed tile the series is plain text, not a link, so tile gestures keep today's meaning (swipe moves the pile, the top tile's own link still opens the item, a tap elsewhere expands the group, ADR-026). On desktop and once the group is expanded, the series names are links.
 - **FR-123** — Server rendering. `GET /serie/:slug` is server-rendered like `/i/:itemId` (ADR-022), with:
   - a unique `<title>` (`seriesPageTitle()` in `packages/shared/src/seo.ts`) and a description (the first 160 characters of the plain-text description, else the `series.metaFallback` key);
-  - canonical, `og:*`, and `og:image` from the cover's 1200×630 derivative (`ensureOgImage`, spec 06), else the hub brand image;
+  - canonical, `og:*`, and `og:image` from the cover's share-image derivative (`ensureOgImage`, spec 06), else the hub brand image;
   - a snapshot of the header and items, and inline initial data;
   - `Cache-Control: no-cache`, a strong ETag, and the `seoCache` entry `page:/serie/<slug>`.
 

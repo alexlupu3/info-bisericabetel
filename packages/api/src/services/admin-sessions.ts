@@ -1,4 +1,4 @@
-// Database side of admin login sessions (ADR-030). Policy lives in admin-session-policy.ts.
+// Database side of admin login sessions (ADR-031). Policy lives in admin-session-policy.ts.
 import { and, eq, lt, or } from 'drizzle-orm'
 import { db } from '../db/client.js'
 import { adminSessions, adminSessionUsedTokens } from '../db/schema.js'

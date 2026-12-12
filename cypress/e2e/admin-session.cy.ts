@@ -1,5 +1,5 @@
 /**
- * Admin sessions (ADR-030): short access token, refresh cookie, and no logout on
+ * Admin sessions (ADR-031): short access token, refresh cookie, and no logout on
  * transient errors while restoring the session.
  */
 import { ADMIN_TOKEN, adminUser, stubAdmin } from '../support/helpers/admin'

@@ -40,7 +40,7 @@ export const users = pgTable('users', {
   updatedAt:          timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
-/** Admin login sessions behind the refresh-token cookie (ADR-030). Only token hashes are stored. */
+/** Admin login sessions behind the refresh-token cookie (ADR-031). Only token hashes are stored. */
 export const adminSessions = pgTable('admin_sessions', {
   id:                uuid('id').primaryKey().defaultRandom(),
   userId:            uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
@@ -56,7 +56,7 @@ export const adminSessions = pgTable('admin_sessions', {
   index('admin_sessions_previous_token_hash_idx').on(t.previousTokenHash),
 ])
 
-/** Refresh tokens replaced by a rotation, kept for reuse detection until the session ends (ADR-030). */
+/** Refresh tokens replaced by a rotation, kept for reuse detection until the session ends (ADR-031). */
 export const adminSessionUsedTokens = pgTable('admin_session_used_tokens', {
   tokenHash: text('token_hash').primaryKey(),
   sessionId: uuid('session_id').notNull().references(() => adminSessions.id, { onDelete: 'cascade' }),

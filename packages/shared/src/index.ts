@@ -100,7 +100,7 @@ export interface ShortLinkPreview {
   title: string
   /** Null when the description chain is empty (no og:description). */
   description: string | null
-  /** Absolute URL of the 1200×630 JPEG derivative (`/uploads/og/*.jpg`). */
+  /** Absolute URL of the JPEG share-image derivative (`/uploads/og/*.jpg`). */
   imageUrl: string
   imageWidth: number
   imageHeight: number

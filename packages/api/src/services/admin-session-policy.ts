@@ -1,4 +1,4 @@
-// Pure policy for admin login sessions (ADR-030): a short-lived access JWT plus a
+// Pure policy for admin login sessions (ADR-031): a short-lived access JWT plus a
 // rotating refresh token kept in an httpOnly cookie and stored hashed in admin_sessions.
 import { createHash, randomBytes } from 'crypto'
 

@@ -1,4 +1,4 @@
-# ADR-030: Admin sessions with a short-lived access JWT and a rotating refresh-token cookie
+# ADR-031: Admin sessions with a short-lived access JWT and a rotating refresh-token cookie
 
 - **Status:** Accepted
 - **Date:** 2026-12-13

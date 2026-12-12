@@ -3,7 +3,7 @@ import type {
 } from '@betel/shared'
 import { calendarDay, viewerTimeZone } from '../../dates'
 
-// Short-lived access JWT (ADR-030). The long-lived refresh token is an httpOnly
+// Short-lived access JWT (ADR-031). The long-lived refresh token is an httpOnly
 // cookie scoped to /api/auth, renewed through POST /api/auth/refresh.
 const TOKEN_KEY = 'betel-admin-token'
 
