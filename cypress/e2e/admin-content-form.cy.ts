@@ -196,8 +196,10 @@ describe('Content form — edit mode', () => {
     cy.get('[data-testid="item-menu-trigger-item-1"]').click()
     cy.get('[data-testid="item-menu-edit-item-1"]').click()
     cy.get('[data-testid="content-dialog"] [data-testid="edit-form"]').should('be.visible')
-    cy.get('[data-testid="create-title-input"]').should('have.value', 'Titlu vechi')
-    cy.get('[data-testid="create-body-input"]').should('have.value', 'Corp vechi')
+    // Richtext: the title is the first line of the content, a Titlu 1 heading (FR-130).
+    cy.get('[data-testid="create-title-input"]').should('not.exist')
+    cy.get('[data-testid="create-body-input"] h1').should('have.text', 'Titlu vechi')
+    cy.get('[data-testid="create-body-input"] p').should('have.text', 'Corp vechi')
     cy.get('[data-testid="site-check-centru"]').should('be.checked')
   })
 
@@ -210,16 +212,45 @@ describe('Content form — edit mode', () => {
 
     cy.get('[data-testid="item-menu-trigger-item-1"]').click()
     cy.get('[data-testid="item-menu-edit-item-1"]').click()
-    cy.get('[data-testid="create-title-input"]').clear().type('Titlu nou')
-    cy.get('[data-testid="create-body-input"]').clear().type('Corp nou')
+    cy.get('[data-testid="create-body-input-mode-raw"]').click()
+    cy.get('textarea[data-testid="create-body-input"]')
+      .should('have.value', '# Titlu vechi\n\nCorp vechi')
+      .clear().type('# Titlu nou{enter}{enter}Corp nou')
     cy.get('[data-testid="create-submit-btn"]').click()
-    cy.wait('@patch')
+    cy.wait('@patch').its('request.body.data').should('deep.include', { title: 'Titlu nou', body: 'Corp nou' })
+  })
+
+  it('the first line of a richtext is its title; without text under it the form explains', () => {
+    cy.intercept('PATCH', '/api/admin/content/item-1', req => req.reply({ statusCode: 200, body: { ...req.body, id: 'item-1' } })).as('patch')
+    cy.get('[data-testid="content-name-item-1"]').click()
+    // Editing the title line in the visual editor updates the title only.
+    cy.get('[data-testid="create-body-input"] h1').type(' actualizat')
+    cy.get('[data-testid="create-body-input"] p').should('have.text', 'Corp vechi')
+    cy.get('[data-testid="create-submit-btn"]').click()
+    cy.wait('@patch').its('request.body.data').should('deep.include', { title: 'Titlu vechi actualizat', body: 'Corp vechi' })
+  })
+
+  it('a richtext with only a title is not sent', () => {
+    cy.intercept('PATCH', '/api/admin/content/item-1', cy.spy().as('patchSpy'))
+    cy.get('[data-testid="content-name-item-1"]').click()
+    cy.get('[data-testid="create-body-input-mode-raw"]').click()
+    cy.get('textarea[data-testid="create-body-input"]').clear().type('# Doar titlu')
+    cy.get('[data-testid="create-submit-btn"]').click()
+    cy.get('[data-testid="content-form-error"]').should('have.text', 'Scrie și textul blocului, sub titlu.').and('be.visible')
+    cy.get('@patchSpy').should('not.have.been.called')
+  })
+
+  it('a new richtext starts with an empty Titlu 1 line', () => {
+    cy.get('[data-testid="create-content-btn"]').click()
+    cy.get('[data-testid="create-type-select"]').select('richtext')
+    cy.get('[data-testid="create-body-input"] h1').should('have.length', 1).and('have.text', '')
+      .and('have.attr', 'data-placeholder', 'Titlu (opțional)')
   })
 
   it('clicking the content item name opens the edit form in the content dialog', () => {
     cy.get('[data-testid="content-name-item-1"]').click()
     cy.get('[data-testid="content-dialog"] [data-testid="edit-form"]').should('be.visible')
-    cy.get('[data-testid="create-title-input"]').should('have.value', 'Titlu vechi')
+    cy.get('[data-testid="create-body-input"] h1').should('have.text', 'Titlu vechi')
   })
 })
 

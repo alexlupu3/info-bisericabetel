@@ -74,3 +74,4 @@ Metadata is a bullet list directly under the title. Do not use YAML front matter
 | [ADR-027](ADR-027-admin-dialogs-native-dialog-and-modal-content-form.md) | Admin dialogs use one native-`<dialog>` primitive; content items and groups are created and edited in a modal | Accepted |
 | [ADR-028](ADR-028-borderless-surfaces-and-shadows.md) | Borderless shared surfaces, soft shadows and forced-colors fallback | Accepted |
 | [ADR-029](ADR-029-series-site-independent-taxonomy.md) | Series as a site-independent, many-to-many label with a public page reached from content, not a new hub destination | Accepted |
+| [ADR-030](ADR-030-tiptap-markdown-editor-in-admin.md) | Visual Markdown editor (TipTap) in the admin; values stay Markdown | Accepted |

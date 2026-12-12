@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link2 } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { LOCATION_MAX_LENGTH, LOCATION_SOFT_LENGTH } from '@betel/shared'
@@ -6,6 +6,8 @@ import { api, type ContentItem, type Group, type Site } from '../../api/client'
 import { useToast } from '../../context/ToastContext'
 import ShortLinksTab from './ShortLinksTab'
 import ImagePicker from './ImagePicker'
+import MarkdownEditor from '../ui/MarkdownEditor'
+import RichtextEditor from './RichtextEditor'
 import SiteLinkOverrides from './SiteLinkOverrides'
 import SeriesPicker from '../series/SeriesPicker'
 import { seriesErrorMessage } from '../series/series-errors'
@@ -159,8 +161,18 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
   const setTrans = (key: string, value: string) =>
     setTransForm(prev => ({ ...prev, [key]: value }))
 
+  // A new error is scrolled into view: the form may be scrolled down to the buttons.
+  const errorRef = useRef<HTMLParagraphElement>(null)
+  useEffect(() => { if (error) errorRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [error])
+
   const submit = async () => {
-    setBusy(true); setError('')
+    setError('')
+    // The title is the first line of a Richtext's content; the text under it is required.
+    if (!isTranslating && form.type === 'richtext' && !form.body.trim()) {
+      setError(form.title.trim() ? 'Scrie și textul blocului, sub titlu.' : 'Scrie conținutul blocului.')
+      return
+    }
+    setBusy(true)
     try {
       if (isTranslating) {
         // Filter out empty values
@@ -279,24 +291,38 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
         </div>
       )}
 
-      {error && <p className="text-[var(--danger)] text-sm font-content">{error}</p>}
+      {error && <p ref={errorRef} role="alert" data-testid="content-form-error" className="text-[var(--danger)] text-sm font-content scroll-mt-16">{error}</p>}
 
       {/* Translation mode — show translatable text fields and optional locale-specific images */}
       {isTranslating ? (
         <div className="space-y-4">
-          {(TRANSLATABLE_FIELDS[form.type] ?? []).map(field => (
+          {form.type === 'richtext' && (
+            <div>
+              <label htmlFor="trans-richtext" className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Conținut</label>
+              <RichtextEditor id="trans-richtext"
+                title={transForm.title ?? ''}
+                body={transForm.body ?? ''}
+                onChange={(title, body) => setTransForm(prev => ({ ...prev, title, body }))}
+                titlePlaceholder={getOriginalValue('title') || 'Titlu (opțional)'}
+                bodyPlaceholder={getOriginalValue('body').split('\n')[0]}
+                testId="trans-body-input" />
+              <p className="mt-1 text-xs text-[var(--muted)] font-content">Prima linie (Titlu 1) este titlul blocului.</p>
+            </div>
+          )}
+          {(TRANSLATABLE_FIELDS[form.type] ?? []).filter(() => form.type !== 'richtext').map(field => (
             <div key={field.key}>
               <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">
                 {field.label}
               </label>
               {field.multiline ? (
-                <textarea
+                <MarkdownEditor
                   value={transForm[field.key] ?? ''}
-                  onChange={e => setTrans(field.key, e.target.value)}
+                  onChange={v => setTrans(field.key, v)}
                   placeholder={getOriginalValue(field.key)}
                   rows={field.key === 'body' ? 5 : 3}
-                  data-testid={`trans-${field.key}-input`}
-                  className="w-full bg-[var(--field)] px-3 py-2 text-base font-content placeholder:text-[var(--muted)]/40" />
+                  newlines={field.key === 'body' ? 'paragraph' : 'commonmark'}
+                  ariaLabel={field.label}
+                  testId={`trans-${field.key}-input`} />
               ) : (
                 <input
                   value={transForm[field.key] ?? ''}
@@ -332,7 +358,7 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
           </div>
         )}
 
-        {(form.type === 'richtext' || form.type === 'card') && (
+        {form.type === 'card' && (
           <div>
             <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">
               Titlu{form.type === 'card' ? ' *' : ' (opțional)'}
@@ -345,10 +371,11 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
 
         {form.type === 'richtext' && (
           <div>
-            <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Conținut Markdown *</label>
-            <textarea value={form.body} onChange={e => set({ body: e.target.value })}
-              data-testid="create-body-input" rows={5}
-              className="w-full bg-[var(--field)] px-3 py-2 text-base font-content" />
+            <label htmlFor="content-body" className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Conținut *</label>
+            <RichtextEditor id="content-body" title={form.title} body={form.body}
+              onChange={(title, body) => set({ title, body })}
+              testId="create-body-input" />
+            <p className="mt-1 text-xs text-[var(--muted)] font-content">Prima linie (Titlu 1) este titlul blocului.</p>
           </div>
         )}
 
@@ -360,10 +387,9 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
             testId="create-thumbnail-input"
           />
           <div>
-            <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Descriere</label>
-            <textarea value={form.description} onChange={e => set({ description: e.target.value })}
-              data-testid="create-description-input" rows={3}
-              className="w-full bg-[var(--field)] px-3 py-2 text-base font-content" />
+            <label htmlFor="content-description" className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Descriere</label>
+            <MarkdownEditor id="content-description" value={form.description} onChange={description => set({ description })}
+              testId="create-description-input" rows={3} newlines="commonmark" />
           </div>
           <div className="flex gap-3">
             <div className="flex-1">
