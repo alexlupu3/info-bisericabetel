@@ -1,6 +1,6 @@
 # ADR-025: Short-link previews served to link-preview crawlers by User-Agent; humans keep the 302
 
-- **Status:** Accepted (implemented 2026-10-29)
+- **Status:** Accepted (implemented 2026-10-29); the letter-box and the `#111111` neutral colour superseded by [ADR-030](ADR-030-share-image-as-is-and-light-brand.md)
 - **Date:** 2026-10-28
 - **Related:** ADR-011 (dynamic destination resolution), ADR-013 (HTTP cache strategy), ADR-003 (media library), ADR-022 (server-side head injection; `PUBLIC_BASE_URL` contract), ADR-021 (RSS enclosures link the original upload, not the derivative), ADR-024 (MCP shared tool contract)
 - **Implements:** FR-085 – FR-089, BR-045 – BR-046 (`docs/product/requirements.md`, `docs/domain/business-rules.md`; the spec `06-short-link-previews.md` was removed after shipping, see git history)

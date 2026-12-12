@@ -3,7 +3,7 @@
 // already locale-merged (a locale override wins over the base image); the server
 // renders the default locale, so this is the base image there.
 //
-// og:image on item pages uses spec 06's 1200×630 derivative of an uploaded image
+// og:image on item pages uses spec 06's share-image derivative of an uploaded image
 // (services/preview-image.ts + og-image.ts, resolved in page-data.ts); this path is the
 // fallback for images outside /uploads/ and for JSON-LD Event.image (rule (a) only).
 

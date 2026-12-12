@@ -66,7 +66,7 @@ const mockPreview = {
   siteName: 'Betel Info',
   title: 'Program Duminică',
   description: 'Duminică, 9 noiembrie, 10:00',
-  imageUrl: 'https://info.bisericabetel.com/uploads/og/0b6c1f3e-9d2a-4c55-8f0e-3a1b2c3d4e5f.jpg',
+  imageUrl: 'https://info.bisericabetel.com/uploads/og/0b6c1f3e-9d2a-4c55-8f0e-3a1b2c3d4e5f.v2.jpg',
   imageWidth: 1200,
   imageHeight: 630,
   url: 'https://info.bisericabetel.com/s/abc123',
@@ -270,7 +270,7 @@ describe('Admin — Short Links tab, link previews', () => {
       cy.get('[data-testid="short-link-preview-toggle-sl-1"]').should('contain', 'Previzualizare').click()
       cy.wait('@preview')
       cy.get('[data-testid="short-link-preview-sl-1"]').within(() => {
-        cy.get('img').should('have.attr', 'src').and('match', /\/uploads\/og\/[0-9a-f-]+\.jpg$/)
+        cy.get('img').should('have.attr', 'src').and('match', /\/uploads\/og\/[0-9a-f-]+\.v2\.jpg$/)
         cy.contains('Program Duminică').should('be.visible')
         cy.contains('Duminică, 9 noiembrie, 10:00').should('be.visible')
         cy.contains(/info\.bisericabetel\.com/i).should('be.visible')
