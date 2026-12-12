@@ -4,7 +4,7 @@
 - **Date:** 2026-12-13
 - **Supersedes:** the "single 8-hour JWT, no refresh, no revocation" admin login described in `docs/architecture/security.md` (no earlier ADR covered it)
 - **Related:** [ADR-012](ADR-012-mcp-server.md) (stdio MCP re-logs in on 401), [ADR-018](ADR-018-sql-console.md) (protected tables)
-- **Implements:** FR-130
+- **Implements:** FR-131
 
 ## Context
 Admin login returned one HS256 JWT valid for 8 hours, kept in `localStorage`, with no refresh and no server-side revocation. Editors had to sign in roughly every day. A token also stayed valid after a password change, a reset or the deletion of the user. Separately, any error from `GET /api/auth/me` (network failure, deploy, 5xx) deleted the stored token and logged the editor out.
@@ -30,7 +30,7 @@ Forces: editors should stay signed in for weeks on their own devices; a stolen c
 
 ## Implementation
 - Policy (pure, unit-tested): `packages/api/src/services/admin-session-policy.ts`; database operations: `packages/api/src/services/admin-sessions.ts`; routes: `packages/api/src/routes/auth.ts`; `@fastify/cookie` registered in `packages/api/src/index.ts`.
-- Schema: migration `0017_admin_sessions.sql`, table `admin_sessions` (`user_id` FK `ON DELETE CASCADE`, `token_hash` unique, `previous_token_hash`, `rotated_at`, `user_agent`, `created_at`, `last_used_at`, `expires_at`); migration `0018_admin_session_used_tokens.sql`, table `admin_session_used_tokens` (`token_hash` PK, `session_id` FK `ON DELETE CASCADE`, `used_at`). Both are revoked from the SQL console role.
+- Schema: migration `0018_admin_sessions.sql` creates table `admin_sessions` (`user_id` FK `ON DELETE CASCADE`, `token_hash` unique, `previous_token_hash`, `rotated_at`, `user_agent`, `created_at`, `last_used_at`, `expires_at`) and table `admin_session_used_tokens` (`token_hash` PK, `session_id` FK `ON DELETE CASCADE`, `used_at`). Both are revoked from the SQL console role.
 - App: `packages/app/src/admin/api/client.ts`, `context/AuthContext.tsx`, `AdminApp.tsx`.
 - Tests: `packages/api/src/services/admin-session-policy.test.ts`, `cypress/e2e/admin-session.cy.ts`. The routes and SQL are not covered by automated tests.
 
