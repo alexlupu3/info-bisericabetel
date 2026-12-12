@@ -1,4 +1,4 @@
-# ADR-030: Visual Markdown editor (TipTap) in the admin
+# ADR-032: Visual Markdown editor (TipTap) in the admin
 
 - **Status:** Accepted
 - **Date:** 2026-12-08
