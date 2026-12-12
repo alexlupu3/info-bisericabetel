@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import MediaLibraryModal from './MediaLibraryModal'
+import { authFetch } from '../../api/client'
 
 // ── Image picker ────────────────────────────────────────────────────────────────
 
@@ -24,11 +25,7 @@ export default function ImagePicker({ label, value, onChange, testId }: {
     try {
       const fd = new FormData()
       fd.append('file', file)
-      const res = await fetch('/api/admin/media', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${localStorage.getItem('betel-admin-token')}` },
-        body: fd,
-      })
+      const res = await authFetch('/api/admin/media', { method: 'POST', body: fd })
       if (!res.ok) {
         let msg = `Eroare la upload (${res.status})`
         try { const j = await res.json(); msg = j.error ?? msg } catch {}

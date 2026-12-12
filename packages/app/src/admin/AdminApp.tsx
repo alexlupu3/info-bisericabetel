@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useTheme } from '../public/hooks/useTheme'
 import { AuthProvider, useAuth } from './context/AuthContext'
-import { ToastProvider } from './context/ToastContext'
+import { ToastProvider, useToast } from './context/ToastContext'
 import { UnsavedChangesProvider, useDisplayLocation } from './context/UnsavedChangesContext'
 import { visibleNavItems, type NavItemId } from './navigation'
 import { DESKTOP_QUERY, useMediaQuery } from './hooks/useMediaQuery'
@@ -72,10 +72,28 @@ const PAGE_ELEMENTS: Record<NavItemId, ReactNode> = {
 }
 
 function Shell() {
-  const { user, loading } = useAuth()
+  const { user, loading, offline, retry } = useAuth()
 
   if (loading) return <div className="min-h-full flex items-center justify-center">
     <span className="text-[var(--muted)] text-sm font-content">Loading…</span>
+  </div>
+
+  // The session is kept: a failed check (network, deploy in progress) is not a logout.
+  if (offline) return <div className="min-h-full flex items-center justify-center px-5" data-testid="auth-offline">
+    <div className="w-full max-w-sm text-center">
+      <p className="text-sm font-content text-[var(--muted)]">
+        Serverul nu poate fi contactat momentan. Ești în continuare autentificat.
+      </p>
+      <button
+        type="button"
+        onClick={retry}
+        data-testid="auth-retry"
+        className="mt-6 w-full py-3 theme-secondary text-xs tracking-widest uppercase font-content
+                   hover:bg-[var(--surface-3)] hover:text-[var(--accent)] transition-colors"
+      >
+        Reîncearcă
+      </button>
+    </div>
   </div>
 
   if (!user) return <Routes>
@@ -95,7 +113,12 @@ function Shell() {
 }
 
 function SignedInShell({ user }: { user: User }) {
-  const { logout } = useAuth()
+  const { logout: revokeAndLogout } = useAuth()
+  const { toast } = useToast()
+  // Stay signed in when the server could not end the session: the user can retry.
+  const logout = () => {
+    revokeAndLogout().catch(() => toast('Ieșirea nu a reușit: sesiunea este încă activă. Încearcă din nou.', 'error'))
+  }
   const location = useLocation()
   const displayLocation = useDisplayLocation()
   const navigate = useNavigate()

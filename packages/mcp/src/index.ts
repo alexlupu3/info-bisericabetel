@@ -28,7 +28,8 @@ async function login(): Promise<string> {
     const res = await fetchWithTimeout(`${apiUrl}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+      // No refresh-token session: the access token is simply renewed by logging in again on 401.
+      body: JSON.stringify({ email, password, session: false }),
     })
     if (!res.ok) {
       const body = await res.text()

@@ -75,4 +75,5 @@ Metadata is a bullet list directly under the title. Do not use YAML front matter
 | [ADR-028](ADR-028-borderless-surfaces-and-shadows.md) | Borderless shared surfaces, soft shadows and forced-colors fallback | Accepted |
 | [ADR-029](ADR-029-series-site-independent-taxonomy.md) | Series as a site-independent, many-to-many label with a public page reached from content, not a new hub destination | Accepted |
 | [ADR-030](ADR-030-share-image-as-is-and-light-brand.md) | Share images show the item's picture as is (no letter-box); the hub brand image is light `#e6e6ea` | Accepted |
-| [ADR-031](ADR-031-tiptap-markdown-editor-in-admin.md) | Visual Markdown editor (TipTap) in the admin; values stay Markdown | Accepted |
+| [ADR-031](ADR-031-admin-refresh-token-sessions.md) | Admin sessions: 15-minute access JWT plus a rotating refresh-token cookie stored hashed in `admin_sessions` | Accepted |
+| [ADR-032](ADR-032-tiptap-markdown-editor-in-admin.md) | Visual Markdown editor (TipTap) in the admin; values stay Markdown | Accepted |
