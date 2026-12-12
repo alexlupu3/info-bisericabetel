@@ -398,3 +398,41 @@ test('series on items: card order, title prefix stripped, stretched link, superE
 })
 
 function name(node: { name?: unknown }) { return node.name }
+
+// ── CodeRabbit review fixes (PR 29) ──────────────────────────────
+
+test('snapshot: series links on a back tile leave the tab order; on the top tile they stay', () => {
+  const g = { groupId: 'g', groupTitle: 'Evenimente' }
+  const s = { series: ['girls-gathering'] }
+  const items = [
+    item(UUID(31), { ...g, ...s, data: { title: 'A', link: 'https://a.example' } }),
+    item(UUID(32), { ...g, ...s, data: { title: 'B' } }),
+    item(UUID(33), { ...g, data: { title: 'C' } }),
+    item(UUID(34), { ...g, ...s, pinnedInGroup: true, data: { title: 'D' } }),
+  ]
+  const html = renderSnapshot(buildPageModel({
+    kind: 'hub', path: '/', baseUrl: BASE, config, sites, languages, items, seriesNames: { 'girls-gathering': 'Girls Gathering' },
+  }))
+  assert.match(html, /<li data-slot="1" aria-hidden="true"><article[^]*?<a href="\/serie\/girls-gathering" tabindex="-1" class="betel-series-name/)
+  assert.match(html, /<li data-under="next" data-depth="1" aria-hidden="true"><article[^]*?<a href="\/serie\/girls-gathering" tabindex="-1"/)
+  assert.match(html, /<li data-slot="0"><article[^]*?<a href="\/serie\/girls-gathering" class="betel-series-name/)
+})
+
+test('series page: subEvent is not capped at 100 events', () => {
+  const events = Array.from({ length: 101 }, (_, i) =>
+    item(UUID(100 + i), { exclusiveSite: i === 100 ? 'vest' : 'centru', series: ['girls-gathering'], data: { startDate: `2099-0${1 + Math.floor(i / 28)}-${String(1 + (i % 28)).padStart(2, '0')}` } }))
+  const model = seriesModel(events, [])
+  assert.equal(model.events.length, 101)
+  assert.ok(model.events.some(e => e.site.slug === 'vest'))
+})
+
+test('series page: an unusable stored cover falls back to the logo instead of failing the render', () => {
+  const model = buildPageModel({
+    kind: 'series', path: '/serie/girls-gathering', baseUrl: BASE, config, sites, languages,
+    series: { ...SERIES, coverImage: 'uploads/x.jpg' }, seriesContent: { events: [], items: [] }, seriesNames: {},
+  })
+  const head = renderHead(model)
+  assert.ok(head.tags.includes(`${BASE}${config.orgLogoPath}`) || head.tags.includes(config.orgLogoPath))
+  const node = (buildStructuredData(model)!['@graph'] as any[]).find(n => n['@type'] === 'EventSeries')
+  assert.match(node.image, /^https?:\/\//)
+})

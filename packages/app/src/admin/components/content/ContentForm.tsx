@@ -151,6 +151,11 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
   const formDirty = !isSameValue(formToPayload(form), formToPayload(initialForm))
   const transDirty = isTranslating && !isSameValue(nonEmpty(transForm), nonEmpty(transBaseline))
   const dirty = formDirty || transDirty
+  // Switching language loads the other translation: unsaved edits of this one are confirmed first.
+  const changeLocale = (code: string) => {
+    if (transDirty && !confirm('Ai modificări nesalvate în traducerea curentă. Renunți la ele?')) return
+    setTransLocale(code)
+  }
   useEffect(() => { onDirtyChange?.(dirty) }, [dirty])  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { onBusyChange?.(busy) }, [busy])     // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -262,7 +267,7 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
             <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Limbă</label>
             <select
               value={transLocale}
-              onChange={e => setTransLocale(e.target.value)}
+              onChange={e => changeLocale(e.target.value)}
               data-testid="translation-locale-select"
               className="bg-[var(--field)] px-3 py-2 text-base font-content">
               <option value="">Română (original)</option>
@@ -299,7 +304,8 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
           {form.type === 'richtext' && (
             <div>
               <label htmlFor="trans-richtext" className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Conținut</label>
-              <RichtextEditor id="trans-richtext"
+              {/* One editor per language: its undo history never reaches another translation. */}
+              <RichtextEditor key={transLocale} id="trans-richtext"
                 title={transForm.title ?? ''}
                 body={transForm.body ?? ''}
                 onChange={(title, body) => setTransForm(prev => ({ ...prev, title, body }))}
@@ -316,6 +322,7 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
               </label>
               {field.multiline ? (
                 <MarkdownEditor
+                  key={transLocale}
                   value={transForm[field.key] ?? ''}
                   onChange={v => setTrans(field.key, v)}
                   placeholder={getOriginalValue(field.key)}

@@ -79,3 +79,13 @@ test('stripSeriesPrefix keeps the title when no rule applies', () => {
   assert.equal(stripSeriesPrefix('Fiicele Sarei:   ', ['Fiicele Sarei']), 'Fiicele Sarei:   ')
   assert.equal(stripSeriesPrefix('Mom to Mom: Brunch', ['Fiicele Sarei', 'Mom to Mom']), 'Brunch')
 })
+
+test('stripSeriesPrefix continues past combining marks in a decomposed title', () => {
+  assert.equal(stripSeriesPrefix('Café: Evening', ['Café']), 'Evening')
+  assert.equal(stripSeriesPrefix('Café Evening', ['Café']), 'Café Evening')
+})
+
+test('validateItemSeriesIds counts two spellings of one UUID once', () => {
+  const id = 'a3bb189e-8bf9-3888-9912-ace4e6543002'
+  assert.equal(validateItemSeriesIds([id, id.toUpperCase(), 'b3bb189e-8bf9-3888-9912-ace4e6543002']), null)
+})

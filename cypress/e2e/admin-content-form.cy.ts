@@ -254,6 +254,45 @@ describe('Content form — edit mode', () => {
   })
 })
 
+describe('Content admin — richtext title line keeps the stored title and body (FR-130)', () => {
+  const ITEMS = [
+    { id: 'rt-1', title: 'C# și snake_case_name', body: 'Corp' },
+    { id: 'rt-2', title: '', body: '# Bun venit\n\nText' },
+  ]
+  beforeEach(() => {
+    cy.intercept('GET', '/api/auth/me', mockUser).as('me')
+    cy.intercept('GET', '/api/admin/groups', { groups: [] })
+    cy.intercept('GET', '/api/sites', { sites: mockSites })
+    cy.intercept('GET', '/api/admin/content', {
+      items: ITEMS.map((it, i) => ({
+        id: it.id, type: 'richtext', state: 'draft', sites: ['centru'], orderPosition: i, groupId: null,
+        expiresAt: null, data: { title: it.title, body: it.body }, createdAt: '', updatedAt: '',
+      })),
+    })
+    cy.intercept('PATCH', '/api/admin/content/*', req => req.reply({ statusCode: 200, body: { ...req.body, id: 'x' } })).as('patch')
+    cy.visit(ADMIN_URL, { onBeforeLoad(win) { win.localStorage.setItem('betel-admin-token', mockToken) } })
+    cy.wait('@me')
+  })
+
+  it('a title with escaped punctuation survives a body edit in the Markdown view', () => {
+    cy.get('[data-testid="content-name-rt-1"]').click()
+    cy.get('[data-testid="create-body-input"] h1').should('have.text', 'C# și snake_case_name')
+    cy.get('[data-testid="create-body-input-mode-raw"]').click()
+    cy.get('textarea[data-testid="create-body-input"]').type(' nou')
+    cy.get('[data-testid="create-submit-btn"]').click()
+    cy.wait('@patch').its('request.body.data').should('deep.include', { title: 'C# și snake_case_name', body: 'Corp nou' })
+  })
+
+  it('a block without a title keeps its own first heading in the body', () => {
+    cy.get('[data-testid="item-menu-trigger-rt-2"]').click()
+    cy.get('[data-testid="item-menu-edit-rt-2"]').click()
+    cy.get('[data-testid="create-body-input"] h1').should('have.length', 2).first().should('have.text', '')
+    cy.get('[data-testid="create-body-input"] h1').last().should('have.text', 'Bun venit').type('!')
+    cy.get('[data-testid="create-submit-btn"]').click()
+    cy.wait('@patch').its('request.body.data').should('deep.include', { title: null, body: '# Bun venit!\n\nText' })
+  })
+})
+
 describe('Content admin — past badge for all content types', () => {
   const ADMIN_URL = '/admin/'
   const mockUser = { id: 'u1', email: 'admin@betel.ro', role: 'admin', mustChangePassword: false }

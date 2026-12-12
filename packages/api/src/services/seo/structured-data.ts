@@ -14,7 +14,7 @@ import {
 } from '@betel/shared'
 import { absoluteUrl } from '../public-url.js'
 import type { EventEntry, FeedItem, PageModel, PublicSite } from './page-model.js'
-import { itemImagePath } from './item-image.js'
+import { itemImagePath, seriesCoverPath } from './item-image.js'
 
 type Node = Record<string, unknown>
 
@@ -169,7 +169,7 @@ export function eventSeriesNode(model: PageModel): Node | null {
     name: series.name,
     description: stripMarkdown(series.description) || null,
     url: `${base}/serie/${series.slug}`,
-    image: absoluteUrl(series.coverImage ?? model.config.orgLogoPath, base),
+    image: absoluteUrl(seriesCoverPath(series.coverImage) ?? model.config.orgLogoPath, base),
     organizer: { '@type': 'Organization', '@id': organizationId(base), name: model.config.orgName, url: model.config.orgWebsite },
     subEvent: subEvents,
   })

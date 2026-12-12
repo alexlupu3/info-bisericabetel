@@ -49,7 +49,7 @@ export default function SeriesPage() {
   const editing = dialog?.kind === 'edit' ? series.find(s => s.id === dialog.id) : undefined
 
   const remove = (s: AdminSeries) => {
-    if (confirm(`Seria va fi ștearsă. Cele ${s.assignmentCount} elemente asociate rămân neschimbate.`)) {
+    if (confirm(`Seria va fi ștearsă. Elementele asociate (${s.assignmentCount}) rămân neschimbate.`)) {
       deleteMut.mutate(s.id)
     }
   }

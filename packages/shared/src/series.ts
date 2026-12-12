@@ -140,7 +140,8 @@ export function validateSeriesFields(input: {
 /** Checks an item's series id list (FR-118): distinct, at most two. Existence is checked by the API. */
 export function validateItemSeriesIds(ids: unknown): string | null {
   if (!Array.isArray(ids) || ids.some(id => typeof id !== 'string')) return 'seriesIds must be an array of strings'
-  if (new Set(ids).size > SERIES_PER_ITEM_MAX) return SERIES_ERRORS.tooManyPerItem
+  // Ids are UUIDs, case-insensitive: two spellings of one id count once.
+  if (new Set(ids.map((id: string) => id.toLowerCase())).size > SERIES_PER_ITEM_MAX) return SERIES_ERRORS.tooManyPerItem
   return null
 }
 
@@ -168,7 +169,8 @@ export function stripSeriesPrefix(title: string, seriesNames: readonly string[])
       if (folded !== target) continue
       const rest = title.slice(k)
       const sep = PREFIX_SEPARATOR.exec(rest)
-      if (!sep) break
+      // Combining marks fold to nothing: keep extending the prefix past them.
+      if (!sep) continue
       const remainder = rest.slice(sep[0].length).trim()
       return remainder ? remainder : title
     }

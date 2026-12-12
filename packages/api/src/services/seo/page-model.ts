@@ -105,9 +105,9 @@ export function eventSiteFor(item: FeedItem, pageSite: PublicSite | null, sites:
 }
 
 /** Eligible events among visible items, chronological (spec 02's selectUpcomingEvents). */
-export function selectEvents(items: FeedItem[], pageSite: PublicSite | null, sites: PublicSite[]): EventEntry[] {
+export function selectEvents(items: FeedItem[], pageSite: PublicSite | null, sites: PublicSite[], limit?: number): EventEntry[] {
   const entries: EventEntry[] = []
-  for (const item of selectUpcomingEvents(items)) {
+  for (const item of selectUpcomingEvents(items, limit)) {
     const site = eventSiteFor(item, pageSite, sites)
     if (site) entries.push({ item, site })
   }
@@ -193,7 +193,8 @@ export function buildPageModel(input: PageModelInput): PageModel {
     return {
       ...base, status: input.status ?? 200, site: null, items: all, item: null,
       // FR-124: subEvent lists only the BR-030-eligible events of the upcoming list, site resolved with no page site.
-      events: selectEvents(events, null, input.sites),
+      // Uncapped like the series API's own list, so the client and the snapshot agree.
+      events: selectEvents(events, null, input.sites, Number.POSITIVE_INFINITY),
       shareImage: input.shareImage ?? null,
       series: input.series,
       seriesContent: { events, items },

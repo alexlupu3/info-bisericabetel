@@ -120,6 +120,13 @@ function optionalNullableString(body: Record<string, unknown>, key: string): str
   return v.trim() === '' ? null : v.trim()
 }
 
+/** A cover must be a root-relative path (an upload) or an absolute http(s) URL. */
+function validCover(coverImage: string | null | undefined): string | null | undefined {
+  if (coverImage == null) return coverImage
+  if (/^https?:\/\//i.test(coverImage) || /^\/(?![/\\])/.test(coverImage)) return coverImage
+  throw new ValidationError('coverImage must be a root-relative path or an http(s) URL')
+}
+
 function asBody(input: unknown): Record<string, unknown> {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new ValidationError('body must be an object')
   return input as Record<string, unknown>
@@ -146,7 +153,7 @@ export async function createSeries(input: unknown, actor: SeriesActor): Promise<
   if (body.name !== undefined && typeof body.name !== 'string') throw new ValidationError('name must be a string')
   const name = typeof body.name === 'string' ? body.name.trim() : ''
   const description = optionalString(body, 'description') ?? ''
-  const coverImage = optionalNullableString(body, 'coverImage') ?? null
+  const coverImage = validCover(optionalNullableString(body, 'coverImage')) ?? null
   const link = optionalNullableString(body, 'link') ?? null
   const ctaText = optionalNullableString(body, 'ctaText') ?? null
   const fieldError = validateSeriesFields({ name, description, link, ctaText })
@@ -165,57 +172,66 @@ export async function createSeries(input: unknown, actor: SeriesActor): Promise<
   return toAdminSeries(row, undefined, 0)
 }
 
-/** Partial update (FR-116); `slug` only while the series has never been published (BR-068). */
+/**
+ * Partial update (FR-116); `slug` only while the series has never been published (BR-068).
+ * The row is locked from the read to the write, so the slug lock and the merged-field rules
+ * (a CTA needs a link) hold against a concurrent publish or update.
+ */
 export async function updateSeries(id: string, input: unknown, actor: SeriesActor): Promise<AdminSeries> {
   const body = asBody(input)
-  const existing = await findRow(id)
+  if (!isUuid(id)) throw new NotFoundError(NOT_FOUND)
 
-  const slugInput = body.slug
-  let slug: string | undefined
-  if (slugInput !== undefined) {
-    if (typeof slugInput !== 'string') throw new ValidationError(SERIES_ERRORS.slugPattern)
-    if (slugInput !== existing.slug) {
-      // FR-117 error order: pattern, length, in use, locked.
-      const slugError = validateSeriesSlug(slugInput)
-      if (slugError) throw new ValidationError(slugError)
-      await assertSlugFree(slugInput, id)
-      if (existing.firstPublishedAt) throw new ValidationError(SERIES_ERRORS.slugLocked)
-      slug = slugInput
+  const { existing, row, slug } = await db.transaction(async tx => {
+    const [existing] = await tx.select().from(series).where(eq(series.id, id)).for('update')
+    if (!existing) throw new NotFoundError(NOT_FOUND)
+
+    const slugInput = body.slug
+    let slug: string | undefined
+    if (slugInput !== undefined) {
+      if (typeof slugInput !== 'string') throw new ValidationError(SERIES_ERRORS.slugPattern)
+      if (slugInput !== existing.slug) {
+        // FR-117 error order: pattern, length, in use, locked.
+        const slugError = validateSeriesSlug(slugInput)
+        if (slugError) throw new ValidationError(slugError)
+        await assertSlugFree(slugInput, id)
+        if (existing.firstPublishedAt) throw new ValidationError(SERIES_ERRORS.slugLocked)
+        slug = slugInput
+      }
     }
-  }
 
-  if (body.name !== undefined && typeof body.name !== 'string') throw new ValidationError('name must be a string')
-  const name = typeof body.name === 'string' ? body.name.trim() : undefined
-  const description = optionalString(body, 'description')
-  const coverImage = optionalNullableString(body, 'coverImage')
-  const link = optionalNullableString(body, 'link')
-  const ctaText = optionalNullableString(body, 'ctaText')
+    if (body.name !== undefined && typeof body.name !== 'string') throw new ValidationError('name must be a string')
+    const name = typeof body.name === 'string' ? body.name.trim() : undefined
+    const description = optionalString(body, 'description')
+    const coverImage = validCover(optionalNullableString(body, 'coverImage'))
+    const link = optionalNullableString(body, 'link')
+    const ctaText = optionalNullableString(body, 'ctaText')
 
-  const merged = {
-    name: name ?? existing.name,
-    description: description ?? existing.description,
-    link: link !== undefined ? link : existing.link,
-    ctaText: ctaText !== undefined ? ctaText : existing.ctaText,
-  }
-  const fieldError = validateSeriesFields(merged)
-  if (fieldError) throw new ValidationError(fieldError)
+    const merged = {
+      name: name ?? existing.name,
+      description: description ?? existing.description,
+      link: link !== undefined ? link : existing.link,
+      ctaText: ctaText !== undefined ? ctaText : existing.ctaText,
+    }
+    const fieldError = validateSeriesFields(merged)
+    if (fieldError) throw new ValidationError(fieldError)
 
-  let row: SeriesRow
-  try {
-    ;[row] = await db.update(series).set({
-      ...(slug !== undefined && { slug }),
-      ...(name !== undefined && { name }),
-      ...(description !== undefined && { description }),
-      ...(coverImage !== undefined && { coverImage }),
-      ...(link !== undefined && { link }),
-      ...(ctaText !== undefined && { ctaText }),
-      updatedAt: new Date(),
-    }).where(eq(series.id, id)).returning()
-  } catch (e) {
-    if (isUniqueViolation(e)) throw new ValidationError(SERIES_ERRORS.slugInUse)
-    throw e
-  }
-  if (!row) throw new NotFoundError(NOT_FOUND)
+    let row: SeriesRow
+    try {
+      ;[row] = await tx.update(series).set({
+        ...(slug !== undefined && { slug }),
+        ...(name !== undefined && { name }),
+        ...(description !== undefined && { description }),
+        ...(coverImage !== undefined && { coverImage }),
+        ...(link !== undefined && { link }),
+        ...(ctaText !== undefined && { ctaText }),
+        updatedAt: new Date(),
+      }).where(eq(series.id, id)).returning()
+    } catch (e) {
+      if (isUniqueViolation(e)) throw new ValidationError(SERIES_ERRORS.slugInUse)
+      throw e
+    }
+    return { existing, row, slug }
+  })
 
   const changedKeys = (['name', 'description', 'ctaText'] as SeriesTranslatableKey[])
     .filter(k => (row[k] ?? null) !== (existing[k] ?? null))
@@ -309,9 +325,10 @@ export async function deleteSeriesTranslation(id: string, locale: string, actor:
 export async function normalizeItemSeriesIds(ids: unknown, executor: Executor = db): Promise<string[]> {
   const shapeError = validateItemSeriesIds(ids)
   if (shapeError) throw new ValidationError(shapeError)
-  const distinct = [...new Set(ids as string[])]
+  if (!(ids as string[]).every(isUuid)) throw new ValidationError(SERIES_ERRORS.unknownSeries)
+  // UUIDs are case-insensitive: canonical lower case, so two spellings of one id collapse.
+  const distinct = [...new Set((ids as string[]).map(id => id.toLowerCase()))]
   if (distinct.length === 0) return distinct
-  if (!distinct.every(isUuid)) throw new ValidationError(SERIES_ERRORS.unknownSeries)
   const found = await executor.select({ id: series.id }).from(series).where(inArray(series.id, distinct))
   if (found.length !== distinct.length) throw new ValidationError(SERIES_ERRORS.unknownSeries)
   return distinct

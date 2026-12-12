@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
+import { NO_H1 } from '../components/content/markdown-components'
 import { itemDisplayTitle, itemSiteSlug, pageTitle, seriesPageTitle, type Site } from '@betel/shared'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { useLanguage } from '../context/LanguageContext'
@@ -104,7 +105,7 @@ export default function SeriesPage() {
                   <span className="block w-8 h-px bg-[var(--text)] mt-5 mb-5" aria-hidden="true" />
                   {series.description.trim() && (
                     <div className="prose-betel max-w-2xl" data-testid="series-description">
-                      <ReactMarkdown>{expandNewlines(series.description)}</ReactMarkdown>
+                      <ReactMarkdown components={NO_H1}>{expandNewlines(series.description)}</ReactMarkdown>
                     </div>
                   )}
                   {series.link && (

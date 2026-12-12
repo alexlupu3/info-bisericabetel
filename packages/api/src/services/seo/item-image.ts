@@ -16,3 +16,9 @@ export function itemImagePath(item: Pick<FeedItem, 'type' | 'data'>): string | n
   const url = safeUrl(field)
   return url && !/^(mailto|tel):/i.test(url) ? url : null
 }
+
+/** Root-relative or absolute http(s) URL of a series cover, or null (same rule as items). */
+export function seriesCoverPath(coverImage: string | null | undefined): string | null {
+  const url = safeUrl(coverImage)
+  return url && !/^(mailto|tel):/i.test(url) ? url : null
+}

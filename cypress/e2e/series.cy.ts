@@ -93,13 +93,14 @@ describe('Series — hub card', () => {
       description: 'Descriere', link: 'https://example.com/c2', cta: 'Detalii',
     }, { series: ['girls-gathering', 'fiicele-sarei'], sites: ['centru'] })])
 
-    cy.get('article[data-item-id="c2"]').then($article => {
+    // Retries until every row is there (the series names and sites load separately).
+    cy.get('article[data-item-id="c2"]').should($article => {
       const article = $article[0]
       const order = [
         article.querySelector('h2'),
         article.querySelector('[data-tile="series"]'),
         article.querySelector('[data-testid="event-location"]'),
-        article.querySelector('time')!.closest('p'),
+        article.querySelector('time')?.closest('p') ?? null,
         article.querySelector('[data-testid="site-label"]'),
         article.querySelector('[data-tile="desc"]'),
         Array.from(article.querySelectorAll('span')).find(s => s.textContent === 'Detalii'),
@@ -112,6 +113,15 @@ describe('Series — hub card', () => {
     // Two series, joined by a muted middle dot.
     cy.get('[data-tile="series"]').should('contain.text', 'Girls Gathering · Fiicele Sarei')
     cy.get('[data-tile="series"] a').should('have.length', 2)
+  })
+
+  it('a link in the description opens itself, above the card link', () => {
+    visitHub([card('c1', { title: 'Seară', description: 'Detalii pe [site](https://example.com/detalii).', link: 'https://example.com/c1' })])
+    cy.get('article[data-item-id="c1"] [data-tile="desc"] a').should($a => {
+      const r = $a[0].getBoundingClientRect()
+      const hit = $a[0].ownerDocument.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+      expect(hit).to.equal($a[0])
+    })
   })
 
   it('a card with only a title shows just the title, without a link overlay', () => {
@@ -244,6 +254,13 @@ describe('Series — page', () => {
     cy.get('[data-testid="series-upcoming"]').should('not.exist')
     cy.get('[data-testid="series-more"]').should('not.exist')
     cy.get('[data-testid="series-empty"]').should('contain.text', 'Nu este nimic publicat momentan în această serie.')
+  })
+
+  it('renders a heading in the description below the page h1', () => {
+    stubSeriesPage('fiicele-sarei', { series: { ...FS, description: '# Detalii\nO serie pentru femei.' }, events: [], items: [] })
+    cy.visit('/serie/fiicele-sarei')
+    cy.get('[data-testid="series-description"] h2').should('have.text', 'Detalii')
+    cy.get('h1').should('have.length', 1).and('have.attr', 'data-testid', 'series-name')
   })
 
   it('shows the not-found state for an unknown or draft slug', () => {

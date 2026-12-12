@@ -19,7 +19,7 @@ import { collectHeadTags } from './head-tags.js'
 import { DEFAULT_LOGO_PATH, DEFAULT_LOGO_SIZE } from './organization.js'
 import type { PageModel } from './page-model.js'
 import { buildStructuredData } from './structured-data.js'
-import { itemImagePath } from './item-image.js'
+import { itemImagePath, seriesCoverPath } from './item-image.js'
 
 const DESCRIPTION_MAX = 300
 /** FR-123: a series page's description is the first 160 characters of its plain-text description. */
@@ -104,7 +104,7 @@ export function renderHead(model: PageModel): RenderedHead {
   const share = model.kind === 'item' || model.kind === 'series' ? model.shareImage : null
   const ownImage = model.kind === 'item' && model.item
     ? itemImagePath(model.item)
-    : model.kind === 'series' ? model.series?.coverImage ?? null : null
+    : model.kind === 'series' ? seriesCoverPath(model.series?.coverImage) : null
   const image = absoluteUrl(share ? `/uploads/og/${share.name}` : ownImage ?? config.orgLogoPath, baseUrl)
   const knownLogoSize = !ownImage && config.orgLogoPath === DEFAULT_LOGO_PATH ? DEFAULT_LOGO_SIZE : null
   const imageWidth = share ? share.width : knownLogoSize

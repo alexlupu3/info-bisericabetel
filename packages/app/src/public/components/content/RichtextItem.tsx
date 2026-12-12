@@ -1,4 +1,5 @@
 import ReactMarkdown from 'react-markdown'
+import { NO_H1 } from './markdown-components'
 import type { ContentItem } from '../../api/client'
 import SiteLabel, { useLabelSite, type SiteLabelRule } from './SiteLabel'
 import SeriesNames from './SeriesNames'
@@ -32,7 +33,7 @@ export default function RichtextItem({ item, showSiteLabel = false, siteLabelRul
       <SeriesNames series={series} plain={collapsedTile} className="mb-3" />
       <SiteLabel site={labelSite} />
       <div className="prose-betel">
-        <ReactMarkdown>{body}</ReactMarkdown>
+        <ReactMarkdown components={NO_H1}>{body}</ReactMarkdown>
       </div>
     </article>
   )

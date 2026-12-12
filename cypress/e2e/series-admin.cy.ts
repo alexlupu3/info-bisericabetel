@@ -181,6 +181,71 @@ describe('Serii page', () => {
     cy.get('[data-testid="series-dialog"]').should('not.exist')
   })
 
+  describe('translations', () => {
+    const LANGS = [
+      { code: 'ro', name: 'Română', isDefault: true, enabled: true },
+      { code: 'en', name: 'English', isDefault: false, enabled: true },
+      { code: 'hu', name: 'Magyar', isDefault: false, enabled: true },
+    ]
+    const editSeries = (extra: Record<string, unknown>) => {
+      const s = series('s1', 'Mom to Mom', { slug: 'mom-to-mom', link: 'https://example.com', ...extra })
+      cy.intercept('GET', '/api/admin/languages', { languages: LANGS })
+      cy.intercept('GET', '/api/admin/series', { series: [s] })
+      cy.intercept('GET', '/api/admin/series/s1/translations', {
+        translations: [{ id: 't1', seriesId: 's1', locale: 'en', name: 'Mom to Mom EN', description: 'About', ctaText: null }],
+      })
+      visitAdmin('/admin/series')
+      cy.get('[data-testid="series-edit-s1"]').click()
+    }
+
+    it('offers a translated CTA text only when the Romanian one exists', () => {
+      editSeries({ ctaText: null })
+      cy.get('[data-testid="series-locale-select"]').select('en')
+      cy.get('[data-testid="series-trans-name"]').should('have.value', 'Mom to Mom EN')
+      cy.get('[data-testid="series-trans-ctaText"]').should('not.exist')
+    })
+
+    it('asks before switching language with unsaved translation edits, and keeps them on cancel', () => {
+      editSeries({ ctaText: 'Înscrie-te' })
+      cy.get('[data-testid="series-trans-ctaText"]').should('not.exist')
+      cy.get('[data-testid="series-locale-select"]').select('en')
+      cy.get('[data-testid="series-trans-ctaText"]').should('exist')
+      cy.get('[data-testid="series-trans-name"]').clear().type('Moms together')
+
+      const asked: string[] = []
+      cy.on('window:confirm', text => { asked.push(text); return false })
+      cy.get('[data-testid="series-locale-select"]').select('hu')
+      cy.get('[data-testid="series-locale-select"]').should('have.value', 'en')
+      cy.get('[data-testid="series-trans-name"]').should('have.value', 'Moms together')
+      cy.then(() => expect(asked).to.deep.equal(['Ai modificări nesalvate în traducerea curentă. Renunți la ele?']))
+    })
+
+    it('switches language at once when the translation is unchanged', () => {
+      editSeries({})
+      cy.on('window:confirm', () => { throw new Error('should not ask') })
+      cy.get('[data-testid="series-locale-select"]').select('en')
+      cy.get('[data-testid="series-trans-name"]').should('have.value', 'Mom to Mom EN')
+      cy.get('[data-testid="series-locale-select"]').select('hu')
+      cy.get('[data-testid="series-trans-name"]').should('have.value', '')
+    })
+  })
+
+  it('a description the visual editor cannot hold stays in the Markdown view', () => {
+    const s = series('s1', 'Mom to Mom', { slug: 'mom-to-mom', description: 'Afiș: ![Program](/uploads/program.jpg) și `cod`' })
+    cy.intercept('GET', '/api/admin/series', { series: [s] })
+    visitAdmin('/admin/series')
+    cy.get('[data-testid="series-edit-s1"]').click()
+    cy.get('[data-testid="series-description-input-unsupported"]').should('be.visible')
+    cy.get('textarea[data-testid="series-description-input"]').should('have.value', s.description)
+    cy.get('[data-testid="series-description-input-mode-visual"]').click()
+    cy.get('textarea[data-testid="series-description-input"]').should('have.value', s.description)
+    // Without the image the visual view comes back, and inline code survives it.
+    cy.get('textarea[data-testid="series-description-input"]').clear().type('Doar `cod` aici')
+    cy.get('[data-testid="series-description-input-mode-visual"]').click()
+    cy.get('[data-testid="series-description-input-unsupported"]').should('not.exist')
+    cy.get('[data-testid="series-description-input"] code').should('have.text', 'cod')
+  })
+
   it('delete confirmation counts every assignment, drafts included', () => {
     // No visible item (itemCount 0), but two drafts are assigned.
     const s = series('s2', 'Young Professionals', { itemCount: 0, upcomingCount: 0, assignmentCount: 2 })
@@ -193,7 +258,7 @@ describe('Serii page', () => {
     cy.on('window:confirm', text => { texts.push(text); return true })
     cy.get('[data-testid="series-delete-s2"]').click()
     cy.wait('@delete').then(() => {
-      expect(texts).to.deep.equal(['Seria va fi ștearsă. Cele 2 elemente asociate rămân neschimbate.'])
+      expect(texts).to.deep.equal(['Seria va fi ștearsă. Elementele asociate (2) rămân neschimbate.'])
     })
     cy.get('[data-testid="toast"]').should('contain', 'Serie ștearsă')
   })

@@ -123,13 +123,14 @@ async function queryVisible(where: SQL | undefined, locale: string): Promise<Pub
       .where(where)
       .orderBy(...orderByClause)
 
-    // Merge translated text fields into data
+    // Merge translated text fields into data. The schedule always comes from the base item: a
+    // translation may still hold a date the base no longer has (removed keys are not re-sent).
     return rawRows.map(row => {
       const translatedData = row.translatedData as Record<string, unknown> | null
       const data = row.data as Record<string, unknown>
       return {
         ...row,
-        data: translatedData ? { ...data, ...translatedData } : data,
+        data: translatedData ? { ...data, ...withoutSchedule(translatedData) } : data,
         groupTitle: row.translatedGroupTitle ?? row.groupTitle,
         translatedData: undefined,
         translatedGroupTitle: undefined,
@@ -182,6 +183,14 @@ export async function findPublicItem(id: string, locale: string): Promise<Public
 // Pure, DB-free implementation lives in upcoming-events.ts so renderers and tests can use it
 // without a database connection.
 export { selectUpcomingEvents } from './upcoming-events.js'
+
+const SCHEDULE_KEYS = ['startDate', 'endDate', 'startTime'] as const
+
+function withoutSchedule(data: Record<string, unknown>): Record<string, unknown> {
+  const rest = { ...data }
+  for (const k of SCHEDULE_KEYS) delete rest[k]
+  return rest
+}
 
 // ── Series (spec 10) ──────────────────────────────────────────────
 

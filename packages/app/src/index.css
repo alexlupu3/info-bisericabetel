@@ -677,7 +677,6 @@ body {
   [data-preview="hand"] > [data-preview-list] > li:is([data-slot], :not([data-slot])) { transition: none; }
   [data-preview] li[data-slot] > a { transition: none; }
   [data-preview] li[data-slot] > a:hover { transform: none; }
-  .betel-card-link, .betel-media-link, .betel-series-cta { transition: none; }
 }
 
 /* Surface hierarchy shared by the client and the server-rendered snapshot. */
@@ -766,6 +765,8 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 
 /* Card: the title's link covers the whole card; hover lift and focus ring belong to the card. */
 .betel-stretched-link { color: inherit; text-decoration: none; }
+/* Links in a card's description open their own target, above the stretched card link. */
+.betel-card-link [data-tile="desc"] a { position: relative; z-index: 1; }
 .betel-stretched-link::after {
   content: '';
   position: absolute;
@@ -832,6 +833,10 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 }
 @media (hover: hover) {
   .betel-series-cta:hover { box-shadow: var(--sheen), var(--shadow-3); transform: translateY(-1px); }
+}
+/* After the transitions above (same specificity), so it wins. */
+@media (prefers-reduced-motion: reduce) {
+  .betel-card-link, .betel-media-link, .betel-series-cta { transition: none; }
 }
 
 /* ── Markdown editor (admin) ────────────────────────────────── */

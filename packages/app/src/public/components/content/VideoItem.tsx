@@ -52,12 +52,12 @@ export default function VideoItem({ item, showSiteLabel = false, siteLabelRule =
       {d.title && (
         <Heading className="betel-title-bold text-lg leading-tight mb-2">{displayTitle(d.title, series)}</Heading>
       )}
-      {hasCollar(series, site) ? (
-        <div className="theme-card betel-media-frame">
-          {player}
-          <MediaCollar series={series} site={site} plainSeries={collapsedTile} />
-        </div>
-      ) : player}
+      {/* One wrapper in both states: the collar can appear after the series names load, and
+          re-parenting the iframe would reload the player mid-playback. */}
+      <div className={hasCollar(series, site) ? 'theme-card betel-media-frame' : undefined}>
+        {player}
+        <MediaCollar series={series} site={site} plainSeries={collapsedTile} />
+      </div>
     </article>
   )
 }

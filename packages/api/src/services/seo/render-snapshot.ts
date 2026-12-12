@@ -105,23 +105,24 @@ function shownTitle(title: string, series: RenderedSeries[]): string {
 }
 
 /** Mirror of SeriesNames.tsx (always links: collapsed-tile plain text is a client-side state). */
-function seriesLine(series: RenderedSeries[], opts: { inCollar?: boolean; className?: string } = {}): string {
+function seriesLine(series: RenderedSeries[], opts: { inCollar?: boolean; className?: string; back?: boolean } = {}): string {
   if (series.length === 0) return ''
   const cls = ['betel-series', opts.inCollar ? 'betel-collar-series' : '', opts.className ?? ''].filter(Boolean).join(' ')
   const names = series
-    .map(s => `<a href="/serie/${escapeHtml(s.slug)}" class="betel-series-name betel-series-link">${escapeHtml(s.name)}</a>`)
+    // On a back tile (hidden from keyboard and screen readers) the links leave the tab order too.
+    .map(s => `<a href="/serie/${escapeHtml(s.slug)}"${opts.back ? ' tabindex="-1"' : ''} class="betel-series-name betel-series-link">${escapeHtml(s.name)}</a>`)
     .join('<span class="betel-series-sep"> · </span>')
   return `<p data-tile="series" data-testid="series-names" class="${cls}">`
     + `<span class="sr-only">${escapeHtml(UI_DEFAULTS['series.lineLabel'])} </span>${names}</p>`
 }
 
 /** Mirror of MediaCollar.tsx: '' when there is neither a series nor a site. */
-function mediaCollar(series: RenderedSeries[], site: PublicSite | null): string {
+function mediaCollar(series: RenderedSeries[], site: PublicSite | null, back = false): string {
   if (series.length === 0 && !site) return ''
   const kind = series.length && site ? 'both' : series.length ? 'series' : 'site'
   const accent = site ? ` style="--collar-accent:${escapeHtml(site.accent)}"` : ''
   return `<div class="betel-collar${site ? ' betel-collar-accented' : ''}" data-testid="media-collar" data-collar="${kind}"${accent}>`
-    + seriesLine(series, { inCollar: true })
+    + seriesLine(series, { inCollar: true, back })
     + siteLabelHtml(site, true)
     + `</div>`
 }
@@ -198,7 +199,7 @@ function renderItem(item: FeedItem, level: 2 | 3, ctx: RenderContext, opts: Tile
           : (opts.tile ? tileDateCover(item, ctx) : ''))
         + `<div class="p-4${arrow ? ' pb-6' : ''}"><div>`
         + `<${h} data-tile="title" class="betel-title-bold text-xl leading-tight ${series.length ? 'mb-0' : 'mb-2'}">${heading}</${h}>`
-        + seriesLine(series, { className: 'mb-3' })
+        + seriesLine(series, { className: 'mb-3', back: opts.back })
         + locationLine(item)
         + whenLine(item)
         + siteLabelHtml(labelSite(item, ctx))
@@ -214,7 +215,7 @@ function renderItem(item: FeedItem, level: 2 | 3, ctx: RenderContext, opts: Tile
       const series = itemSeries(item, ctx)
       return `<article data-item-id="${id}" data-tile="text" class="theme-card pl-4 pr-4 py-3">`
         + (title ? `<${h} class="betel-title-bold text-lg leading-tight ${series.length ? 'mb-0' : 'mb-2'}">${escapeHtml(shownTitle(title, series))}</${h}>` : '')
-        + seriesLine(series, { className: 'mb-3' })
+        + seriesLine(series, { className: 'mb-3', back: opts.back })
         + siteLabelHtml(labelSite(item, ctx))
         + (text ? `<div class="prose-betel"><p>${escapeHtml(text)}</p></div>` : '')
         + `</article>`
@@ -226,7 +227,7 @@ function renderItem(item: FeedItem, level: 2 | 3, ctx: RenderContext, opts: Tile
       const link = resolvedLink(item, ctx.activeSite)
       const series = itemSeries(item, ctx)
       const site = labelSite(item, ctx)
-      const collar = mediaCollar(series, site)
+      const collar = mediaCollar(series, site, opts.back)
       const media = `<div class="relative"><img src="${escapeHtml(src)}" alt="${escapeHtml(item.data.alt ?? '')}" width="1080" height="1350" ${imageAttrs(ctx)} class="w-full h-auto object-cover">`
         + (link ? `<span data-tile="hide" class="absolute bottom-3 right-3 text-white">${EXTERNAL_LINK_ICON}</span>` : '')
         + `</div>`
@@ -236,15 +237,15 @@ function renderItem(item: FeedItem, level: 2 | 3, ctx: RenderContext, opts: Tile
         + `</article>`
     }
     case 'video': {
-      // Mirror of VideoItem.tsx: title above, then the player (here a link) with the collar in one frame.
+      // Mirror of VideoItem.tsx: title above, then the player (here a link) in one wrapper, framed with the collar.
       const videoId = extractYoutubeId(item.data.url ?? item.data.youtubeId)
       if (!videoId) return ''
       const series = itemSeries(item, ctx)
-      const collar = mediaCollar(series, labelSite(item, ctx))
+      const collar = mediaCollar(series, labelSite(item, ctx), opts.back)
       const player = `<p class="font-content text-sm"><a${opts.back ? ' tabindex="-1"' : ''} href="https://www.youtube.com/watch?v=${escapeHtml(videoId)}">${escapeHtml(title ?? 'YouTube')}</a></p>`
       return `<article data-item-id="${id}" data-tile="text">`
         + (title ? `<${h} class="betel-title-bold text-lg leading-tight mb-2">${escapeHtml(shownTitle(title, series))}</${h}>` : '')
-        + (collar ? `<div class="theme-card betel-media-frame">${player}${collar}</div>` : player)
+        + `<div${collar ? ' class="theme-card betel-media-frame"' : ''}>${player}${collar}</div>`
         + `</article>`
     }
     default:

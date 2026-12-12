@@ -278,6 +278,8 @@ function buildMcpServer(): McpServer {
         if (row && seriesIds !== undefined) await setItemSeries(tx, id, seriesIds)
         return row
       })
+      // Deleted (or no longer a card) between the check above and the write.
+      if (!updated) return err(`card "${id}" not found or is not an active card`)
 
       await logAudit({
         userEmail: MCP_ACTOR,

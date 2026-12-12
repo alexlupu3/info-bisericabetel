@@ -1,6 +1,7 @@
 import { eq, and, ne } from 'drizzle-orm'
 import { db } from '../db/client.js'
-import { languages, contentTranslations, groupTranslations, uiTranslations, seriesTranslations } from '../db/schema.js'
+import { languages, contentTranslations, groupTranslations, uiTranslations, series, seriesTranslations } from '../db/schema.js'
+import { seoCache } from './seo/cache.js'
 import { mergePartialTranslation, sanitizeTranslatedLocation } from './event-location.js'
 
 const OPEN_ROUTER_BASE = 'https://openrouter.ai/api/v1'
@@ -371,6 +372,7 @@ export async function scheduleSeriesTranslation(
       .where(eq(seriesTranslations.seriesId, seriesId))
     const existingLocales = new Set(existing.map(r => r.locale))
 
+    let wrote = false
     const batches: Array<{ locales: Array<{ code: string; name: string }>; keys: SeriesTranslatableKey[]; mode: 'full' | 'partial' }> = changedKeys
       ? [
           { locales: targetLocales.filter(l => existingLocales.has(l.code)), keys: changedKeys, mode: 'partial' },
@@ -397,6 +399,7 @@ export async function scheduleSeriesTranslation(
         translatedKeys: Object.keys(toSend),
       }
 
+      // A failed translation keeps the existing translated text; cleared fields are still applied.
       let translations: Record<string, unknown> = {}
       if (Object.keys(toSend).length > 0) {
         const startMs = Date.now()
@@ -406,7 +409,6 @@ export async function scheduleSeriesTranslation(
           logSuccess({ ...logBase, durationMs: result.durationMs }, result.usage)
         } catch (err) {
           logFailure(logBase, Date.now() - startMs, err)
-          continue
         }
       }
 
@@ -418,14 +420,28 @@ export async function scheduleSeriesTranslation(
         }
         for (const k of cleared) values[k] = null
         if (Object.keys(values).length === 0) continue
-        await db.insert(seriesTranslations)
-          .values({ seriesId, locale: code, ...values, updatedAt: new Date() })
-          .onConflictDoUpdate({
-            target: [seriesTranslations.seriesId, seriesTranslations.locale],
-            set: { ...values, updatedAt: new Date() },
-          })
+        // Under a lock on the series row, keep only the fields whose Romanian source is still the
+        // one this job translated: a newer save already scheduled its own job for the others, so an
+        // older job finishing last cannot overwrite a newer translation.
+        await db.transaction(async tx => {
+          const [current] = await tx.select({ name: series.name, description: series.description, ctaText: series.ctaText })
+            .from(series).where(eq(series.id, seriesId)).for('update')
+          if (!current) return
+          const fresh = Object.fromEntries(Object.entries(values)
+            .filter(([k]) => (current[k as SeriesTranslatableKey] ?? null) === (source[k as SeriesTranslatableKey] ?? null)))
+          if (Object.keys(fresh).length === 0) return
+          await tx.insert(seriesTranslations)
+            .values({ seriesId, locale: code, ...fresh, updatedAt: new Date() })
+            .onConflictDoUpdate({
+              target: [seriesTranslations.seriesId, seriesTranslations.locale],
+              set: { ...fresh, updatedAt: new Date() },
+            })
+        })
+        wrote = true
       }
     }
+    // Rendered pages embed the series texts; the admin write already cleared them, before this job.
+    if (wrote) seoCache.clear()
     } catch (err) {
       console.error(JSON.stringify({ service: 'ai-translation', event: 'unhandled_error', entityType: 'series', entityId: seriesId, error: String(err) }))
     }

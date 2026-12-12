@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { AdminSeries } from '../../api/client'
 import { useUnsavedChanges } from '../../context/UnsavedChangesContext'
 import Dialog from '../ui/Dialog'
@@ -19,10 +19,17 @@ export default function SeriesDialog({ series, onClose, onSaved }: {
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
-  const unsaved = useUnsavedChanges(dirty, { onBlocked: () => setConfirming(true) })
+  // While a save is pending a blocked navigation stays blocked: discarding would unmount the
+  // form and hide the result (or the error) of the request in flight.
+  const busyRef = useRef(false)
+  busyRef.current = busy
+  const unsaved = useUnsavedChanges(dirty, {
+    onBlocked: () => { if (busyRef.current) unsaved.keepEditing(); else setConfirming(true) },
+  })
 
   const keepEditing = () => { unsaved.keepEditing(); setConfirming(false) }
   const discard = () => {
+    if (busy) return
     setConfirming(false)
     if (!unsaved.release()) onClose()
   }

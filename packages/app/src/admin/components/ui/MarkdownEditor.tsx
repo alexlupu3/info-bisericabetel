@@ -49,6 +49,38 @@ function toDoc(editor: Editor, markdown: string, newlines: MarkdownNewlines, tit
   return { ...doc, content: [{ type: 'heading', attrs: { level: 1 } }, ...(content.length ? content : [{ type: 'paragraph' }])] }
 }
 
+/**
+ * True when the visual editor cannot hold this Markdown without dropping text: a construct its
+ * schema lacks (an image, raw HTML, a table…) would lose letters or digits once parsed and
+ * written back. Such a text stays in the Markdown view, so a first visual edit cannot rewrite it.
+ */
+function losesText(editor: Editor, markdown: string, newlines: MarkdownNewlines): boolean {
+  if (!markdown.trim() || !editor.markdown) return false
+  const roundTrip = editor.markdown.serialize(editor.markdown.parse(forEditor(markdown, newlines)))
+  const counts = new Map<string, number>()
+  for (const ch of roundTrip.match(/[\p{L}\p{N}]/gu) ?? []) counts.set(ch, (counts.get(ch) ?? 0) + 1)
+  for (const ch of markdown.match(/[\p{L}\p{N}]/gu) ?? []) {
+    const left = counts.get(ch) ?? 0
+    if (left === 0) return true
+    counts.set(ch, left - 1)
+  }
+  return false
+}
+
+/**
+ * The editor's Markdown. An empty title line is not written by the serializer, so when the
+ * text under it starts with its own level-1 heading an explicit empty `#` line is kept first:
+ * otherwise that heading would read back as the title.
+ */
+function toMarkdown(editor: Editor, titleLine: boolean): string {
+  const first = editor.state.doc.firstChild
+  const emptyTitle = titleLine && first?.type.name === 'heading' && first.attrs.level === 1 && first.content.size === 0
+  if (!emptyTitle || !editor.markdown) return editor.getMarkdown().trim()
+  const json = editor.getJSON()
+  const rest = editor.markdown.serialize({ ...json, content: (json.content ?? []).slice(1) }).trim()
+  return /^#(?:[ \t]|$)/.test(rest) ? `#\n\n${rest}` : rest
+}
+
 /** Replaces the document without an update event or an undo step (loading is not an edit). */
 function load(editor: Editor, markdown: string, newlines: MarkdownNewlines, titleLine: boolean) {
   editor.chain()
@@ -56,6 +88,8 @@ function load(editor: Editor, markdown: string, newlines: MarkdownNewlines, titl
     .setContent(toDoc(editor, markdown, newlines, titleLine), { emitUpdate: false })
     .run()
 }
+
+const UNSUPPORTED_NOTE = 'Textul are formatări pe care editorul vizual nu le poate păstra (de ex. imagini), așa că se editează ca Markdown.'
 
 function safeUrl(raw: string): string | null {
   const value = raw.trim()
@@ -95,6 +129,14 @@ export default function MarkdownEditor({
   titleLine?: { placeholder: string }
 }) {
   const [mode, setMode] = useState<Mode>(readMode)
+  // The text uses Markdown the visual editor would lose: it opens in the Markdown view (not
+  // remembered), and "Vizual" checks again, so it works once that Markdown is gone.
+  const [unsupported, setUnsupported] = useState(false)
+  const checkSupport = (e: Editor, markdown: string) => {
+    const lossy = losesText(e, markdown, newlines)
+    setUnsupported(lossy)
+    if (lossy) setMode('raw')
+  }
   // The last Markdown this component emitted, to tell our own updates from outside changes.
   const emitted = useRef(value)
   const onChangeRef = useRef(onChange)
@@ -106,11 +148,10 @@ export default function MarkdownEditor({
     extensions: [
       StarterKit.configure({
         heading: { levels: LEVELS },
-        code: false,
-        codeBlock: false,
+        // Inline code, code blocks and rules are CommonMark (rendered publicly): kept so an
+        // existing text loads intact. Strike and underline are not, so they stay out.
         strike: false,
         underline: false,
-        horizontalRule: false,
         link: { openOnClick: false, autolink: true, defaultProtocol: 'https' },
       }),
       Markdown,
@@ -125,7 +166,10 @@ export default function MarkdownEditor({
         },
       }),
     ],
-    onCreate: ({ editor: e }) => load(e, value, newlines, withTitle),
+    onCreate: ({ editor: e }) => {
+      checkSupport(e, value)
+      load(e, value, newlines, withTitle)
+    },
     editorProps: {
       attributes: {
         class: 'markdown-editor-content prose-betel px-3 py-2 outline-none',
@@ -138,7 +182,7 @@ export default function MarkdownEditor({
       },
     },
     onUpdate: ({ editor: e }) => {
-      const markdown = e.isEmpty || !e.state.doc.textContent.trim() ? '' : e.getMarkdown().trim()
+      const markdown = e.isEmpty || !e.state.doc.textContent.trim() ? '' : toMarkdown(e, withTitle)
       emitted.current = markdown
       onChangeRef.current(markdown)
     },
@@ -148,12 +192,15 @@ export default function MarkdownEditor({
   useEffect(() => {
     if (!editor || value === emitted.current) return
     emitted.current = value
+    checkSupport(editor, value)
     load(editor, value, newlines, withTitle)
   }, [editor, value, newlines, withTitle])
 
   const switchMode = (next: Mode) => {
     if (next === mode) return
     if (next === 'visual' && editor) {
+      if (losesText(editor, value, newlines)) { setUnsupported(true); return }
+      setUnsupported(false)
       emitted.current = value
       load(editor, value, newlines, withTitle)
     }
@@ -176,13 +223,21 @@ export default function MarkdownEditor({
           </ModeButton>
         </div>
       </div>
+      {unsupported && (
+        <p className="px-3 pt-2 text-xs text-[var(--muted)] font-content" data-testid={testId && `${testId}-unsupported`}>
+          {UNSUPPORTED_NOTE}
+        </p>
+      )}
       {mode === 'visual' ? (
         <EditorContent editor={editor} />
       ) : (
         <textarea
           id={id}
           value={value}
-          onChange={e => { emitted.current = e.target.value; onChange(e.target.value) }}
+          onChange={e => {
+            emitted.current = e.target.value
+            onChange(e.target.value)
+          }}
           placeholder={placeholder}
           rows={rows}
           maxLength={maxLength}

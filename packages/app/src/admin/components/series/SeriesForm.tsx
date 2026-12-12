@@ -57,6 +57,8 @@ const isSlugError = (message: string) => SLUG_ERRORS.some(e => message.includes(
 const LABEL = 'block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1'
 const INPUT = 'w-full bg-[var(--field)] px-3 py-2 text-base font-content'
 
+const DISCARD_TRANSLATION = 'Ai modificări nesalvate în traducerea curentă. Renunți la ele?'
+
 /**
  * Series fields (spec 10, FR-116 – FR-119), hosted by `SeriesDialog`. Performs its own API
  * calls (create/update and per-locale translations) and reports dirty / busy state.
@@ -112,6 +114,13 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
   const formDirty = !isSameValue(form, initial)
   const transDirty = isTranslating && !isSameValue(nonEmpty(transForm), nonEmpty(transBaseline))
   const dirty = formDirty || transDirty
+  // Switching language loads the other translation: unsaved edits of this one are confirmed first.
+  const changeLocale = (code: string) => {
+    if (transDirty && !confirm(DISCARD_TRANSLATION)) return
+    setTransLocale(code)
+  }
+  // A translated CTA text is shown only with a Romanian one (FR-119), so it is offered only then.
+  const translatable = TRANSLATABLE.filter(f => f.key !== 'ctaText' || !!series?.ctaText)
   useEffect(() => { onDirtyChange?.(dirty) }, [dirty])  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { onBusyChange?.(busy) }, [busy])     // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -199,7 +208,7 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
           <div className="flex items-center gap-3 flex-wrap">
             <div>
               <label htmlFor="series-locale" className={LABEL}>Limbă</label>
-              <select id="series-locale" value={transLocale} onChange={e => setTransLocale(e.target.value)}
+              <select id="series-locale" value={transLocale} onChange={e => changeLocale(e.target.value)}
                 data-testid="series-locale-select"
                 className="bg-[var(--field)] px-3 py-2 text-base font-content">
                 <option value="">Română (original)</option>
@@ -227,11 +236,12 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
 
         {isTranslating ? (
           <div className="space-y-4">
-            {TRANSLATABLE.map(f => (
+            {translatable.map(f => (
               <div key={f.key}>
                 <label htmlFor={`series-trans-${f.key}`} className={LABEL}>{f.label}</label>
                 {f.multiline ? (
-                  <MarkdownEditor id={`series-trans-${f.key}`} rows={6} maxLength={f.maxLength}
+                  // One editor per language: its undo history never reaches another translation.
+                  <MarkdownEditor key={transLocale} id={`series-trans-${f.key}`} rows={6} maxLength={f.maxLength}
                     value={transForm[f.key] ?? ''}
                     onChange={v => setTransForm(p => ({ ...p, [f.key]: v }))}
                     placeholder={series?.[f.key] ?? ''}
