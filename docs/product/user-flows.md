@@ -264,7 +264,7 @@ Member-facing flows come first, followed by admin flows.
 - Steps:
   - On the hub, a card reads "O seară de închinare" with "Girls Gathering" right under the title; a poster or video has a narrow band attached to the bottom of the media with the series name on the left and, in the all-sites view, the site name on the right
   - Tapping the series name opens `/serie/girls-gathering`; tapping anywhere else on the card still opens the card's own link
-  - The page shows the cover image, the name, the description and an optional button (e.g. "Intră în grupul de WhatsApp"), then "Urmează" with the upcoming events in chronological order, then "Mai multe din serie" with the other items (posters, texts, videos) in hub order; each item names its site in the site's accent colour when exactly one site applies, including site-exclusive items
+  - The page has no hero: a slim back link, then the cover image, the name, the description and an optional button (e.g. "Intră în grupul de WhatsApp"), then "Urmează" with the upcoming events in chronological order, then "Mai multe din serie" with the other items (posters, texts, videos) in hub order, and the church brand as a sign-off above the footer; each item names its site in the site's accent colour when exactly one site applies, including site-exclusive items
   - "Înapoi la pagina principală" returns to the hub in the visitor's remembered site view
   - A link shared on WhatsApp previews the series' cover, name and description
 - Success state: the visitor sees everything current in the ministry without knowing which site hosts each event
@@ -274,9 +274,9 @@ Member-facing flows come first, followed by admin flows.
 - Trigger: an admin wants to group the events of a ministry under one public page
 - Steps:
   - Sidebar → Conținut → "Serii" lists each series with its state, number of visible items and upcoming events
-  - "Serie nouă" opens a dialog: Nume, Slug (prefilled from the name), Descriere (Markdown), Imagine copertă, optional Link and Text buton; saving creates a draft
+  - "Serie nouă" opens a dialog: Nume, Link (`<host>/serie/<slug>`, prefilled from the name; "Editează" reveals the slug input), Descriere (visual Markdown editor with a "Markdown" toggle, FR-130), Imagine copertă, optional Link and Text buton; saving creates a draft
   - In the content form of a card, text, poster or video, the "Serii" field adds up to two series as chips; the item then appears on each published series' page, whatever its site
-  - "Publică" makes the page public; from then on the slug is read-only ("Adresa nu se mai poate schimba după publicare.")
+  - "Publică" makes the page public; from then on the slug cannot be edited (an info icon replaces "Editează": "Link-ul seriei nu mai poate fi modificat după prima publicare.")
   - The language switcher in the dialog edits the translated name, description and button text; AI translation fills them in the background when configured
 - Success state: the series page lists the assigned items and the items name the series
-- Failure or edge states: a draft series is marked "ciornă" in the picker and shows nowhere publicly; a third series cannot be chosen; the slug is taken or malformed → the dialog shows the API message; "Șterge" asks "Seria va fi ștearsă. Cele N elemente asociate rămân neschimbate." and removes only the series and its assignments (BR-069)
+- Failure or edge states: a draft series is marked "ciornă" in the picker and shows nowhere publicly; a third series cannot be chosen; the slug is taken or malformed → the slug input opens with the message; "Șterge" asks "Seria va fi ștearsă. Cele N elemente asociate rămân neschimbate." and removes only the series and its assignments (BR-069)
