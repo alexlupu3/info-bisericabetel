@@ -159,6 +159,7 @@ Member-facing flows come first, followed by admin flows.
 - Trigger: a visitor follows a link to `/i/:itemId` (search result, feed reader, shared link)
 - Steps:
   - The page shows the item in its site context (the item's exclusive site, or its single site) with the site's name and address in the footer
+  - An item of a series names it under its title (or in the collar of a poster or video); the name opens the series page (Flow 22)
   - "Înapoi la toate informațiile" goes to that site's hub (or `/` when the item belongs to all sites)
 - Success state: the visitor sees the item and can continue to the full hub
 - Failure or edge states: the item has expired, was unpublished or deleted → "Această informație nu mai este disponibilă." with a link back to `/`
@@ -172,7 +173,7 @@ Member-facing flows come first, followed by admin flows.
   - It reads the items in document order (chronological), using `ev:startdate` / `betel:startDate` / `betel:startTime` for dates, `ev:location` for the place, `<link>` (the item page `/i/<id>`) to send a person to the item and `betel:actionLink` for the registration or detail page
   - A later fetch with `If-None-Match` gets `304` while nothing changed
 - Success state: a correct digest with dates, places and links, without knowing `GET /api/content`
-- Failure or edge states: unknown site slug → 404; unknown or disabled language → 400; a missing translation → Romanian text (ADR-014); site-exclusive events appear only in their site's feed (BR-006), which `/llms.txt` lists
+- Failure or edge states: unknown site slug → 404; unknown or disabled language → 400; a missing translation → Romanian text (ADR-014); site-exclusive events appear only in their site's feed (BR-006), which `/llms.txt` lists, and also in the feed of each published series they belong to (`/serie/<slug>/feed.xml`, also listed in `/llms.txt`; each item names its series in `betel:series`)
 
 ### Flow 13 — Member subscribes in a feed reader
 - Trigger: a member pastes `https://<host>/<siteSlug>` (or `/`) into a feed reader
@@ -200,13 +201,13 @@ Member-facing flows come first, followed by admin flows.
 - Steps:
   - The admin opens the content form, sets the title and the start date
   - Below the dates, the admin types the place into "Loc de desfășurare (opțional)"; a counter shows the length out of 70
-  - The admin saves; the public card shows a map-pin row with the place under the date
+  - The admin saves; the public card shows a map-pin row with the place directly above the date
   - Optionally, the admin switches the language dropdown and types the translated place name (the AI translation job fills it otherwise)
 - Success state: the location is stored on the card, translated per language and used by the RSS feed and structured data as the human-readable place
 - Failure or edge states:
   - The text passes 50 characters: the counter turns to the accent colour and a hint warns it will wrap on phones; typing stops at 70
   - The admin types only spaces: the location is removed from the card and no row is shown
-  - The card has no date: the row is still shown, in the date row's place
+  - The card has no date: the row is still shown, on its own
 
 ### Flow 17 (Admin) — Controlling what a short link looks like when shared
 - Trigger: an admin is about to share a short link in WhatsApp, Telegram, Messenger or similar
@@ -242,7 +243,7 @@ Member-facing flows come first, followed by admin flows.
 ### Flow 20 — Browsing a long group on a phone
 - Trigger: a visitor on a phone (screen narrower than 640 px) opens a site page whose group holds four or more visible items
 - Steps:
-  - The group shows a deck of two small preview tiles: the top tile on the left, tilted slightly left, and the next one beside it, tilted right and peeking out; the real following cards peek out under each pile, up to two per side and only as many as remain. Each tile shows the image (or, when the card has none, a large date on a soft gradient in its location's colours), then the date and the place on one line each (long text cut with an ellipsis), then the title. A card with neither image nor date shows its title, then its description cut off with an ellipsis. The heading reads "Evenimente · 9" with a small "1 / 9" at its end, and "Vezi toate · 9" sits below the deck
+  - The group shows a deck of two small preview tiles: the top tile on the left, tilted slightly left, and the next one beside it, tilted right and peeking out; the real following cards peek out under each pile, up to two per side and only as many as remain. Each tile shows the image (or, when the card has none, a large date on a soft gradient in its location's colours), then the title, the series name (when the card has one, as plain text), then the place and the date on one line each (long text cut with an ellipsis). A card with neither image nor date shows its title, then its description cut off with an ellipsis. The heading reads "Evenimente · 9" with a small "1 / 9" at its end, and "Vezi toate · 9" sits below the deck
   - Swiping left moves only the back tile, in an arc onto the left pile where it becomes the top tile; the card already waiting under it on the right is simply revealed. The piles rearrange as soon as the tile is picked up, so dropping it on the left only lands it; dropping it short sends it back with the swipe-right tuck. Quick swipes in a row all count, and a long or fast swipe left moves two cards at once. Swiping right takes the top tile back onto the right pile (one step back): it slides a little past that pile, then tucks in under the top tile's edge like a sheet slid into a folder; at the start it only gives a little and springs back. The counter follows and stays between 1 and the total. The deck does not wrap: after the last card is the top tile on the left the right side is empty and a further left drag gives a little and springs back. A short drag, or a vertical one (which scrolls the page), leaves the deck as it was
   - Tapping the link on the top tile opens it, as in the full list; tapping the top tile elsewhere, or the tile behind it, opens the whole group, scrolling to and focusing that item
   - Tapping "Vezi toate · 9" deals the tiles into the normal one-column list and moves focus to the group's first item. Either way the page shows "Arată mai puțin" floating at the bottom of the screen while the group is on screen
@@ -258,3 +259,25 @@ Member-facing flows come first, followed by admin flows.
   - Pinning four items: all four lead the deck in group order, then the unpinned items follow
 - Success state: the pin is saved on the item (`pinnedInGroup`, audit-logged in `content.update`) and the row updates immediately
 - Failure or edge states: moving a pinned item to another group, taking it out of the group or deleting the group clears the pin (BR-057); duplicating a pinned item does not copy the pin (BR-058)
+
+### Flow 22 — Visitor opens a series page from a card
+- Trigger: a visitor sees a series name on an item (under a card's title, in the collar of a poster or video) or opens a shared link such as `/serie/girls-gathering`
+- Steps:
+  - On the hub, a card reads "O seară de închinare" with "Girls Gathering" right under the title; a poster or video has a narrow band attached to the bottom of the media with the series name on the left and, in the all-sites view, the site name on the right
+  - Tapping the series name opens `/serie/girls-gathering`; tapping anywhere else on the card still opens the card's own link
+  - The page has no hero: a slim back link, then the cover image, the name, the description and an optional button (e.g. "Intră în grupul de WhatsApp"), then "Urmează" with the upcoming events in chronological order, then "Mai multe din serie" with the other items (posters, texts, videos) in hub order, and the church brand as a sign-off above the footer; each item names its site in the site's accent colour when exactly one site applies, including site-exclusive items
+  - "Înapoi la pagina principală" returns to the hub in the visitor's remembered site view
+  - A link shared on WhatsApp previews the series' cover, name and description
+- Success state: the visitor sees everything current in the ministry without knowing which site hosts each event
+- Failure or edge states: a series with nothing published shows the description and "Nu este nimic publicat momentan în această serie."; a section with no items is omitted; an unknown or unpublished slug shows "Seria nu a fost găsită." (404, not indexed); ended events are gone, as on the hub; in a collapsed phone deck the series name is plain text until the group is expanded
+
+### Flow 23 (Admin) — Creating and publishing a series and assigning items
+- Trigger: an admin wants to group the events of a ministry under one public page
+- Steps:
+  - Sidebar → Conținut → "Serii" lists each series with its state, number of visible items and upcoming events
+  - "Serie nouă" opens a dialog: Nume, Link (`<host>/serie/<slug>`, prefilled from the name; "Editează" reveals the slug input), Descriere (visual Markdown editor with a "Markdown" toggle, FR-130), Imagine copertă, optional Link and Text buton; saving creates a draft
+  - In the content form of a card, text, poster or video, the "Serii" field adds up to two series as chips; the item then appears on each published series' page, whatever its site
+  - "Publică" makes the page public; from then on the slug cannot be edited (an info icon replaces "Editează": "Link-ul seriei nu mai poate fi modificat după prima publicare.")
+  - The language switcher in the dialog edits the translated name, description and button text; AI translation fills them in the background when configured
+- Success state: the series page lists the assigned items and the items name the series
+- Failure or edge states: a draft series is marked "ciornă" in the picker and shows nowhere publicly; a third series cannot be chosen; the slug is taken or malformed → the slug input opens with the message; "Șterge" asks "Seria va fi ștearsă. Cele N elemente asociate rămân neschimbate." and removes only the series and its assignments (BR-069)

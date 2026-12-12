@@ -90,6 +90,7 @@ export default function GroupBlock({ groupId, title, items, accent, activeSite =
                 headingLevel={3}
                 eager={item.id === eagerItemId}
                 previewTile={collapsible}
+                collapsedTile={deck.handVisible}
               />
               {back && <span data-hand-expand aria-hidden="true" />}
             </li>

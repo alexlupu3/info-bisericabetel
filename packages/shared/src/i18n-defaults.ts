@@ -40,6 +40,17 @@ export const UI_DEFAULTS = {
   'section.showLess': 'Arată mai puțin',
   'section.expanded': '{title}: se afișează toate cele {count}',
   'section.collapsed': '{title}: se afișează {shown} din {count}',
+  // Spec 10 (series): series page, series line on items, series feed (rendered by the API)
+  'series.upcoming': 'Urmează',
+  'series.more': 'Mai multe din serie',
+  'series.empty': 'Nu este nimic publicat momentan în această serie.',
+  'series.notFound': 'Seria nu a fost găsită.',
+  'series.backToHub': 'Înapoi la pagina principală',
+  'series.ctaDefault': 'Află mai multe',
+  'series.lineLabel': 'Serie:',
+  'series.metaFallback': '{name} — Biserica Betel',
+  'feed.title.series': '{series} — Biserica Betel',
+  'feed.description.series': 'Evenimentele care urmează din seria {series}',
 } as const
 
 export type UiKey = keyof typeof UI_DEFAULTS

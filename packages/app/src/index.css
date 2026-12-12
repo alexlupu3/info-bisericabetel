@@ -231,6 +231,8 @@ body {
 }
 
 /* ── Betel logo (white SVG, inverted in light mode) ─────────── */
+.betel-logo-sm { height: 2.5rem; }
+
 .betel-logo {
   display: inline-block;
   height: 4rem;
@@ -291,7 +293,9 @@ body {
 .prose-betel h1,
 .prose-betel h2,
 .prose-betel h3,
-.prose-betel h4 {
+.prose-betel h4,
+.prose-betel h5,
+.prose-betel h6 {
   font-family: 'Franie-SBold', Arial, sans-serif;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -304,6 +308,8 @@ body {
 .prose-betel h2 { font-size: 1.25rem; }
 .prose-betel h3 { font-size: 1.05rem; }
 .prose-betel h4 { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.prose-betel h5 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; }
+.prose-betel h6 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
 
 .prose-betel strong { font-weight: 700; color: var(--text); }
 .prose-betel em { font-style: italic; }
@@ -545,6 +551,7 @@ body {
   [data-preview="hand"] [data-preview-list] > li > a > article,
   [data-preview="hand"] [data-preview-list] > li > article { height: 100%; }
   [data-preview="hand"] [data-preview-list] > li > a:hover { transform: none; }
+  [data-preview="hand"] [data-preview-list] > li > article:is(.betel-card-link, .betel-media-link) { transform: none; }
   [data-preview="hand"] [data-preview-list] > li [data-tile="hide"],
   [data-preview="hand"] [data-preview-list] > li [data-tile="desc"],
   [data-preview="hand"] [data-preview-list] > li [data-testid="site-label"] { display: none; }
@@ -572,6 +579,19 @@ body {
     -webkit-line-clamp: 3;
     overflow: hidden;
   }
+  /* Series (spec 10, §6.4.1): one ellipsised line under the title, which then clamps at 2
+     lines. Plain text in a collapsed deck (SeriesNames `plain`), so tile gestures are unchanged. */
+  [data-preview="hand"] [data-preview-list] > li [data-tile="title"]:has(+ [data-tile="series"]) { -webkit-line-clamp: 2; }
+  [data-preview="hand"] [data-preview-list] > li [data-tile="series"] {
+    margin: 0.125rem 0 0;
+    font-size: 12.5px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* The place and date rows follow the title (or the series line). */
+  [data-preview="hand"] [data-preview-list] > li :is([data-tile="title"], [data-tile="series"]) + [data-tile="meta"] { margin-top: 0.375rem; }
 
   /* Card with neither image nor date: title at the top, then the description, clamped with an
      ellipsis. 5 lines always fit under a 3-line title within the 65cqw tile cap; 4 on narrow
@@ -621,13 +641,26 @@ body {
     color: color-mix(in oklab, var(--tint) 55%, var(--text));
   }
 
-  /* Poster: the image fills the tile, anchored at the top. */
+  /* Poster: a column — the collar (spec 10) keeps its one-line height and the image takes the
+     rest, anchored at the top, so only the image's bottom is cropped. The site name is hidden
+     as on every tile; its accent bar stays on the collar's left edge. A site-only poster has no collar
+     in the tile. */
+  [data-preview="hand"] [data-preview-list] > li [data-tile="poster"] { display: flex; flex-direction: column; }
+  [data-preview="hand"] [data-preview-list] > li [data-tile="poster"] > :not(.betel-collar) { flex: 1 1 auto; min-height: 0; }
+  [data-preview="hand"] [data-preview-list] > li [data-tile="poster"] > a > div,
+  [data-preview="hand"] [data-preview-list] > li [data-tile="poster"] > div:not(.betel-collar) { height: 100%; }
   [data-preview="hand"] [data-preview-list] > li [data-tile="poster"] img {
     height: 100%;
     object-fit: cover;
     object-position: top;
   }
-  [data-preview="hand"] [data-preview-list] > li [data-tile="poster"] > div { height: 100%; }
+  [data-preview="hand"] [data-preview-list] > li .betel-collar {
+    flex: none;
+    flex-wrap: nowrap;
+    padding: 0.3125rem 0.625rem 0.375rem;
+  }
+  [data-preview="hand"] [data-preview-list] > li .betel-collar-accented { padding-left: calc(0.625rem + 8px); }
+  [data-preview="hand"] [data-preview-list] > li .betel-collar[data-collar="site"] { display: none; }
 
   /* Richtext / video (only reachable through the API): clipped with a bottom fade. */
   [data-preview="hand"] [data-preview-list] > li [data-tile="text"] {
@@ -701,3 +734,132 @@ tbody tr:nth-child(odd), .prose-betel tbody tr:nth-child(odd) { background: var(
 input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 input[type="color"]::-webkit-color-swatch { border: 0; }
 input[type="color"]::-moz-color-swatch { border: 0; }
+
+/* ── Series on items (spec 10, FR-122, §6.4.1) ────────────────────
+   SeriesNames, MediaCollar, CardItem and the server-rendered snapshot print the same markup:
+   p.betel-series[data-tile="series"] > span.sr-only + (a|span).betel-series-name (· separated). */
+.betel-series {
+  font-family: 'Franie-SLight', Arial, sans-serif;
+  font-weight: 300;
+  font-style: normal;
+  font-size: 0.9375rem;
+  /* A 24 px line box: every name is a tap target of at least 24 px. */
+  line-height: 1.5rem;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+.betel-series-sep { color: var(--muted); }
+.betel-series-link {
+  /* Above a card's stretched link (::after), so the name opens the series page. */
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  min-height: 1.5rem;
+  color: inherit;
+  text-decoration: none;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.betel-series-link:hover,
+.betel-series-link:focus-visible { text-decoration-line: underline; }
+
+/* Card: the title's link covers the whole card; hover lift and focus ring belong to the card. */
+.betel-stretched-link { color: inherit; text-decoration: none; }
+/* Links in a card's description open their own target, above the stretched card link. */
+.betel-card-link [data-tile="desc"] a { position: relative; z-index: 1; }
+.betel-stretched-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+:root .betel-stretched-link:focus-visible { outline: none; }
+.betel-card-link {
+  cursor: pointer;
+  transition: transform 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
+}
+.betel-card-link:has(.betel-stretched-link:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.betel-media-link { transition: transform 200ms ease; }
+@media (hover: hover) {
+  .betel-card-link:has(.betel-stretched-link:hover) {
+    transform: translateY(-2px);
+    background: var(--surface-2);
+    box-shadow: var(--sheen), var(--shadow-2);
+  }
+  .betel-card-link:has(.betel-stretched-link:hover) .betel-card-arrow { color: var(--accent); }
+  .betel-media-link:has(.betel-poster-link:hover) { transform: translateY(-2px); }
+}
+
+/* Poster / video collar: a flush band under the media, in the item's frame (theme-card,
+   ADR-028). Series on the left, site label on the right; on a line of its own (too narrow,
+   two series) the site label starts at the left, as does a lone element. */
+.betel-media-frame { overflow: hidden; }
+.betel-collar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 1rem;
+  row-gap: 0.125rem;
+  padding: 0.5rem 0.875rem 0.5625rem;
+  background: var(--surface);
+}
+.betel-collar-series { margin: 0; min-width: 0; flex: 0 1 auto; }
+.betel-collar-site { flex: none; line-height: 1.5rem; }
+/* The site's accent: an 8px bar on the collar's left edge (an inset shadow, so the frame
+   stays borderless, ADR-028); the content moves right by the same amount. */
+.betel-collar-accented {
+  box-shadow: inset 8px 0 0 var(--collar-accent);
+  padding-left: calc(0.875rem + 8px);
+}
+
+/* Series page call to action (FR-121): high-contrast, sharp. */
+.betel-series-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--text);
+  color: var(--bg);
+  font-family: Lato, sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  box-shadow: var(--sheen), var(--shadow-1);
+  transition: box-shadow 200ms ease, transform 200ms ease;
+}
+@media (hover: hover) {
+  .betel-series-cta:hover { box-shadow: var(--sheen), var(--shadow-3); transform: translateY(-1px); }
+}
+/* After the transitions above (same specificity), so it wins. */
+@media (prefers-reduced-motion: reduce) {
+  .betel-card-link, .betel-media-link, .betel-series-cta { transition: none; }
+}
+
+/* ── Markdown editor (admin) ────────────────────────────────── */
+/* The editable area behaves like a text input: accent bottom line on focus, no outline. */
+:root .markdown-editor-content:focus-visible { outline: none; }
+.markdown-editor-content:focus { box-shadow: inset 0 -2px 0 var(--accent); }
+.markdown-editor-content { color: var(--text); font-size: 0.9375rem; }
+.markdown-editor-content .is-empty[data-placeholder]:not([data-placeholder=""])::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+
+/* Series slug: the wrapper carries the focus line (prefix + input read as one field). */
+:root .series-slug-input:focus-visible { outline: none; }
+:root .series-slug-input:focus { box-shadow: none; }
+/* Heading picker: each option previewed in its prose style. */
+.markdown-heading-preview { font-family: 'Franie-SBold', Arial, sans-serif; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.markdown-heading-preview-1 { font-size: 1.35rem; }
+.markdown-heading-preview-2 { font-size: 1.15rem; }
+.markdown-heading-preview-3 { font-size: 1rem; }
+.markdown-heading-preview-4 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.markdown-heading-preview-5 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; }
+.markdown-heading-preview-6 { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }

@@ -237,12 +237,12 @@ test('snapshot: a group of 4+ prints the collapsed hand (spec 08, FR-096 – FR-
   assert.equal(list.match(/<li[ >]/g)?.length, 4)
   assert.deepEqual([...html.matchAll(/<li data-slot="(\d)"/g)].map(m => m[1]), ['1', '0'])
   // Back tile (A): aria-hidden, no tab stop on its link, pointer-only overlay.
-  assert.match(html, /<li data-slot="1" aria-hidden="true"><a href="https:\/\/a\.example" target="_blank" rel="noopener noreferrer" tabindex="-1"/)
-  assert.match(html, /<li data-slot="0"><a href="https:\/\/d\.example" target="_blank" rel="noopener noreferrer" class=/)
+  assert.match(html, /<li data-slot="1" aria-hidden="true"><article[^]*?<a href="https:\/\/a\.example" target="_blank" rel="noopener noreferrer" tabindex="-1" class="betel-stretched-link"/)
+  assert.match(html, /<li data-slot="0"><article[^]*?<a href="https:\/\/d\.example" target="_blank" rel="noopener noreferrer" class="betel-stretched-link"/)
   assert.equal(html.match(/<span data-hand-expand aria-hidden="true"><\/span>/g)?.length, 1)
   // B and C (next in the deck order) lie under the back tile with their edge showing (depth 1
   // and 2), hidden from keyboard and screen readers.
-  assert.match(html, /<li data-under="next" data-depth="1" aria-hidden="true"><a href="https:\/\/b\.example" target="_blank" rel="noopener noreferrer" tabindex="-1"/)
+  assert.match(html, /<li data-under="next" data-depth="1" aria-hidden="true"><article[^]*?<a href="https:\/\/b\.example" target="_blank" rel="noopener noreferrer" tabindex="-1" class="betel-stretched-link"/)
   assert.match(html, /<li data-under="next" data-depth="2" aria-hidden="true"><article/)
   assert.equal(html.match(/data-under=/g)?.length, 2)
   assert.equal(html.match(/data-depth=/g)?.length, 2)
@@ -278,4 +278,161 @@ test('sitemap: hub, site pages and each visible item once, lastmod from updatedA
   const xml = sitemapXml(entries)
   assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>/)
   assert.match(xml, /<url><loc>http[^<]+\/i\/b<\/loc><lastmod>2026-10-07<\/lastmod><\/url>/)
+})
+
+test('sitemap: one entry per published series, lastmod = newest of the series and its items (spec 10)', () => {
+  const a = { id: 'a', updatedAt: '2026-10-05T10:00:00Z' }
+  const x = { id: 'x', updatedAt: '2026-10-09T10:00:00Z' }
+  const entries = sitemapEntries([a], [], [
+    { slug: 'girls-gathering', updatedAt: '2026-10-01T10:00:00Z', items: [a, x] },
+    { slug: 'mom-to-mom', updatedAt: '2026-10-08T10:00:00Z', items: [a] },
+    { slug: 'el-betel', updatedAt: new Date('2026-10-03T10:00:00Z'), items: [] },
+  ])
+  assert.deepEqual(entries, [
+    { path: '/', lastmod: '2026-10-05' },
+    { path: '/serie/girls-gathering', lastmod: '2026-10-09' },
+    { path: '/serie/mom-to-mom', lastmod: '2026-10-08' },
+    { path: '/serie/el-betel', lastmod: '2026-10-03' },
+    { path: '/i/a', lastmod: '2026-10-05' },
+    { path: '/i/x', lastmod: '2026-10-09' },
+  ])
+})
+
+// ── Spec 10: series pages ────────────────────────────────────────
+
+const SERIES = {
+  slug: 'girls-gathering', name: 'Girls Gathering', description: 'Seri pentru **fete**.\nVino și tu.',
+  coverImage: null, link: 'https://chat.whatsapp.com/abc', ctaText: null,
+}
+const SERIES_NAMES = { 'girls-gathering': 'Girls Gathering', 'fiicele-sarei': 'Fiicele Sarei', draft: undefined as never }
+
+function seriesModel(events: FeedItem[], items: FeedItem[]) {
+  return buildPageModel({
+    kind: 'series', path: '/serie/girls-gathering', baseUrl: BASE, config, sites, languages,
+    series: SERIES, seriesContent: { events, items }, seriesNames: { 'girls-gathering': 'Girls Gathering', 'fiicele-sarei': 'Fiicele Sarei' },
+  })
+}
+
+test('series page: EventSeries with eligible subEvents only, Church of each event site, footer addresses', () => {
+  void SERIES_NAMES
+  const events = [
+    item(UUID(1), { exclusiveSite: 'vest', series: ['girls-gathering'], data: { startDate: '2099-02-01', startTime: '19:00' } }),
+    item(UUID(2), { series: ['girls-gathering'], data: { startDate: '2099-02-03' } }), // no single site → no Event
+  ]
+  const others = [item(UUID(3), { type: 'poster', series: ['girls-gathering', 'fiicele-sarei'], sites: ['centru'], data: { imageUrl: '/uploads/a.jpg', alt: 'Afiș' } })]
+  const model = seriesModel(events, others)
+  assert.equal(model.status, 200)
+  assert.deepEqual(model.items.map(i => i.id), [UUID(1), UUID(2), UUID(3)])
+  const doc = buildStructuredData(model)!
+  assert.deepEqual(graphTypes(doc), ['WebPage', 'EventSeries', 'Church'])
+  const node = (doc['@graph'] as any[])[1]
+  assert.equal(node['@id'], `${BASE}/serie/girls-gathering#series`)
+  assert.equal(node.description, 'Seri pentru fete. Vino și tu.')
+  assert.equal(node.organizer['@id'], `${BASE}/#organization`)
+  assert.deepEqual(node.subEvent.map((e: any) => e['@id']), [`${BASE}/i/${UUID(1)}#event`])
+  assert.equal(node.subEvent[0].superEvent, undefined)
+
+  const html = renderSnapshot(model)
+  assert.match(html, /data-testid="series-upcoming"/)
+  assert.match(html, /data-testid="series-more"/)
+  assert.doesNotMatch(html, /data-testid="series-empty"/)
+  // No hero: the series name is the page's only <h1>; the brand signs off above the footer.
+  assert.equal(html.match(/<h1/g)?.length, 1)
+  assert.match(html, /<h1[^>]*data-testid="series-name">Girls Gathering<\/h1>/)
+  assert.ok(html.indexOf('data-testid="series-nav"') < html.indexOf('data-testid="series-header"'))
+  assert.ok(html.indexOf('data-testid="brand-signoff"') > html.indexOf('</main>'))
+  assert.ok(html.indexOf('data-testid="brand-signoff"') < html.indexOf('<footer'))
+  // The page's own series is left out of its items; the other one stays, linked.
+  assert.doesNotMatch(html, /href="\/serie\/girls-gathering"/)
+  assert.match(html, /<a href="\/serie\/fiicele-sarei" class="betel-series-name betel-series-link">Fiicele Sarei<\/a>/)
+  // Resolved site labels: the exclusive site and the single sites[] entry; the footer shows the Event's site.
+  assert.match(html, /data-collar="both"/)
+  assert.match(html, /<footer[^]*Vest[^]*<\/footer>/)
+  assert.doesNotMatch(html.slice(html.indexOf('<footer')), />Centru</)
+
+  const head = renderHead(model)
+  assert.equal(head.title, `Girls Gathering – ${config.orgName}`)
+  assert.match(head.tags, /<meta name="description" content="Seri pentru fete\. Vino și tu\.">/)
+  assert.match(head.tags, /<link rel="canonical" href="https:\/\/hub\.test\/serie\/girls-gathering">/)
+  assert.doesNotMatch(head.tags, /noindex/)
+})
+
+test('series page: empty state, meta fallback, sections omitted; unknown series is a 404 with series wording', () => {
+  const model = buildPageModel({
+    kind: 'series', path: '/serie/girls-gathering', baseUrl: BASE, config, sites, languages,
+    series: { ...SERIES, description: '' }, seriesContent: { events: [], items: [] },
+  })
+  const html = renderSnapshot(model)
+  assert.match(html, /data-testid="series-empty"/)
+  assert.doesNotMatch(html, /series-upcoming|series-more/)
+  assert.match(renderHead(model).tags, /content="Girls Gathering — Biserica Betel"/)
+
+  const missing = buildPageModel({ kind: 'not-found', path: '/serie/nope', baseUrl: BASE, config, sites, languages })
+  assert.equal(missing.status, 404)
+  assert.match(renderSnapshot(missing), /<h1[^>]*>Seria nu a fost găsită\.<\/h1>/)
+  assert.equal(renderSnapshot(missing).match(/<h1/g)?.length, 1)
+  assert.match(renderHead(missing).tags, /noindex/)
+})
+
+test('series on items: card order, title prefix stripped, stretched link, superEvent on the item page', () => {
+  const card = item(UUID(7), {
+    exclusiveSite: 'centru', series: ['fiicele-sarei', 'girls-gathering'],
+    data: { title: 'Fiicele Sarei: O femeie după inima Lui', startDate: '2099-03-01', location: 'Sala mare', link: 'https://x.ro' },
+  })
+  const names = { 'girls-gathering': 'Girls Gathering', 'fiicele-sarei': 'Fiicele Sarei' }
+  const hub = buildPageModel({ kind: 'hub', path: '/', baseUrl: BASE, config, sites, languages, items: [card], seriesNames: names })
+  const html = renderSnapshot(hub)
+  const article = html.slice(html.indexOf('<article'), html.indexOf('</article>'))
+  assert.match(article, /<h2[^>]*><a href="https:\/\/x\.ro"[^>]*class="betel-stretched-link">O femeie după inima Lui<\/a><\/h2>/)
+  assert.doesNotMatch(html, /<a [^>]*>(?:(?!<\/a>).)*<article/)
+  const order = ['data-tile="title"', 'data-testid="series-names"', 'data-testid="event-location"', '<time']
+    .map(marker => article.indexOf(marker))
+  assert.ok(order.every((pos, i) => pos >= 0 && (i === 0 || pos > order[i - 1])), `order ${order}`)
+
+  const page = buildPageModel({ kind: 'item', path: `/i/${UUID(7)}`, baseUrl: BASE, config, sites, languages, item: card, seriesNames: names })
+  const event = (buildStructuredData(page)!['@graph'] as any[]).find(n => n['@type'] === 'Event')
+  assert.deepEqual(event.superEvent, [{ '@id': `${BASE}/serie/fiicele-sarei#series` }, { '@id': `${BASE}/serie/girls-gathering#series` }])
+  // The inline data names only the page's series.
+  assert.deepEqual(page.seriesNames, names)
+  assert.equal(name(event), 'Fiicele Sarei: O femeie după inima Lui')
+})
+
+function name(node: { name?: unknown }) { return node.name }
+
+// ── CodeRabbit review fixes (PR 29) ──────────────────────────────
+
+test('snapshot: series links on a back tile leave the tab order; on the top tile they stay', () => {
+  const g = { groupId: 'g', groupTitle: 'Evenimente' }
+  const s = { series: ['girls-gathering'] }
+  const items = [
+    item(UUID(31), { ...g, ...s, data: { title: 'A', link: 'https://a.example' } }),
+    item(UUID(32), { ...g, ...s, data: { title: 'B' } }),
+    item(UUID(33), { ...g, data: { title: 'C' } }),
+    item(UUID(34), { ...g, ...s, pinnedInGroup: true, data: { title: 'D' } }),
+  ]
+  const html = renderSnapshot(buildPageModel({
+    kind: 'hub', path: '/', baseUrl: BASE, config, sites, languages, items, seriesNames: { 'girls-gathering': 'Girls Gathering' },
+  }))
+  assert.match(html, /<li data-slot="1" aria-hidden="true"><article[^]*?<a href="\/serie\/girls-gathering" tabindex="-1" class="betel-series-name/)
+  assert.match(html, /<li data-under="next" data-depth="1" aria-hidden="true"><article[^]*?<a href="\/serie\/girls-gathering" tabindex="-1"/)
+  assert.match(html, /<li data-slot="0"><article[^]*?<a href="\/serie\/girls-gathering" class="betel-series-name/)
+})
+
+test('series page: subEvent is not capped at 100 events', () => {
+  const events = Array.from({ length: 101 }, (_, i) =>
+    item(UUID(100 + i), { exclusiveSite: i === 100 ? 'vest' : 'centru', series: ['girls-gathering'], data: { startDate: `2099-0${1 + Math.floor(i / 28)}-${String(1 + (i % 28)).padStart(2, '0')}` } }))
+  const model = seriesModel(events, [])
+  assert.equal(model.events.length, 101)
+  assert.ok(model.events.some(e => e.site.slug === 'vest'))
+})
+
+test('series page: an unusable stored cover falls back to the logo instead of failing the render', () => {
+  const model = buildPageModel({
+    kind: 'series', path: '/serie/girls-gathering', baseUrl: BASE, config, sites, languages,
+    series: { ...SERIES, coverImage: 'uploads/x.jpg' }, seriesContent: { events: [], items: [] }, seriesNames: {},
+  })
+  const head = renderHead(model)
+  assert.ok(head.tags.includes(`${BASE}${config.orgLogoPath}`) || head.tags.includes(config.orgLogoPath))
+  const node = (buildStructuredData(model)!['@graph'] as any[]).find(n => n['@type'] === 'EventSeries')
+  assert.match(node.image, /^https?:\/\//)
 })

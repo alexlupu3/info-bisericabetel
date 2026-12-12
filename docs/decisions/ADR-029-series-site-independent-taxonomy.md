@@ -1,9 +1,9 @@
 # ADR-029: Series as a site-independent, many-to-many label with a public page reached from content
 
-- **Status:** Proposed
-- **Date:** 2026-11-10
+- **Status:** Accepted
+- **Date:** 2026-11-10 (accepted 2026-12-03, with the implementation)
 - **Related:** ADR-009 (site-exclusive content), ADR-021 (RSS feed), ADR-022 (server-rendered pages), ADR-024 (MCP shared contract)
-- **Implements:** FR-116 – FR-129 ([spec 10](../product/specs/10-series.md))
+- **Implements:** FR-116 – FR-129 ([requirements](../product/requirements.md#series-serii)), BR-065 – BR-069, migration `0017_series.sql`
 
 ## Context
 Many recurring gatherings belong to a ministry of the church (Mom to Mom, Girls Gathering, Young Professionals, Familii, Fiicele Sarei, El-Betel). Editors want to tie those items together and give each ministry a shareable "home" that describes it and lists what is coming up. Some ministries are tied to one site, others are church-wide, and the product owner wants this kept apart from site scoping. A later layer of audiences (women, youth, families) over the ministries is expected.
@@ -30,7 +30,7 @@ Two existing concepts sit nearby, and neither fits:
 ## Consequences
 - Showing the series with the title changes every card: a new reading order (title, series, location, date, site, description, button) and a stretched link instead of one `<a>` around the card, so the series link is not nested. Posters and videos gain a collar that also carries the site label.
 - One new public route family (`/serie/…`). The `serie` path segment is reserved, so a future site-creation flow must reject it.
-- The public item query gains a `series` slug list, a small cost on the hub's hottest query. It is measured at implementation, with a second keyed query as the fallback.
+- The public item query gains a `series` slug list, a small cost on the hub's hottest query. Not yet measured on production-sized data (local data was too small, 2026-12-03); if `EXPLAIN ANALYZE` shows a regression, the fallback is a second query keyed by item ids.
 - BR-006 becomes "hidden from church-wide and other-site listings" instead of an absolute rule. Reviewers must keep the exception limited to `listSeriesContent`.
 - A natural base for later features: audiences as a layer over series, per-series push subscriptions, hub filtering.
 - Follow-ups not scheduled: short links to a series page, series analytics in the dashboard, past events on a series page.

@@ -1,12 +1,13 @@
 // Server-rendered public pages (spec 03 FR-067/FR-070, ADR-022): `/`, `/:siteSlug`
 // and `/i/:itemId` get live <head> metadata, JSON-LD, an HTML snapshot of the feed
-// and inline initial data injected into the SPA's index.html.
+// and inline initial data injected into the SPA's index.html. Spec 10 adds `/serie/:slug`.
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { etagMatches, seoCache } from '../services/seo/cache.js'
 import { loadPageModel, type PageRequest } from '../services/seo/page-data.js'
 import { renderPage } from '../services/seo/render-page.js'
 import type { PageTemplate } from '../services/seo/template.js'
+import { isSeriesSlug } from '@betel/shared'
 
 export interface PagesRoutesOptions {
   /** Parsed index.html; null when the app is not built (pages then fall back to the plain file). */
@@ -16,7 +17,7 @@ export interface PagesRoutesOptions {
 
 // First path segments that are never site slugs: they belong to server routes or the
 // admin SPA and fall through to the not-found handler (JSON 404 for /api, shell for /admin).
-const RESERVED_SEGMENTS = new Set(['api', 'admin', 'mcp', 's', 'i', 'uploads', 'assets', 'icons', 'fonts'])
+const RESERVED_SEGMENTS = new Set(['api', 'admin', 'mcp', 's', 'i', 'uploads', 'assets', 'icons', 'fonts', 'serie'])
 
 export async function pagesRoutes(app: FastifyInstance, opts: PagesRoutesOptions) {
   const { template, publicDir } = opts
@@ -49,5 +50,12 @@ export async function pagesRoutes(app: FastifyInstance, opts: PagesRoutesOptions
   app.get<{ Params: { itemId: string } }>('/i/:itemId', (req, reply) => {
     const { itemId } = req.params
     return serve(req, reply, { kind: 'item', path: `/i/${itemId}`, itemId })
+  })
+
+  app.get<{ Params: { seriesSlug: string } }>('/serie/:seriesSlug', (req, reply) => {
+    const { seriesSlug } = req.params
+    // Malformed slugs can never exist: one shared not-found entry instead of a cache entry each.
+    const slug = isSeriesSlug(seriesSlug) ? seriesSlug : '_'
+    return serve(req, reply, { kind: 'series', path: `/serie/${slug}`, seriesSlug: slug })
   })
 }

@@ -14,6 +14,7 @@ import type { User } from './api/client'
 import LoginPage from './pages/LoginPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
 import ContentPage from './pages/ContentPage'
+import SeriesPage from './pages/SeriesPage'
 import UsersPage from './pages/UsersPage'
 import GroupsPage from './pages/GroupsPage'
 import LocationsPage from './pages/LocationsPage'
@@ -58,6 +59,7 @@ function PageContainer({ children }: { children: ReactNode }) {
  */
 const PAGE_ELEMENTS: Record<NavItemId, ReactNode> = {
   content: <PageContainer><ContentPage /></PageContainer>,
+  series: <PageContainer><SeriesPage /></PageContainer>,
   media: <PageContainer><MediaPage /></PageContainer>,
   archive: <PageContainer><ArchivePage /></PageContainer>,
   analytics: <PageContainer><AnalyticsPage /></PageContainer>,

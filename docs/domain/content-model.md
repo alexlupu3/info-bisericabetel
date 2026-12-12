@@ -26,7 +26,8 @@ Single source for the content model: content types and fields, the publishing st
 ### Richtext
 - Purpose: communicate information in free-form formatted text (e.g. announcements, instructions)
 - Fields:
-  - Content (Markdown) `*`
+  - Title — stored in `data.title` (plain text, optional); in the admin it is the first line of the content, a level-1 heading (FR-130)
+  - Content — stored in `data.body` (Markdown, edited visually in the admin, FR-130) `*`
   - Start date — stored in `data.startDate`; when no end date is set, the item is hidden after this date (see Expiration Behavior)
   - End date — stored in `data.endDate`; the item is hidden after this date (requires start date to be set first)
   - Start time — stored in `data.startTime` (`HH:mm`, Romania local time); single-day events only (see Event start time)
@@ -74,6 +75,16 @@ resolvedLink = (activeSite && data.siteLinks?.[activeSite]) || data.link
 - An item inside a group can be **pinned** (`pinned_in_group`). Pinned items lead the collapsed deck (all pinned, in group order, then the rest) without changing the group order anywhere else; the pin is cleared when the item leaves or changes group and is not copied on duplicate (BR-056 – BR-058).
 - A group has a **section preview** switch (`section_preview`, boolean, default true; BR-059, FR-115): false keeps the group a plain list on phones.
 
+## Series
+A **Series** ("Serie") labels content items that belong to the same ministry or recurring gathering (Mom to Mom, Girls Gathering, Fiicele Sarei…) and gives it a public home page `/serie/:slug`. Entity: [entities.md](entities.md) → Series.
+- **Identity, not layout.** A Group decides where items sit on the hub (heading, order, phone deck; one group per item). A Series says which ministry an item belongs to, has no effect on hub ordering or grouping, and has a page of its own. An item can be in a group and in series at the same time.
+- **Many-to-many, capped at two.** Any of the four content types can belong to up to two series (`content_series`, FR-118, BR-065); two names read as a joint event, more would read as a list.
+- **Site independent.** A series has no site scope (BR-065). The page lists items from every site, site-exclusive ones included (the BR-006 exception, see Exclusive Site Scope), each with the site label of its single resolvable site (`exclusive_site`, else a single `sites[]` entry; none otherwise).
+- **Public page.** Published series only (BR-067). It shows (without the hub hero; the name is its `<h1>`) the cover, name, Markdown description and optional call to action, then "Urmează" (the upcoming events, chronological) and "Mai multe din serie" (every other visible item in hub order); neither list is capped and group membership is ignored (BR-066, FR-121). Ended events disappear as on the hub. There is no series index page or menu: visitors reach a series from the items that name it or from a shared link (ADR-029).
+- **How items name their series (FR-122).** Public items carry `series: string[]` (slugs of their published series, sorted by name). Each name links to `/serie/<slug>`, several joined by " · ", never in a per-series colour. Cards show it as a line directly under the title, with the new card order for every card: title, series, location, date · time, site label, description, button or link arrow (the title carries the card's external link, stretched over the card). Richtext shows it under its title (or at the top when untitled). Posters and videos show it in a **collar**, a band attached to the bottom of the media that also holds the item's site label (with a site, an 8px bar in the site's accent runs down the collar's left edge). On a series page the current series is left out. In collapsed phone deck tiles the series is plain text (ADR-026).
+- **Title prefix.** When a series name is shown on an item and the displayed title starts with that same translated name followed by `:`, `–`, `—` or `|` (case- and diacritic-insensitive), the title is displayed without that prefix (`stripSeriesPrefix()` in `packages/shared/src/series.ts`); if nothing would remain the full title is kept. The stored title, `<title>`, share previews, feeds and JSON-LD keep the full title.
+- **Lifecycle.** A slug is fixed after the first publish (BR-068). Deleting a series removes only its assignments and translations (BR-069). Name, description and CTA text are translatable with Romanian fallback (FR-119).
+
 ## Shared Metadata (all content items and groups)
 - **Site scope:** define which sites show this item (one site, multiple sites, or all sites)
 - **Sort order:** controlled by drag and drop; applies at root level and within groups
@@ -119,7 +130,7 @@ Optional on all types. A string `HH:mm` (24-hour, `00:00`–`23:59`) meaning the
 Public cards render the date line through `formatEventWhen()`: "14 noiembrie · 18:00" (`ro`), "November 14 · 6:00 PM" (`en`), both parts from `Intl` in the visitor's language, the time always on the Romanian wall clock. Posters, richtext and video items store the time but do not display dates or times.
 
 ### Event location (`data.location`)
-Cards only. A plain-text, single-line place name or short address of 1–70 UTF-16 code units describing where the event takes place ("Sala mare, etaj 1"). Every write path (admin API including PATCH type changes, translation API, both MCP surfaces, AI translation) applies one rule to the resulting type and data: it normalises the value (`normalizeLocationText()` in `@betel/shared`: control characters removed, whitespace runs collapsed, trimmed), removes the key when the input is `null` or empty after normalisation, and rejects non-strings, over-long values and non-empty locations on non-card items with HTTP 400 / an MCP tool error (BR-050); stored values are therefore always non-empty. It is translatable per locale like the other text fields, with Romanian fallback at read time, and the AI translation job drops translated values that break the rule (BR-051). Public cards show it as metadata under the date/time row with a map-pin glyph, whether or not the card has a date, never as a link (BR-052); the server-rendered snapshot prints the same row. It is only a human-readable place name: site scope, expiry, sorting and notification targeting ignore it, while the RSS feed and structured data prefer it over the site name when present (BR-053). Consumers read it through `readLocation()` (`packages/shared/src/event-location.ts`), which tolerates unnormalised legacy values.
+Cards only. A plain-text, single-line place name or short address of 1–70 UTF-16 code units describing where the event takes place ("Sala mare, etaj 1"). Every write path (admin API including PATCH type changes, translation API, both MCP surfaces, AI translation) applies one rule to the resulting type and data: it normalises the value (`normalizeLocationText()` in `@betel/shared`: control characters removed, whitespace runs collapsed, trimmed), removes the key when the input is `null` or empty after normalisation, and rejects non-strings, over-long values and non-empty locations on non-card items with HTTP 400 / an MCP tool error (BR-050); stored values are therefore always non-empty. It is translatable per locale like the other text fields, with Romanian fallback at read time, and the AI translation job drops translated values that break the rule (BR-051). Public cards show it as metadata directly above the date/time row (title, series, location, date · time, FR-122) with a map-pin glyph, whether or not the card has a date, never as a link (BR-052); the server-rendered snapshot prints the same row. It is only a human-readable place name: site scope, expiry, sorting and notification targeting ignore it, while the RSS feed and structured data prefer it over the site name when present (BR-053). Consumers read it through `readLocation()` (`packages/shared/src/event-location.ts`), which tolerates unnormalised legacy values.
 
 ### `expiresAt` Column (independent mechanism)
 The `expiresAt` column on `content_items` is a separate, independent expiry mechanism. It is not replaced by the JSONB date fields. Both mechanisms apply independently:
@@ -139,7 +150,7 @@ When any applicable expiry condition is met, the item is automatically hidden fr
 - Cards (via `data.thumbnail`) and Posters (via `data.imageUrl`) both reference images by their stored URL.
 - The admin Media page provides a gallery view, filter by usage (all / in use / not in use), per-image usage info (which content item uses it), and a delete action for unused images.
 - Usage detection: `GET /api/admin/media` and `DELETE /api/admin/media/:id` scan both `content_items.data` and `content_translations.data` for `imageUrl` and `thumbnail` field matches. This covers both base images and locale-specific image overrides on Poster and Card types. If a future content type stores images under a different JSONB field name, the usage query must be extended (see ADR-003).
-- Delete is blocked server-side (HTTP 409) for any image currently referenced by a content item.
+- Delete is blocked server-side (HTTP 409) for any image currently referenced by a content item or used as a series cover (`series.cover_image`, FR-129); the media library lists the series name as the user.
 - Share-preview derivative: the first time a link-preview crawler (or the admin preview) needs an image, the API builds `<UPLOADS_DIR>/og/<uuid>.v2.jpg` — progressive JPEG of the image as is, at its own aspect, fitted inside 1200×1200 (smaller only when needed to stay ≤ 300 000 bytes), no padding or crop (ADR-030) — and serves it immutable at `/uploads/og/<uuid>.v2.jpg`. Deleting the media row deletes the derivative. See FR-087.
 
 ## Ordering and Site Scoping — Relationship
@@ -167,6 +178,8 @@ The nullable `exclusive_site TEXT REFERENCES sites(slug)` column on `content_ite
 - The item **only appears** when the content API is called with `?site=<exclusive_site_slug>`.
 - The two mechanisms are mutually exclusive on a single row: when `exclusive_site` is set, the server forces `sites = []`. This prevents conflicting semantics.
 - A partial DB index on `(exclusive_site) WHERE exclusive_site IS NOT NULL` (migration `0008_exclusive_site.sql`) keeps site-specific queries efficient.
+
+**Where exclusive items are visible (BR-006, ADR-029).** The gate applies to hub and site listings (`GET /api/content`, `/`, `/:siteSlug`), their feeds (`/feed.xml`, `/:siteSlug/feed.xml`), `llms.txt` item lists and push targeting. It does not apply to the item's own page and JSON (`/i/:itemId`, `GET /api/content/:id`) nor to the page, JSON and feed of a published series the item belongs to (`/serie/:slug`, `GET /api/series/:slug`, `/serie/:slug/feed.xml`), where the item shows with its site named. Publication and expiry always apply. The series exception is implemented only in `listSeriesContent` (`services/public-content.ts`).
 
 ### Admin UI
 In the content create/edit form, a "Exclusiv unei locații" (Exclusive to a location) checkbox switches between the two modes:
@@ -198,6 +211,7 @@ Admins can duplicate any content item (all four types) via the "Duplică" option
 
 **What is copied:**
 - `type`, `sites[]`, `exclusiveSite`, `groupId`, `expiresAt`
+- Series assignments (`content_series`, BR-069)
 - All `data` JSONB fields **except** media attachment fields (see below); `startTime` is copied with the other date fields; `location` is copied with the other text fields.
 
 **What is not copied (media attachments):**

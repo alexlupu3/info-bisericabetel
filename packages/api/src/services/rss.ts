@@ -40,6 +40,8 @@ export interface FeedEntry {
   groupTitle: string | null
   createdAt: Date | string
   data: Record<string, unknown>
+  /** Slugs of the item's published series, sorted by name (spec 10); absent or [] for none. */
+  series?: string[]
 }
 
 /** Final (translated, interpolated) texts of the channel and the description labels. */
@@ -58,11 +60,37 @@ export interface FeedMedia {
   mimeType: string
 }
 
+/** Root-relative paths of a feed's scope: the channel page and the feed document (FR-125). */
+export interface FeedScopePaths {
+  /** `<link>` and `<image><link>` of the channel, e.g. `/`, `/centru`, `/serie/girls-gathering`. */
+  channelPath: string
+  /** The feed itself, without `?lang=`, e.g. `/feed.xml`, `/serie/girls-gathering/feed.xml`. */
+  feedPath: string
+}
+
+/** Scope paths of the all-sites feed (`site = null`) or a site feed. */
+export function siteFeedPaths(site: { slug: string } | null): FeedScopePaths {
+  return site
+    ? { channelPath: `/${encodeURIComponent(site.slug)}`, feedPath: `/${encodeURIComponent(site.slug)}/feed.xml` }
+    : { channelPath: '/', feedPath: '/feed.xml' }
+}
+
+/** Scope paths of a series feed (spec 10 FR-125). */
+export function seriesFeedPaths(seriesSlug: string): FeedScopePaths {
+  const base = `/serie/${encodeURIComponent(seriesSlug)}`
+  return { channelPath: base, feedPath: `${base}/feed.xml` }
+}
+
 export interface FeedInput {
   /** Public origin (PUBLIC_BASE_URL), no trailing slash. */
   baseUrl: string
-  /** The site of a per-site feed; null for the all-sites feed. */
+  /**
+   * The site of a per-site feed; null for the all-sites feed and for series feeds. Drives
+   * the Link Resolution Rule, the location fallback and the applicable sites, not the URLs.
+   */
   site: FeedSite | null
+  /** Channel link and self URL of this feed's scope. */
+  paths: FeedScopePaths
   /** Effective language code (`<language>`). */
   lang: string
   /** True when `lang` is the default locale: the self link then carries no `?lang=`. */
@@ -78,6 +106,8 @@ export interface FeedInput {
   items: FeedEntry[]
   /** Matched media rows keyed by the stored image URL. */
   media: Record<string, FeedMedia>
+  /** Translated names of published series by slug (spec 10): one `betel:series` per item series. */
+  seriesNames?: Record<string, string>
 }
 
 // --- Field rules (pure helpers, exported for tests and the route) ---------
@@ -203,10 +233,9 @@ function el(name: string, text: string, attrs = ''): string {
 }
 
 /** The feed URL of a channel, with `?lang=` when the language is not the default. */
-export function feedSelfUrl(input: Pick<FeedInput, 'baseUrl' | 'site' | 'lang' | 'isDefaultLang'>): string {
-  const path = input.site ? `/${encodeURIComponent(input.site.slug)}/feed.xml` : '/feed.xml'
+export function feedSelfUrl(input: Pick<FeedInput, 'baseUrl' | 'paths' | 'lang' | 'isDefaultLang'>): string {
   const query = input.isDefaultLang ? '' : `?lang=${encodeURIComponent(input.lang)}`
-  return absoluteUrl(`${path}${query}`, input.baseUrl)
+  return absoluteUrl(`${input.paths.feedPath}${query}`, input.baseUrl)
 }
 
 function renderItem(item: FeedEntry, input: FeedInput): string {
@@ -250,6 +279,10 @@ function renderItem(item: FeedEntry, input: FeedInput): string {
     lines.push(el('betel:site', name, ` slug="${escapeXml(slug)}"`))
   }
   if (str(item.groupTitle)) lines.push(el('betel:group', item.groupTitle!))
+  for (const slug of item.series ?? []) {
+    const name = input.seriesNames?.[slug] ?? slug
+    lines.push(el('betel:series', name, ` slug="${escapeXml(slug)}"`))
+  }
   if (link) lines.push(el('betel:actionLink', link))
 
   return `    <item>\n${lines.map(l => `      ${l}`).join('\n')}\n    </item>`
@@ -257,8 +290,8 @@ function renderItem(item: FeedEntry, input: FeedInput): string {
 
 /** RSS 2.0 document of current and upcoming events (deterministic, see header). */
 export function buildEventFeed(input: FeedInput): string {
-  const { baseUrl, site, texts } = input
-  const channelLink = absoluteUrl(site ? `/${encodeURIComponent(site.slug)}` : '/', baseUrl)
+  const { baseUrl, texts } = input
+  const channelLink = absoluteUrl(input.paths.channelPath, baseUrl)
   const channel = [
     el('title', texts.title),
     el('link', channelLink),

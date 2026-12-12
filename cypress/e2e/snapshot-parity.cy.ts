@@ -34,7 +34,8 @@ function tuples(root: ParentNode): Tuple[] {
       title: (heading?.textContent ?? img?.getAttribute('alt') ?? '').trim(),
       date: time ? `${time.getAttribute('datetime')}|${time.textContent}` : (dateLine?.textContent ?? '').trim(),
       location: (location?.textContent ?? '').trim(),
-      link: article.closest('a')?.getAttribute('href') ?? '',
+      // Spec 10: a card's link is on its title (stretched over the card), a poster's wraps its image only.
+      link: article.querySelector(':scope > a, h2 > a, h3 > a')?.getAttribute('href') ?? '',
     }
   })
 }

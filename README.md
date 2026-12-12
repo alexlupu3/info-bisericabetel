@@ -8,7 +8,7 @@ Everything ships as one Fastify server that also serves the built React app, dep
 
 | Path | Contents |
 |---|---|
-| `packages/api/` | Fastify + Drizzle ORM + PostgreSQL backend. Serves `/api/*`, `/s/:code` short links, `/uploads/*`, `/mcp`, the RSS event feeds (`/feed.xml`, `/:siteSlug/feed.xml`), `/llms.txt`, and the built frontend. |
+| `packages/api/` | Fastify + Drizzle ORM + PostgreSQL backend. Serves `/api/*`, `/s/:code` short links, `/uploads/*`, `/mcp`, the RSS event feeds (`/feed.xml`, `/:siteSlug/feed.xml`, `/serie/:slug/feed.xml`), `/llms.txt`, and the built frontend. |
 | `packages/app/` | React + Vite app: public PWA at `/` and `/:siteSlug`, admin tool at `/admin/*`. The admin code is lazy-loaded, so public visitors never download it. |
 | `packages/mcp/` | Stdio MCP server for desktop MCP clients ([MCP](#mcp)). |
 | `packages/shared/` | Types shared between the packages. |
@@ -26,7 +26,7 @@ Everything ships as one Fastify server that also serves the built React app, dep
 - **Media library:** image uploads up to 5 MB (any `image/*`). They are re-encoded to WebP, and an image cannot be deleted while it is in use. See FR-017 and ADR-003.
 - **Short links:** admin-created `/s/<code>` links per content item, each labelled with a distribution channel. Clicks are logged and the link redirects to the item's current URL; link-preview crawlers (WhatsApp, Telegram, Slack, …) get the item's image and title instead of the destination's preview. See FR-044, FR-085–FR-089, ADR-011 and ADR-025.
 - **Analytics:** site visits and link clicks per site, with period comparison, per-item daily charts and CSV export. See FR-024, FR-025, FR-043 and ADR-008.
-- **i18n and AI translation:** Romanian is the default. Additional languages are managed in `/admin/translations`. With `OPEN_ROUTER_API_KEY` set, content and groups are auto-translated in the background. See FR-047, FR-037 to FR-041, [ADR-014](docs/decisions/ADR-014-i18n-strategy.md) and ADR-010.
+- **i18n and AI translation:** Romanian is the default. Additional languages are managed in `/admin/translations`. With `OPEN_ROUTER_API_KEY` set, content, groups and series are auto-translated in the background. See FR-047, FR-037 to FR-041, [ADR-014](docs/decisions/ADR-014-i18n-strategy.md) and ADR-010.
 - **Error capture:** frontend errors caught by the React ErrorBoundary are listed in `/admin/error-logs`. See FR-045.
 
 ### Admin routes
@@ -37,6 +37,7 @@ All routes live under `/admin`. The ones marked ★ are visible to the **super-a
 |---|---|
 | `/admin/setup` | One-time creation of the first super-admin. Reachable only while logged out. |
 | `/admin/content` | Create, edit, order and publish content items and groups. This is the default page. |
+| `/admin/series` | Series ("Serii"): create, publish and translate the ministries that content items are labelled with; each published series has a public page `/serie/:slug` (FR-116 – FR-129, [ADR-029](docs/decisions/ADR-029-series-site-independent-taxonomy.md)). |
 | `/admin/archive` | Soft-deleted items: restore them to draft or delete them permanently. |
 | `/admin/media` | Media library: browse uploads, see where each is used, delete unused ones. |
 | `/admin/analytics` | Analytics dashboard. |
@@ -141,7 +142,7 @@ There are no `pnpm deploy*` scripts. `pnpm deploy` is a pnpm built-in command an
 
 ## MCP
 
-The project offers two ways to manage content and read analytics from an MCP client. Both expose the same 14 tools, declared once in `packages/shared/src/mcp-tools.ts` ([ADR-024](docs/decisions/ADR-024-mcp-shared-tool-contract-and-service-layer.md)):
+The project offers two ways to manage content and read analytics from an MCP client. Both expose the same 15 tools, declared once in `packages/shared/src/mcp-tools.ts` ([ADR-024](docs/decisions/ADR-024-mcp-shared-tool-contract-and-service-layer.md)):
 
 | Tool | Description |
 |---|---|
@@ -149,8 +150,9 @@ The project offers two ways to manage content and read analytics from an MCP cli
 | `list_groups` | List content groups |
 | `list_media` | List images in the media library |
 | `upload_media` | Upload a base64 image; returns a relative `/uploads/<uuid>.webp` URL that can be passed as-is as a card `thumbnail` (see [integrations.md](docs/architecture/integrations.md#mcp-ai-agent-integration)) |
-| `list_cards` | List card content items |
-| `create_card` | Create a card (in draft state) |
+| `list_series` | List series (published and draft) with their slugs, item counts and upcoming-event counts |
+| `list_cards` | List card content items (with their series) |
+| `create_card` | Create a card (in draft state), optionally assigned to up to two series |
 | `update_card` | Update fields of an existing card |
 | `publish_card` | Publish a draft card |
 | `get_analytics_overview` | Views, clicks, per-site breakdown, time series and previous-period comparison for a date range |

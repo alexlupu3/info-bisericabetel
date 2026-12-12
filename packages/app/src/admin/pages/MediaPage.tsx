@@ -115,7 +115,7 @@ function MediaCard({ item, onDelete, deleting }: {
             </span>
             {item.usedBy.map(u => (
               <p key={u.id} className="text-xs font-content text-[var(--muted)] truncate" title={u.name}>
-                {u.name}
+                {u.type === 'series' ? `Serie: ${u.name}` : u.name}
               </p>
             ))}
           </div>

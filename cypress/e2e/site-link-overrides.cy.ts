@@ -97,7 +97,7 @@ describe('Card — per-site link resolution', () => {
     cy.visit('/centru')
     cy.wait('@content')
     cy.contains('Card fără link').should('be.visible')
-    cy.get('a[target="_blank"] article').should('not.exist')
+    cy.get('article a[target="_blank"]').should('not.exist')
   })
 
   it('shows the correct site link for each site when switching between sites', () => {
@@ -148,7 +148,7 @@ describe('Poster — per-site link resolution', () => {
 
     cy.visit('/centru')
     cy.wait('@content')
-    cy.get('a[href="https://betel-centru.ro/donate"][target="_blank"] article').should('exist')
+    cy.get('article > a[href="https://betel-centru.ro/donate"][target="_blank"] img').should('exist')
     cy.get('a[href="https://betel.ro/donate"]').should('not.exist')
   })
 
@@ -167,7 +167,7 @@ describe('Poster — per-site link resolution', () => {
 
     cy.visit('/')
     cy.wait('@content')
-    cy.get('a[href="https://betel.ro/donate"][target="_blank"] article').should('exist')
+    cy.get('article > a[href="https://betel.ro/donate"][target="_blank"] img').should('exist')
     cy.get('a[href="https://betel-centru.ro/donate"]').should('not.exist')
   })
 
@@ -186,7 +186,7 @@ describe('Poster — per-site link resolution', () => {
 
     cy.visit('/vest')
     cy.wait('@content')
-    cy.get('a[href="https://betel.ro/donate"][target="_blank"] article').should('exist')
+    cy.get('article > a[href="https://betel.ro/donate"][target="_blank"] img').should('exist')
     cy.get('a[href="https://betel-centru.ro/donate"]').should('not.exist')
   })
 })

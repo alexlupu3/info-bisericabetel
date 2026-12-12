@@ -42,6 +42,8 @@ export function stubAdmin({ role = 'admin', items = [], groups = [] }: {
   cy.intercept('GET', '/api/admin/media', { media: [] })
   cy.intercept('GET', '/api/admin/content/*/translations', { translations: [] })
   cy.intercept('GET', '/api/admin/content/*/short-links', { shortLinks: [] })
+  // The content form lists every series (spec 10); specs that need some re-stub it.
+  cy.intercept('GET', '/api/admin/series', { series: [] })
 }
 
 /** Visits an admin URL signed in; `storage` seeds extra localStorage keys. */

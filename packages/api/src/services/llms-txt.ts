@@ -1,7 +1,7 @@
 // /llms.txt (spec 02 FR-064(b)): an agent-oriented index of the hub pages, the event
 // feeds and the public JSON API, following the llms.txt convention (H1, blockquote
 // summary, H2 sections of link lines). Pure and deterministic — generated from the
-// `sites` and enabled `languages` rows. English: it targets agents.
+// `sites`, enabled `languages` and published `series` rows. English: it targets agents.
 
 import { absoluteUrl } from './public-url.js'
 
@@ -11,6 +11,8 @@ export interface LlmsTxtInput {
   sites: Array<{ slug: string; name: string }>
   /** Enabled languages. */
   languages: Array<{ code: string; isDefault: boolean }>
+  /** Published series, in display order (spec 10 FR-126); the section is omitted when empty. */
+  series?: Array<{ slug: string; name: string }>
 }
 
 /**
@@ -25,6 +27,22 @@ function oneLine(text: string): string {
 /** Link text inside `[...]`: one line, brackets escaped so a site name cannot break the Markdown link. */
 function linkText(text: string): string {
   return oneLine(text).replace(/[\\[\]]/g, ch => `\\${ch}`)
+}
+
+/** "Series" section: each published series' page and feed (spec 10 FR-126); none when empty. */
+function seriesSection(series: Array<{ slug: string; name: string }>, url: (path: string) => string): string[] {
+  if (series.length === 0) return []
+  return [
+    '## Series',
+    '',
+    'A series groups the items of one ministry or recurring gathering across all sites.',
+    '',
+    ...series.map(s => {
+      const page = `/serie/${encodeURIComponent(s.slug)}`
+      return `- [${linkText(s.name)}](${url(page)}): upcoming events and other current items of ${oneLine(s.name)} (feed: ${url(`${page}/feed.xml`)})`
+    }),
+    '',
+  ]
 }
 
 export function buildLlmsTxt(input: LlmsTxtInput): string {
@@ -55,11 +73,15 @@ export function buildLlmsTxt(input: LlmsTxtInput): string {
     `- [All sites](${url('/')})`,
     ...input.sites.map(s => `- [${linkText(s.name)}](${url(slugPath(s.slug))})`),
     '',
+    ...seriesSection(input.series ?? [], url),
     '## Public JSON API',
     '',
     `- [Sites](${url('/api/sites')}): \`{ sites: [{ slug, name, accent }] }\``,
     `- [Content](${url('/api/content')}?site=<slug>&locale=<code>): published, non-expired items in display order; \`data.startDate\` / \`data.endDate\` mark events`,
     `- [Languages](${url('/api/languages')}): enabled languages`,
+    ...((input.series ?? []).length > 0
+      ? [`- [Series](${url('/api/series')}): published series; \`/api/series/<slug>\` returns a series with its upcoming \`events\` and other \`items\``]
+      : []),
     '',
   ].join('\n')
 }

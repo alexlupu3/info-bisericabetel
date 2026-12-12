@@ -2,16 +2,34 @@
 // GET /feed.xml (all-sites view) and GET /:siteSlug/feed.xml (one site), outside /api.
 // Item selection is the hub's own query (listPublicContent) narrowed by
 // selectUpcomingEvents, so the feed can never show what the hub hides (BR-025).
+// GET /serie/:slug/feed.xml (spec 10 FR-125) lists the upcoming events of a published
+// series from listSeriesContent (no site filter, BR-006 exception).
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '../db/client.js'
 import { languages, media } from '../db/schema.js'
-import { DEFAULT_LOCALE, listPublicContent, selectUpcomingEvents } from '../services/public-content.js'
+import {
+  DEFAULT_LOCALE,
+  findSeriesBySlug,
+  listPublicContent,
+  listPublicSeries,
+  listSeriesContent,
+  selectUpcomingEvents,
+  type PublicContentItem,
+} from '../services/public-content.js'
 import { publicBaseUrl } from '../services/public-url.js'
-import { interpolate, loadFeedStrings, resolveFeedStrings } from '../services/feed-strings.js'
+import { interpolate, loadFeedStrings, resolveFeedStrings, type FeedStrings } from '../services/feed-strings.js'
 import { dateLocaleFor } from '../services/locale.js'
-import { buildEventFeed, enclosurePath, type FeedMedia, type FeedSite } from '../services/rss.js'
+import {
+  buildEventFeed,
+  enclosurePath,
+  seriesFeedPaths,
+  siteFeedPaths,
+  type FeedMedia,
+  type FeedScopePaths,
+  type FeedSite,
+} from '../services/rss.js'
 import { loadSites } from '../services/seo/page-data.js'
 import { etagMatches, strongEtag } from '../services/seo/cache.js'
 import { escapeHtml } from '../services/seo/escape.js'
@@ -65,9 +83,63 @@ export function siteFeedHeadTag(site: { slug: string; name: string }): string {
   return `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(title)}" href="${escapeHtml(href)}">`
 }
 
+/** `<link rel="alternate">` of a series feed, for the server-rendered `/serie/:slug` head (FR-125). */
+export function seriesFeedHeadTag(series: { slug: string; name: string }): string {
+  const title = interpolate(resolveFeedStrings()['feed.title.series'], { series: series.name })
+  const href = seriesFeedPaths(series.slug).feedPath
+  return `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(title)}" href="${escapeHtml(href)}">`
+}
+
 export async function feedRoutes(app: FastifyInstance, opts: { version: string }) {
   // The static all-sites link lives in index.html; site pages add their own feed next to it.
   registerHeadTags(page => (page.kind === 'site' && page.site ? [siteFeedHeadTag(page.site)] : []))
+  // Spec 10 (FR-125): a series page announces its own feed.
+  registerHeadTags(page => (page.kind === 'series' && page.series ? [seriesFeedHeadTag(page.series)] : []))
+
+  /** Serializes the selected events of one scope (site, all-sites or series). */
+  async function render(args: {
+    req: FastifyRequest
+    reply: FastifyReply
+    lang: string
+    strings: FeedStrings
+    site: FeedSite | null
+    allSites: FeedSite[]
+    paths: FeedScopePaths
+    title: string
+    description: string
+    items: PublicContentItem[]
+    seriesNames: Record<string, string>
+  }) {
+    const { strings, lang, items } = args
+    const mediaRows = await loadMedia(items.map(enclosurePath).filter((p): p is string => p !== null))
+    const body = buildEventFeed({
+      baseUrl: publicBaseUrl(),
+      site: args.site,
+      paths: args.paths,
+      lang,
+      isDefaultLang: lang === DEFAULT_LOCALE,
+      dateLocale: dateLocaleFor(lang),
+      texts: {
+        title: args.title,
+        description: args.description,
+        when: strings['feed.when'],
+        where: strings['feed.where'],
+        details: strings['feed.details'],
+        untitled: strings['feed.untitled'],
+      },
+      version: opts.version,
+      sites: args.allSites,
+      items,
+      media: mediaRows,
+      seriesNames: args.seriesNames,
+    })
+    return sendCacheable(args.req, args.reply, body, 'application/rss+xml; charset=utf-8')
+  }
+
+  /** Translated names of the published series, by slug (`betel:series`). */
+  async function seriesNameMap(lang: string): Promise<Record<string, string>> {
+    return Object.fromEntries((await listPublicSeries(lang)).map(s => [s.slug, s.name]))
+  }
 
   async function serveFeed(req: FastifyRequest<{ Querystring: { lang?: unknown } }>, reply: FastifyReply, siteSlug: string | null) {
     const allSites = await loadSites()
@@ -79,34 +151,42 @@ export async function feedRoutes(app: FastifyInstance, opts: { version: string }
     const lang = await resolveLang(req.query.lang)
     if (!lang) return plain(reply, 400, 'Unknown or disabled language')
 
-    const [visible, strings] = await Promise.all([
+    const [visible, strings, seriesNames] = await Promise.all([
       listPublicContent({ site: siteSlug, locale: lang }),
       loadFeedStrings(lang),
+      seriesNameMap(lang),
     ])
-    const items = selectUpcomingEvents(visible, FEED_LIMIT)
-    const mediaRows = await loadMedia(items.map(enclosurePath).filter((p): p is string => p !== null))
-
     const vars = { siteName: site?.name ?? '' }
-    const body = buildEventFeed({
-      baseUrl: publicBaseUrl(),
-      site,
-      lang,
-      isDefaultLang: lang === DEFAULT_LOCALE,
-      dateLocale: dateLocaleFor(lang),
-      texts: {
-        title: interpolate(site ? strings['feed.title.site'] : strings['feed.title'], vars),
-        description: interpolate(site ? strings['feed.description.site'] : strings['feed.description'], vars),
-        when: strings['feed.when'],
-        where: strings['feed.where'],
-        details: strings['feed.details'],
-        untitled: strings['feed.untitled'],
-      },
-      version: opts.version,
-      sites: allSites,
-      items,
-      media: mediaRows,
+    return render({
+      req, reply, lang, strings, site, allSites, seriesNames,
+      paths: siteFeedPaths(site),
+      title: interpolate(site ? strings['feed.title.site'] : strings['feed.title'], vars),
+      description: interpolate(site ? strings['feed.description.site'] : strings['feed.description'], vars),
+      items: selectUpcomingEvents(visible, FEED_LIMIT),
     })
-    return sendCacheable(req, reply, body, 'application/rss+xml; charset=utf-8')
+  }
+
+  async function serveSeriesFeed(req: FastifyRequest<{ Querystring: { lang?: unknown } }>, reply: FastifyReply, slug: string) {
+    // Existence first (unknown or draft → 404), like an unknown site.
+    const found = await findSeriesBySlug(slug, DEFAULT_LOCALE)
+    if (!found) return plain(reply, 404, 'Unknown series')
+    const lang = await resolveLang(req.query.lang)
+    if (!lang) return plain(reply, 400, 'Unknown or disabled language')
+
+    const [allSites, { events }, strings, seriesNames] = await Promise.all([
+      loadSites(),
+      listSeriesContent({ seriesId: found.id, locale: lang }),
+      loadFeedStrings(lang),
+      seriesNameMap(lang),
+    ])
+    const vars = { series: seriesNames[found.slug] ?? found.name }
+    return render({
+      req, reply, lang, strings, site: null, allSites, seriesNames,
+      paths: seriesFeedPaths(found.slug),
+      title: interpolate(strings['feed.title.series'], vars),
+      description: interpolate(strings['feed.description.series'], vars),
+      items: events.slice(0, FEED_LIMIT),
+    })
   }
 
   app.get<{ Querystring: { lang?: unknown } }>('/feed.xml', { config: FEED_RATE_LIMIT }, (req, reply) =>
@@ -115,4 +195,8 @@ export async function feedRoutes(app: FastifyInstance, opts: { version: string }
   // `/admin/feed.xml` resolves to siteSlug "admin", which is not a site → 404 (not special-cased).
   app.get<{ Params: { siteSlug: string }; Querystring: { lang?: unknown } }>(
     '/:siteSlug/feed.xml', { config: FEED_RATE_LIMIT }, (req, reply) => serveFeed(req, reply, req.params.siteSlug))
+
+  // Spec 10 FR-125: the upcoming events of a published series, from every site.
+  app.get<{ Params: { slug: string }; Querystring: { lang?: unknown } }>(
+    '/serie/:slug/feed.xml', { config: FEED_RATE_LIMIT }, (req, reply) => serveSeriesFeed(req, reply, req.params.slug))
 }

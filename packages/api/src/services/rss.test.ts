@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { actionLink, buildEventFeed, type FeedEntry, type FeedInput, type FeedSite } from './rss.js'
+import { actionLink, buildEventFeed, seriesFeedPaths, siteFeedPaths, type FeedEntry, type FeedInput, type FeedSite } from './rss.js'
 import { buildLlmsTxt } from './llms-txt.js'
 import { interpolate, resolveFeedStrings } from './feed-strings.js'
 
@@ -32,7 +32,7 @@ function entry(n: number, over: Partial<FeedEntry> = {}): FeedEntry {
 function input(over: Partial<FeedInput> = {}): FeedInput {
   return {
     baseUrl: BASE, site: null, lang: 'ro', isDefaultLang: true, dateLocale: 'ro-RO', texts,
-    version: '1.2.3', sites, items: [], media: {}, ...over,
+    version: '1.2.3', sites, items: [], media: {}, paths: siteFeedPaths(over.site ?? null), ...over,
   }
 }
 
@@ -222,6 +222,34 @@ test('enclosure from the matched media row only; omitted for unknown or external
   assert.doesNotMatch(its[4], /enclosure/)
 })
 
+test('series feed: channel link and self link come from the series scope (spec 10 FR-125)', () => {
+  const xml = buildEventFeed(input({ paths: seriesFeedPaths('girls-gathering'), items: [entry(1)] }))
+  assertWellFormed(xml)
+  assert.deepEqual(all(xml, 'link').slice(0, 2), [`${BASE}/serie/girls-gathering`, `${BASE}/serie/girls-gathering`])
+  assert.match(xml, /<atom:link rel="self" type="application\/rss\+xml" href="https:\/\/hub.test\/serie\/girls-gathering\/feed.xml"\/>/)
+  assert.deepEqual(all(items(xml)[0], 'link'), [`${BASE}/i/${UUID(1)}`], 'entries still link to the item page')
+  const en = buildEventFeed(input({ paths: seriesFeedPaths('girls-gathering'), lang: 'en', isDefaultLang: false }))
+  assert.match(en, /href="https:\/\/hub.test\/serie\/girls-gathering\/feed.xml\?lang=en"/)
+})
+
+test('betel:series: one element per series with its name and slug, none without series', () => {
+  const xml = buildEventFeed(input({
+    seriesNames: { 'girls-gathering': 'Girls Gathering', 'mom-to-mom': 'Mom & Mom' },
+    items: [
+      entry(1, { series: ['girls-gathering', 'mom-to-mom'] }),
+      entry(2, { series: [] }),
+      entry(3),
+    ],
+  }))
+  assertWellFormed(xml)
+  const [first, second, third] = items(xml)
+  assert.deepEqual(all(first, 'betel:series'), ['Girls Gathering', 'Mom & Mom'])
+  assert.match(first, /<betel:series slug="girls-gathering">Girls Gathering<\/betel:series>/)
+  assert.match(first, /<betel:series slug="mom-to-mom">Mom &amp; Mom<\/betel:series>/)
+  assert.deepEqual(all(second, 'betel:series'), [])
+  assert.deepEqual(all(third, 'betel:series'), [])
+})
+
 test('group title and XML escaping of & < > " \' with invalid characters removed', () => {
   const xml = buildEventFeed(input({ items: [entry(1, {
     groupTitle: 'Tineret & copii',
@@ -256,6 +284,7 @@ test('feed strings: Romanian defaults, per-key fallback, interpolation', () => {
   assert.equal(en['feed.where'], 'Unde')
   assert.equal(interpolate(ro['feed.title.site'], { siteName: 'Vest' }), 'Evenimente — Betel Vest')
   assert.equal(interpolate('{a} {b}', { a: 'x' }), 'x {b}')
+  assert.equal(interpolate(ro['feed.title.series'], { series: 'Girls Gathering' }), 'Girls Gathering — Biserica Betel')
 })
 
 test('llms.txt lists every feed, hub page, language and the JSON API', () => {
@@ -271,6 +300,18 @@ test('llms.txt lists every feed, hub page, language and the JSON API', () => {
   assert.match(txt, /available codes: ro \(default\), en\./)
   assert.match(txt, /\(https:\/\/hub.test\/api\/content\?site=<slug>&locale=<code>\)/)
   assert.equal(txt, buildLlmsTxt({ baseUrl: BASE, sites, languages: [{ code: 'ro', isDefault: true }, { code: 'en', isDefault: false }] }))
+})
+
+test('llms.txt lists each published series page and feed (spec 10 FR-126)', () => {
+  const txt = buildLlmsTxt({
+    baseUrl: BASE,
+    sites,
+    languages: [{ code: 'ro', isDefault: true }],
+    series: [{ slug: 'girls-gathering', name: 'Girls Gathering' }],
+  })
+  assert.match(txt, /^## Series$/m)
+  assert.match(txt, /- \[Girls Gathering\]\(https:\/\/hub.test\/serie\/girls-gathering\): .*\(feed: https:\/\/hub.test\/serie\/girls-gathering\/feed.xml\)/)
+  assert.doesNotMatch(buildLlmsTxt({ baseUrl: BASE, sites, languages: [] }), /^## Series$/m)
 })
 
 test('llms.txt keeps an editor-controlled site name on one line (regression)', () => {

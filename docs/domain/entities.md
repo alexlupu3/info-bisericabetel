@@ -14,7 +14,7 @@ One section per domain entity: purpose, key attributes, relationships, lifecycle
 ### Content Item
 - Purpose: represent a unit of information shown in the hub
 - Key attributes: type, site scope, sort order, exclusive site, `pinned_in_group` (boolean, default `false`; migration `0015_content_pinned_in_group.sql`; leads the group's collapsed deck on phones; cleared when `group_id` changes, BR-057), type-specific fields (see content-model.md)
-- Relationships: may belong to one or more sites, or be church-wide; may belong to a Group; may be exclusively scoped to a single site via `exclusive_site`
+- Relationships: may belong to one or more sites, or be church-wide; may belong to a Group; may be exclusively scoped to a single site via `exclusive_site`; may belong to up to two Series (`content_series`, BR-065)
 - Lifecycle: four publishing states — `draft`, `published`, `archived`, `deleted`. The full state machine is defined in `content-model.md` → Shared Metadata → "Publishing state" / "State transitions". Key points:
   - only `published` items appear on the public hub
   - expiry hides an item from the public hub but does not change its state (BR-014); `archived` is set only by the manual "Ascunde" action
@@ -34,12 +34,20 @@ One section per domain entity: purpose, key attributes, relationships, lifecycle
 - Site scope: `sites[]` is stored and editable, but not yet applied by the public content API (see content-model.md — Compound Site Scope, BR-005)
 - Editing: title, site scope and the phone-deck switch are editable after creation via the "Editează grupul" dialog (`PATCH /api/admin/groups/:id`); see FR-026, FR-115.
 
+### Series
+- Purpose: label content items that belong to the same ministry or recurring gathering (e.g. Mom to Mom, Girls Gathering) and give it a public home page
+- Key attributes: slug (unique, fixed after first publish), name, description (Markdown), cover image, optional link + CTA text, state (`draft` | `published`), `first_published_at`
+- Relationships: many-to-many with Content Item via `content_series`; translations in `series_translations`; no site relationship (BR-065)
+- Lifecycle: created as draft by any admin on `/admin/series`; published/unpublished; hard-deleted (assignments cascade, items untouched — BR-069). Migration `0017_series.sql`
+- Validation rules: FR-117 and `packages/shared/src/series.ts` (`validateSeriesFields`, `validateItemSeriesIds`)
+- Notes: only published series are public (BR-067). Translatable fields (`name`, `description`, `cta_text`) live in `series_translations` (one row per series and locale, field-wise Romanian fallback, FR-119). Behaviour: [content-model.md](content-model.md) → Series.
+
 ### AnalyticsEvent
-- Purpose: record a single trackable user interaction (site visit or link click) for aggregation in the admin analytics dashboard
-- Key attributes: id (UUID), event_type (`site_visit` | `link_click`), site_slug, item_id (optional — the content item clicked), url (optional — the URL opened), short_link_id (optional UUID — set when the click was triggered by a short link redirect; null for website clicks), occurred_at
+- Purpose: record a single trackable user interaction (site visit, link click or series visit) for aggregation in the admin analytics dashboard
+- Key attributes: id (UUID), event_type (`site_visit` | `link_click` | `series_visit`), site_slug, item_id (optional — the content item clicked), url (optional — the URL opened for a click; `/serie/<slug>` for `series_visit`), short_link_id (optional UUID — set when the click was triggered by a short link redirect; null for website clicks), occurred_at
 - Relationships: site_slug references a Site slug (null for events from the all-sites view); item_id is a soft reference to a Content Item (no FK constraint — events survive soft deletion, but are deleted explicitly, by design, when the item is permanently deleted); short_link_id is a foreign key to ShortLink with `ON DELETE SET NULL` (events survive short link deletion)
 - Lifecycle: created via the public `POST /api/events` ingest endpoint (website clicks) or server-side during `GET /s/:code` redirect (short link clicks); never updated; deleted only when the referenced content item is permanently deleted (`DELETE /api/admin/content/:id/permanent`, see content-model.md); read via aggregation endpoints accessible to all admins
-- Validation rules: event_type must be one of the two defined values; site_slug is optional (null in the all-sites view); item_id and url are optional and only relevant for `link_click` events; short_link_id is only set for short-link-originated clicks
+- Validation rules: event_type must be one of the three defined values; site_slug is optional (null in the all-sites view); item_id and url are optional and only relevant for `link_click` events (a `series_visit` requires `url` = `/serie/<valid-slug>` and carries no item); short_link_id is only set for short-link-originated clicks
 - Notes: writes are fire-and-forget — `POST /api/events` responds 204 before the DB write completes, and the short-link redirect handler inserts the click without awaiting it. Short-link clicks are deduplicated in memory per IP + code within a 10-minute window. The public app deduplicates `site_visit` events within a 30-minute window using `localStorage` keys (`betel-track-visit-{site}`). Events are deleted only together with a permanently deleted item (intended: permanent delete purges the item's history); reporting is done entirely by aggregation. See FR-024, FR-025, and FR-044.
 - Site filtering: the `analytics_events` table has a composite index on `(site_slug, occurred_at)` which makes per-site queries efficient. All three analytics aggregation endpoints (`/overview`, `/items`, `/items/:itemId/daily`) accept an optional `?site=slug` query parameter; omitting it returns cross-site totals. `occurred_at` is stored in UTC and bucketed in the requested `tz` (ADR-017). The admin dashboard exposes this as the `SiteFilter` dropdown (default: "Toate").
 - Short link attribution: `short_link_id` allows aggregation endpoints to distinguish website clicks from short-link clicks per item, and to break down short-link clicks by individual link label. Migration: `0010_short_links.sql`. After a short link is deleted, its historical clicks (now `short_link_id IS NULL`) are reported as website clicks by every aggregation (dashboard, range endpoints and MCP tools alike).
@@ -57,7 +65,7 @@ One section per domain entity: purpose, key attributes, relationships, lifecycle
 ### Media
 - Purpose: represent an uploaded image file tracked by the system for reuse and lifecycle management
 - Key attributes: id (UUID), url (relative path `/uploads/<uuid>.webp`, unique, immutable), filename (`<uuid>.webp` on disk), original_name, size (bytes, after processing), mime_type (always `image/webp`), created_at
-- Relationships: referenced by Content Items via JSONB fields (`data.imageUrl` for Posters, `data.thumbnail` for Cards)
+- Relationships: referenced by Content Items via JSONB fields (`data.imageUrl` for Posters, `data.thumbnail` for Cards) and by Series via `series.cover_image` (counts as in use, FR-129)
 - Lifecycle: created on upload via `POST /api/admin/media` (or the MCP `upload_media` tool); deleted by admin via `DELETE /api/admin/media/:id` only when no content items reference it
 - Validation rules: input must be an `image/*` MIME type, max 5 MB; every upload is re-encoded to WebP (see content-model.md — Image Handling); URL is immutable after creation
 - Notes: a crawler-safe derivative `/uploads/og/<uuid>.jpg` is generated on demand and deleted with the media row; `brand-<accent-hex>.jpg` derivatives are not tied to any row (FR-087).
@@ -66,7 +74,7 @@ One section per domain entity: purpose, key attributes, relationships, lifecycle
 ### Language
 - Purpose: represent a supported display language for the public hub
 - Key attributes: id (UUID), code (BCP-47 locale code, e.g. `ro`, `en`), name (display name), is_default (boolean), enabled (boolean)
-- Relationships: referenced by UITranslation, ContentTranslation, and GroupTranslation records
+- Relationships: referenced by UITranslation, ContentTranslation, GroupTranslation and `series_translations` records
 - Lifecycle: Romanian (`ro`) is seeded as the default language and cannot be deleted. Additional languages are created, enabled, and disabled by a super-admin via the Translations page (`/admin/translations`). An inactive language is no longer served to public users but its translation records are preserved.
 - Validation rules: code must be unique; exactly one language may be default at a time; the default language cannot be deleted or deactivated
 - Notes: added in migration `0009_i18n.sql`

@@ -1,5 +1,6 @@
 import type {
   Site, SqlQueryResult, ShortLink as SharedShortLink, ShortLinkPreview, ShortLinkPreviewMode,
+  AdminSeries, SeriesInput, SeriesTranslation,
 } from '@betel/shared'
 import { calendarDay, viewerTimeZone } from '../../dates'
 
@@ -124,7 +125,22 @@ export interface ContentItem {
   /** Leads the group's phone preview (FR-103, BR-057). */
   pinnedInGroup?: boolean
   expiresAt: string | null; data: Record<string, unknown>
+  /** Series the item belongs to (spec 10, FR-118; at most 2). */
+  seriesIds?: string[]
   createdAt: string; updatedAt: string
+}
+
+export type { AdminSeries, SeriesInput, SeriesTranslation } from '@betel/shared'
+/** Translatable series fields (`PUT /api/admin/series/:id/translations/:locale`). */
+export interface SeriesTranslationInput {
+  name?: string | null; description?: string | null; ctaText?: string | null
+}
+
+// The series endpoints are new (spec 10): accept a bare array or the `{ series }` /
+// `{ translations }` wrapper the other admin list endpoints use.
+function unwrap<T>(key: string) {
+  return (res: T[] | Record<string, T[]>): T[] =>
+    Array.isArray(res) ? res : (res?.[key] ?? [])
 }
 
 export interface Language {
@@ -285,6 +301,21 @@ export const api = {
       put<unknown>(`/api/admin/groups/${id}/translations/${locale}`, { title }),
     removeTranslation: (id: string, locale: string) =>
       del<void>(`/api/admin/groups/${id}/translations/${locale}`),
+  },
+  series: {
+    list:    () => get<AdminSeries[] | { series: AdminSeries[] }>('/api/admin/series').then(unwrap<AdminSeries>('series')),
+    create:  (body: SeriesInput) => post<AdminSeries>('/api/admin/series', body),
+    update:  (id: string, body: Partial<SeriesInput>) => patch<AdminSeries>(`/api/admin/series/${id}`, body),
+    publish:   (id: string) => post<AdminSeries>(`/api/admin/series/${id}/publish`, {}),
+    unpublish: (id: string) => post<AdminSeries>(`/api/admin/series/${id}/unpublish`, {}),
+    remove:  (id: string) => del<void>(`/api/admin/series/${id}`),
+    listTranslations: (id: string) =>
+      get<SeriesTranslation[] | { translations: SeriesTranslation[] }>(`/api/admin/series/${id}/translations`)
+        .then(unwrap<SeriesTranslation>('translations')),
+    upsertTranslation: (id: string, locale: string, body: SeriesTranslationInput) =>
+      put<SeriesTranslation>(`/api/admin/series/${id}/translations/${locale}`, body),
+    removeTranslation: (id: string, locale: string) =>
+      del<void>(`/api/admin/series/${id}/translations/${locale}`),
   },
   sites: {
     list:   () => get<{ sites: Site[] }>('/api/sites'),

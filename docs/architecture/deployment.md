@@ -8,7 +8,7 @@ Production runs as a **single Docker container** deployed to [CapRover](https://
 - Serves share-image derivatives at `/uploads/og/` (generated on demand into `<UPLOADS_DIR>/og/` — part of the persistent volume)
 - Serves the frontend SPA from `dist/public/` via `@fastify/static`
 - Registers all API routes under the `/api` prefix (e.g. `/api/sites`, `/api/auth/login`)
-- Serves the RSS event feeds at `/feed.xml` and `/:siteSlug/feed.xml` and the agent index `/llms.txt` (ADR-021)
+- Serves the RSS event feeds at `/feed.xml`, `/:siteSlug/feed.xml` and `/serie/:slug/feed.xml` and the agent index `/llms.txt` (ADR-021), and the server-rendered series page `/serie/:slug` (ADR-029)
 - Handles short-link redirects and Open Graph preview pages for link-preview crawlers at `/s/:code` and, when `MCP_SECRET` is set, the remote MCP endpoint at `/mcp`
 - Falls back to `index.html` for any unmatched non-`/api` route (SPA client-side routing support)
 
@@ -60,11 +60,11 @@ There is no nginx layer in the project. The unused `nginx/nginx.conf` reference 
 
 ## HTTP Caching Strategy
 
-Fastify sets differentiated `Cache-Control` headers. Hashed `assets/*` are cached as immutable. `index.html`, the service worker files and the web manifest use `no-cache`; so do the server-rendered pages `/`, `/:siteSlug` and `/i/:itemId`, which also carry a strong `ETag` (304 on `If-None-Match`) and are cached in memory for `SEO_CACHE_TTL_SECONDS`. `robots.txt` is cached for an hour, `sitemap.xml` for ten minutes; the RSS feeds and `/llms.txt` use `public, max-age=300` with a strong `ETag` over a deterministic body (no in-memory cache). Other static files are cached for one day. The PWA service worker auto-updates. The rules, rationale and consequences are in [ADR-013](../decisions/ADR-013-http-cache-strategy.md). The implementation is in `packages/api/src/index.ts`.
+Fastify sets differentiated `Cache-Control` headers. Hashed `assets/*` are cached as immutable. `index.html`, the service worker files and the web manifest use `no-cache`; so do the server-rendered pages `/`, `/:siteSlug`, `/i/:itemId` and `/serie/:slug`, which also carry a strong `ETag` (304 on `If-None-Match`) and are cached in memory for `SEO_CACHE_TTL_SECONDS`. `robots.txt` is cached for an hour, `sitemap.xml` for ten minutes; the RSS feeds and `/llms.txt` use `public, max-age=300` with a strong `ETag` over a deterministic body (no in-memory cache). Other static files are cached for one day. The PWA service worker auto-updates. The rules, rationale and consequences are in [ADR-013](../decisions/ADR-013-http-cache-strategy.md). The implementation is in `packages/api/src/index.ts`.
 
 ### Server-rendered pages and Core Web Vitals
 
-`/`, `/:siteSlug` and `/i/:itemId` are rendered by the API from the built `index.html` (ADR-022), so Vite dev (`pnpm dev`) shows the plain SPA. To inspect the real output, build both packages and run the API: `pnpm build && pnpm build:api`, copy `packages/app/dist` to `packages/api/dist/public`, then start `node packages/api/dist/index.js` with the root `.env` (or use `docker compose up --build`). Useful checks: `curl -s localhost:3100/ | head -60` (title, description, canonical, Open Graph, one `application/ld+json`, snapshot inside `#root`, `#betel-initial-data`); `curl -si localhost:3100/does-not-exist` (404 + `noindex`); `curl -si localhost:3100/admin/content` (`X-Robots-Tag`); `curl -s localhost:3100/sitemap.xml | xmllint --noout -`; `curl -s localhost:3100/feed.xml | xmllint --noout -` and `curl -s localhost:3100/llms.txt`.
+`/`, `/:siteSlug`, `/i/:itemId` and `/serie/:slug` are rendered by the API from the built `index.html` (ADR-022), so Vite dev (`pnpm dev`) shows the plain SPA. To inspect the real output, build both packages and run the API: `pnpm build && pnpm build:api`, copy `packages/app/dist` to `packages/api/dist/public`, then start `node packages/api/dist/index.js` with the root `.env` (or use `docker compose up --build`). Useful checks: `curl -s localhost:3100/ | head -60` (title, description, canonical, Open Graph, one `application/ld+json`, snapshot inside `#root`, `#betel-initial-data`); `curl -si localhost:3100/does-not-exist` (404 + `noindex`); `curl -si localhost:3100/admin/content` (`X-Robots-Tag`); `curl -s localhost:3100/sitemap.xml | xmllint --noout -`; `curl -s localhost:3100/feed.xml | xmllint --noout -` and `curl -s localhost:3100/llms.txt`.
 
 Core Web Vitals budget (FR-073: LCP ≤ 2.5 s, TBT ≤ 200 ms, CLS ≤ 0.1, HTML ≤ 60 KB gzipped) against that production build, five runs per URL, median per metric:
 

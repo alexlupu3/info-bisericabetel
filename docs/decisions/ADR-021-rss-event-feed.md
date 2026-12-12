@@ -96,3 +96,7 @@ Constraints: no second deployable (ADR-006); no new runtime dependency unless un
 - Site-exclusive events are absent from `/feed.xml` (BR-006 parity). An agent wanting everything must fetch the per-site feeds listed in `/llms.txt`; a `?scope=all` parameter is the designated extension point if this proves inconvenient.
 - First unit tests (`node --test`) in `packages/api`, if accepted (spec Q7); otherwise the feed body has only manual verification.
 - Follow-ups: JSON Feed (spec Q1), iCalendar export, feed-fetch analytics (spec Q6), `published_at`.
+
+## Update History
+
+- 2026-12-03: Series feeds (ADR-029, FR-125). `GET /serie/:slug/feed.xml` is the event feed of a published series: the same builder (`buildEventFeed`), headers, ETag/304, rate limit and 100-item cap, titled with `feed.title.series` / `feed.description.series`, listing only the series' upcoming events, with the channel link `/serie/<slug>` and the self link taken from the feed scope instead of the site. It is the one feed that includes site-exclusive events, which also qualifies the consequence above: an agent can read exclusive events from the feed of their series (BR-006 exceptions). In every feed each item gains one `betel:series` element per published series it belongs to (`urn:betel:feed:1.0`). The series page head announces its feed through `registerHeadTags()`, and `/llms.txt` lists the series feeds.

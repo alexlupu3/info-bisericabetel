@@ -8,6 +8,7 @@ import {
   Languages,
   MapPin,
   ScrollText,
+  Tags,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -24,7 +25,7 @@ import type { User } from './api/client'
  */
 
 export type NavItemId =
-  | 'content' | 'media' | 'archive'
+  | 'content' | 'series' | 'media' | 'archive'
   | 'analytics'
   | 'locations' | 'users' | 'translations'
   | 'logs' | 'error-logs' | 'sql'
@@ -51,6 +52,7 @@ export const ADMIN_NAV: NavGroup[] = [
     label: 'Conținut',
     items: [
       { id: 'content', path: 'content', label: 'Conținut', icon: FileText, superAdminOnly: false },
+      { id: 'series', path: 'series', label: 'Serii', icon: Tags, superAdminOnly: false },
       { id: 'media', path: 'media', label: 'Media', icon: Image, superAdminOnly: false },
       { id: 'archive', path: 'archive', label: 'Arhivă', icon: Archive, superAdminOnly: false },
     ],

@@ -9,6 +9,8 @@ import { parseExpiresAt } from '../../services/time.js'
 import { invalidContentData } from '../../services/content-validation.js'
 import { applyLocation } from '../../services/event-location.js'
 import { dropTranslatedLocation } from '../../services/content-translations.js'
+import { copyItemSeries, normalizeItemSeriesIds, setItemSeries, withSeriesIds } from '../../services/series.js'
+import { isServiceError } from '../../services/errors.js'
 
 type ItemBody = {
   type: string
@@ -17,6 +19,8 @@ type ItemBody = {
   groupId?: string | null
   expiresAt?: string | null
   data?: Record<string, unknown>
+  /** Spec 10 FR-118: replaces the item's series set; omitted keeps it (PATCH), [] clears it. */
+  seriesIds?: unknown
 }
 
 // Validate that a non-empty exclusiveSite refers to a real site slug.
@@ -46,7 +50,7 @@ export async function adminContentRoutes(app: FastifyInstance) {
     const items = await db.select().from(contentItems)
       .where(ne(contentItems.state, 'deleted'))
       .orderBy(asc(contentItems.orderPosition))
-    return { items }
+    return { items: await withSeriesIds(items) }
   })
 
   // List soft-deleted items for the archive page
@@ -54,12 +58,12 @@ export async function adminContentRoutes(app: FastifyInstance) {
     const items = await db.select().from(contentItems)
       .where(eq(contentItems.state, 'deleted'))
       .orderBy(asc(contentItems.updatedAt))
-    return { items }
+    return { items: await withSeriesIds(items) }
   })
 
   // Create
   app.post<{ Body: ItemBody }>('/admin/content', { preHandler: auth }, async (req, reply) => {
-    const { type, sites = [], exclusiveSite = null, groupId = null, expiresAt = null, data = {} } = req.body
+    const { type, sites = [], exclusiveSite = null, groupId = null, expiresAt = null, data = {}, seriesIds } = req.body
     if (!type) return reply.code(400).send({ error: 'type is required' })
     // applyLocation normalises data.location in place (FR-090) before it is stored.
     const dataError = applyLocation(type, data) ?? invalidContentData(type, data)
@@ -77,6 +81,17 @@ export async function adminContentRoutes(app: FastifyInstance) {
     }
     const finalSites = normalizedExclusive ? [] : sites
 
+    // Series (FR-118): validated up front for a clean 400; written inside the insert transaction.
+    let finalSeriesIds: string[] = []
+    if (seriesIds !== undefined) {
+      try {
+        finalSeriesIds = await normalizeItemSeriesIds(seriesIds)
+      } catch (e) {
+        if (isServiceError(e)) return reply.code(e.status).send({ error: e.message })
+        throw e
+      }
+    }
+
     // Advisory lock 1001 serialises concurrent inserts so MAX+1 is race-free.
     const item = await db.transaction(async (tx) => {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(1001)`)
@@ -92,6 +107,7 @@ export async function adminContentRoutes(app: FastifyInstance) {
         orderPosition: max + 1,
         state: 'draft',
       }).returning()
+      if (finalSeriesIds.length > 0) await setItemSeries(tx, row.id, finalSeriesIds)
       return row
     })
 
@@ -110,17 +126,18 @@ export async function adminContentRoutes(app: FastifyInstance) {
       userEmail: actor.email ?? '',
       action: 'content.create',
       entityId: item.id,
-      detail: { type, exclusiveSite: normalizedExclusive },
+      detail: { type, exclusiveSite: normalizedExclusive, ...(finalSeriesIds.length > 0 && { seriesIds: finalSeriesIds }) },
     })
     if (Object.keys(data).length > 0) scheduleContentTranslation(item.id, data)
-    return reply.code(201).send({ ...item, orderPosition: finalOrderPosition })
+    return reply.code(201).send({ ...item, orderPosition: finalOrderPosition, seriesIds: finalSeriesIds })
   })
 
   // Get single
   app.get<{ Params: { id: string } }>('/admin/content/:id', { preHandler: auth }, async (req, reply) => {
     const [item] = await db.select().from(contentItems).where(eq(contentItems.id, req.params.id))
     if (!item) return reply.code(404).send({ error: 'Not found' })
-    return item
+    const [withSeries] = await withSeriesIds([item])
+    return withSeries
   })
 
   // Update
@@ -130,7 +147,18 @@ export async function adminContentRoutes(app: FastifyInstance) {
       const [existing] = await db.select().from(contentItems).where(eq(contentItems.id, id))
       if (!existing) return reply.code(404).send({ error: 'Not found' })
 
-      const { type, sites, exclusiveSite, groupId, expiresAt, data, state, pinnedInGroup } = req.body
+      const { type, sites, exclusiveSite, groupId, expiresAt, data, state, pinnedInGroup, seriesIds } = req.body
+
+      // Series (FR-118): an omitted seriesIds keeps the current set, [] clears it.
+      let nextSeriesIds: string[] | undefined
+      if (seriesIds !== undefined) {
+        try {
+          nextSeriesIds = await normalizeItemSeriesIds(seriesIds)
+        } catch (e) {
+          if (isServiceError(e)) return reply.code(e.status).send({ error: e.message })
+          throw e
+        }
+      }
 
       // Group pin (FR-103, BR-057): a boolean, only allowed on an item that ends up in a group.
       // Any change of the stored group_id clears it unless this patch pins it in the new group;
@@ -202,17 +230,21 @@ export async function adminContentRoutes(app: FastifyInstance) {
       const dataError = applyLocation(resultingType, finalData) ?? invalidContentData(resultingType, finalData)
       if (dataError) return reply.code(400).send({ error: dataError })
 
-      const [updated] = await db.update(contentItems).set({
-        ...(type    !== undefined && { type }),
-        ...(sitesPatch ?? {}),
-        ...(exclusiveProvided && { exclusiveSite: normalizedExclusive }),
-        ...(groupId !== undefined && { groupId: resultingGroupId }),
-        ...(pinPatch ?? {}),
-        ...(expiresAt !== undefined && { expiresAt: parsedExpiresAt }),
-        ...(mergedData !== undefined && { data: mergedData }),
-        ...(state   !== undefined && { state }),
-        updatedAt: new Date(),
-      }).where(eq(contentItems.id, id)).returning()
+      const updated = await db.transaction(async (tx) => {
+        const [row] = await tx.update(contentItems).set({
+          ...(type    !== undefined && { type }),
+          ...(sitesPatch ?? {}),
+          ...(exclusiveProvided && { exclusiveSite: normalizedExclusive }),
+          ...(groupId !== undefined && { groupId: resultingGroupId }),
+          ...(pinPatch ?? {}),
+          ...(expiresAt !== undefined && { expiresAt: parsedExpiresAt }),
+          ...(mergedData !== undefined && { data: mergedData }),
+          ...(state   !== undefined && { state }),
+          updatedAt: new Date(),
+        }).where(eq(contentItems.id, id)).returning()
+        if (nextSeriesIds !== undefined) await setItemSeries(tx, id, nextSeriesIds)
+        return row
+      })
 
       const actor = req.user as any
       await logAudit({
@@ -223,6 +255,7 @@ export async function adminContentRoutes(app: FastifyInstance) {
         detail: {
           ...(exclusiveProvided && { exclusiveSite: normalizedExclusive }),
           ...(pinnedInGroup !== undefined && { pinnedInGroup }),
+          ...(nextSeriesIds !== undefined && { seriesIds: nextSeriesIds }),
         },
       })
       if (data !== undefined && Object.keys(data).length > 0) {
@@ -235,7 +268,8 @@ export async function adminContentRoutes(app: FastifyInstance) {
         if (changedKeys.length > 0) scheduleContentTranslation(id, newData, changedKeys)
         if ('location' in oldData && !('location' in newData)) await dropTranslatedLocation(id)
       }
-      return updated
+      const [withSeries] = await withSeriesIds([updated])
+      return withSeries
     }
   )
 
@@ -280,6 +314,8 @@ export async function adminContentRoutes(app: FastifyInstance) {
         orderPosition: max + 1,
         state: 'draft',
       }).returning()
+      // Series assignments are copied (BR-069).
+      await copyItemSeries(tx, original.id, row.id)
       return row
     })
 
@@ -292,7 +328,8 @@ export async function adminContentRoutes(app: FastifyInstance) {
       detail: { sourceId: original.id, type: original.type },
     })
     if (Object.keys(clonedData).length > 0) scheduleContentTranslation(item.id, clonedData)
-    return reply.code(201).send(item)
+    const [withSeries] = await withSeriesIds([item])
+    return reply.code(201).send(withSeries)
   })
 
   // Restore from archive
@@ -305,7 +342,8 @@ export async function adminContentRoutes(app: FastifyInstance) {
       .returning()
     const actor = req.user as any
     await logAudit({ userId: actor.sub, userEmail: actor.email ?? '', action: 'content.restore', entityId: req.params.id })
-    return updated
+    const [withSeries] = await withSeriesIds([updated])
+    return withSeries
   })
 
   // Permanent delete (from archive)
@@ -336,7 +374,7 @@ export async function adminContentRoutes(app: FastifyInstance) {
     const items = await db.select().from(contentItems)
       .where(ne(contentItems.state, 'deleted'))
       .orderBy(asc(contentItems.orderPosition))
-    return { items }
+    return { items: await withSeriesIds(items) }
   })
 
   // Reorder root-level — accepts ordered array of { id, kind } entries (items and groups interleaved);
@@ -367,7 +405,7 @@ export async function adminContentRoutes(app: FastifyInstance) {
           .orderBy(asc(contentItems.orderPosition)),
         db.select().from(groups).orderBy(asc(groups.orderPosition)),
       ])
-      return { items, groups: allGroups }
+      return { items: await withSeriesIds(items), groups: allGroups }
     }
   )
 
@@ -381,7 +419,8 @@ export async function adminContentRoutes(app: FastifyInstance) {
       .returning()
     const actor = req.user as any
     await logAudit({ userId: actor.sub, userEmail: actor.email ?? '', action: 'content.publish', entityId: req.params.id })
-    return updated
+    const [withSeries] = await withSeriesIds([updated])
+    return withSeries
   })
 
   app.post<{ Params: { id: string } }>('/admin/content/:id/archive', { preHandler: auth }, async (req, reply) => {
@@ -393,7 +432,8 @@ export async function adminContentRoutes(app: FastifyInstance) {
       .returning()
     const actor = req.user as any
     await logAudit({ userId: actor.sub, userEmail: actor.email ?? '', action: 'content.archive', entityId: req.params.id })
-    return updated
+    const [withSeries] = await withSeriesIds([updated])
+    return withSeries
   })
 
   // ── Content translations ──────────────────────────────────────────────

@@ -2,13 +2,15 @@ import type { CSSProperties } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { itemWhen, readLocation, tileDate, tileTint } from '@betel/shared'
 import type { ContentItem } from '../../api/client'
-import SiteLabel from './SiteLabel'
+import SiteLabel, { useLabelSite, type SiteLabelRule } from './SiteLabel'
+import SeriesNames from './SeriesNames'
 import FeedImage from './FeedImage'
 import EventLocation from './EventLocation'
 import { CalendarIcon, META_ROW_CLASS } from './meta-icons'
 import { track } from '../../api/track'
 import { useLanguage } from '../../context/LanguageContext'
 import { useSites } from '../../context/SitesContext'
+import { displayTitle, useItemSeries } from '../../context/SeriesContext'
 
 type CardData = {
   title: string
@@ -34,30 +36,37 @@ function ExternalLinkIcon() {
 
 export default function CardItem({
   item,
-  accent,
+  accent: _accent,
   variant = 'stacked',
   activeSite = null,
   showSiteLabel = false,
+  siteLabelRule = 'hub',
   headingLevel = 2,
   eager = false,
   previewTile = false,
+  collapsedTile = false,
 }: {
   item: ContentItem
   accent: string
   variant?: 'stacked' | 'horizontal'
   activeSite?: string | null
   showSiteLabel?: boolean
+  siteLabelRule?: SiteLabelRule
   /** h2 at the feed root, h3 inside a group (FR-072: no skipped heading levels). */
   headingLevel?: 2 | 3
   /** First image of the page: loaded eagerly with high priority (LCP). */
   eager?: boolean
   /** A hand tile on phones (FR-098): renders the date cover / corner index, shown only in the hand. */
   previewTile?: boolean
+  /** In a collapsed phone deck right now: the series line is plain text (spec 10, ADR-026). */
+  collapsedTile?: boolean
 }) {
   const d = item.data as CardData
   const resolvedLink = (activeSite && d.siteLinks?.[activeSite]) || d.link
   const { dateLocale } = useLanguage()
   const allSites = useSites()
+  const series = useItemSeries(item)
+  const labelSite = useLabelSite(item, siteLabelRule, showSiteLabel)
   // Same date line as the server-rendered snapshot (spec 03): text + ISO for <time> (spec 04).
   const when = itemWhen(item.data, dateLocale)
   const location = readLocation(item.data)
@@ -66,6 +75,14 @@ export default function CardItem({
   // Hand tile without an image: a decorative date cover (the date row says it in words).
   const tile = previewTile && !d.thumbnail ? tileDate(item.data, dateLocale) : null
   const tint = tile ? tileTint(item.sites, allSites) : null
+  const title = displayTitle(d.title ?? '', series)
+  const arrow = !!resolvedLink && !d.cta
+
+  // Reading order (spec 10, FR-122): title → series → location → date · time → site label →
+  // description → CTA / link arrow. Keep in sync with render-snapshot.ts (ADR-022).
+  const locationRow = (
+    <EventLocation location={location} className={when ? 'mb-1' : 'mb-2'} />
+  )
 
   const dateLine = when && (
     <p data-tile="meta" className={`${META_ROW_CLASS} mb-2`}>
@@ -80,13 +97,18 @@ export default function CardItem({
     </span>
   )
 
-  const article = (
+  // Padding: the corner arrow (12–28 px from the bottom) never touches the last row.
+  const bodyClass = horizontal
+    ? `p-5 flex flex-col justify-between flex-1 gap-3${arrow ? ' pb-8' : ''}`
+    : `p-4${arrow ? ' pb-6' : ''}`
+
+  return (
     <article
       data-item-id={item.id}
       className={[
         'relative theme-card bg-[var(--surface)] overflow-hidden',
         horizontal ? 'flex flex-col sm:flex-row sm:items-start' : '',
-        resolvedLink ? 'transition-colors duration-200 group-hover:bg-[var(--surface-2)]' : '',
+        resolvedLink ? 'betel-card-link' : '',
       ].filter(Boolean).join(' ')}
     >
       {d.thumbnail && (
@@ -106,13 +128,26 @@ export default function CardItem({
           <span className="betel-title-condensed">{tile.month}</span>
         </div>
       )}
-      <div className={horizontal ? 'p-5 flex flex-col justify-between flex-1 gap-3' : 'p-4'}>
+      <div className={bodyClass}>
         <div>
+          <Heading data-tile="title" className={`betel-title-bold text-xl leading-tight ${series.length ? 'mb-0' : 'mb-2'}`}>
+            {resolvedLink ? (
+              // The card's link, stretched over the whole card (::after); the series links sit above it.
+              <a
+                href={resolvedLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track('link_click', activeSite, item.id, resolvedLink)}
+                className="betel-stretched-link"
+              >
+                {title}
+              </a>
+            ) : title}
+          </Heading>
+          <SeriesNames series={series} plain={collapsedTile} className="mb-3" />
+          {locationRow}
           {dateLine}
-          {/* Pulled up to a 4px gap under the date row so both read as one metadata block. */}
-          <EventLocation location={location} className={when ? '-mt-1 mb-2' : 'mb-2'} />
-          <Heading data-tile="title" className="betel-title-bold text-xl leading-tight mb-2">{d.title}</Heading>
-          <SiteLabel sites={item.sites} showInAllSites={showSiteLabel} />
+          <SiteLabel site={labelSite} />
           {d.description && (
             <div data-tile="desc" className={`font-content text-sm text-[var(--muted)] leading-relaxed prose prose-sm max-w-none${horizontal ? '' : ' mb-4'}`}>
               <ReactMarkdown>{d.description}</ReactMarkdown>
@@ -121,27 +156,11 @@ export default function CardItem({
         </div>
         {cta}
       </div>
-      {resolvedLink && !d.cta && (
-        <span data-tile="hide" className="absolute bottom-3 right-3 text-[var(--muted)] group-hover:text-[var(--accent)] transition-colors duration-200">
+      {arrow && (
+        <span data-tile="hide" className="betel-card-arrow absolute bottom-3 right-3 text-[var(--muted)] transition-colors duration-200" aria-hidden="true">
           <ExternalLinkIcon />
         </span>
       )}
     </article>
   )
-
-  if (resolvedLink) {
-    return (
-      <a
-        href={resolvedLink}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={() => track('link_click', activeSite, item.id, resolvedLink)}
-        className="group block cursor-pointer transition-all duration-200 hover:-translate-y-0.5"
-      >
-        {article}
-      </a>
-    )
-  }
-
-  return article
 }

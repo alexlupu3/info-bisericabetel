@@ -9,11 +9,12 @@ import {
   itemDisplayTitle,
   itemPlainText,
   readLocation,
+  stripMarkdown,
   type EventSchedule,
 } from '@betel/shared'
 import { absoluteUrl } from '../public-url.js'
 import type { EventEntry, FeedItem, PageModel, PublicSite } from './page-model.js'
-import { itemImagePath } from './item-image.js'
+import { itemImagePath, seriesCoverPath } from './item-image.js'
 
 type Node = Record<string, unknown>
 
@@ -32,6 +33,7 @@ export function organizationId(base: string): string { return `${base}/#organiza
 export function websiteId(base: string): string { return `${base}/#website` }
 export function churchId(base: string, slug: string): string { return `${base}/${slug}#place` }
 export function itemUrl(base: string, id: string): string { return `${base}/i/${id}` }
+export function seriesId(base: string, slug: string): string { return `${base}/serie/${slug}#series` }
 
 export function postalAddress(site: PublicSite, defaultCountry: string): Node {
   const trim = (v: string | null | undefined) => v?.trim() || null
@@ -123,6 +125,10 @@ export function eventNode(model: PageModel, entry: EventEntry): Node | null {
     ? item.data.endDate
     : null
   const url = itemUrl(base, item.id)
+  // FR-124: an item page's Event points at each published series it belongs to.
+  const parents = model.kind === 'item'
+    ? (item.series ?? []).filter(slug => slug in model.seriesNames).map(slug => ({ '@id': seriesId(base, slug) }))
+    : []
   return compact({
     '@type': 'Event',
     '@id': `${url}#event`,
@@ -141,6 +147,31 @@ export function eventNode(model: PageModel, entry: EventEntry): Node | null {
       address: postalAddress(site, model.config.defaultCountry),
       containedInPlace: { '@id': churchId(base, site.slug) },
     },
+    superEvent: parents.length > 1 ? parents : parents[0] ?? null,
+  })
+}
+
+/** Distinct sites of the page's eligible events, in site order (series page footer, FR-124). */
+export function eventSites(model: PageModel): PublicSite[] {
+  const slugs = new Set(model.events.map(e => e.site.slug))
+  return model.sites.filter(s => slugs.has(s.slug))
+}
+
+/** The EventSeries of a series page (spec 10, FR-124), with its eligible upcoming events as subEvent. */
+export function eventSeriesNode(model: PageModel): Node | null {
+  const series = model.series
+  if (!series) return null
+  const base = model.baseUrl
+  const subEvents = model.events.map(entry => eventNode(model, entry)).filter((n): n is Node => !!n)
+  return compact({
+    '@type': 'EventSeries',
+    '@id': seriesId(base, series.slug),
+    name: series.name,
+    description: stripMarkdown(series.description) || null,
+    url: `${base}/serie/${series.slug}`,
+    image: absoluteUrl(seriesCoverPath(series.coverImage) ?? model.config.orgLogoPath, base),
+    organizer: { '@type': 'Organization', '@id': organizationId(base), name: model.config.orgName, url: model.config.orgWebsite },
+    subEvent: subEvents,
   })
 }
 
@@ -205,6 +236,23 @@ export function buildStructuredData(model: PageModel): Node | null {
       // The resolved site's Church is expanded inline: it is rendered in the item footer and
       // Google's validator needs the Place with its address on the same page.
       if (model.site) graph.push(churchNode(model, model.site))
+      break
+    }
+    case 'series': {
+      const node = eventSeriesNode(model)
+      if (!node || !model.series) return null
+      const url = `${base}/serie/${model.series.slug}`
+      graph.push({
+        '@type': 'WebPage',
+        '@id': `${url}#webpage`,
+        url,
+        name: model.series.name,
+        isPartOf: { '@id': websiteId(base) },
+        inLanguage: model.lang,
+        mainEntity: { '@id': node['@id'] },
+      }, node)
+      // The events' Church nodes are expanded inline: their addresses are shown in the footer.
+      for (const site of eventSites(model)) graph.push(churchNode(model, site))
       break
     }
     default:

@@ -4,7 +4,7 @@ import { join } from 'path'
 import { randomUUID } from 'crypto'
 import sharp from 'sharp'
 import { db } from '../../db/client.js'
-import { media, contentItems, contentTranslations } from '../../db/schema.js'
+import { media, contentItems, contentTranslations, series } from '../../db/schema.js'
 import { eq, sql } from 'drizzle-orm'
 import { deleteOgDerivative } from '../../services/og-image.js'
 
@@ -84,6 +84,12 @@ export async function adminMediaRoutes(app: FastifyInstance) {
           .innerJoin(contentItems, eq(contentTranslations.contentItemId, contentItems.id))
           .where(sql`${contentTranslations.data}->>'imageUrl' = ${m.url} OR ${contentTranslations.data}->>'thumbnail' = ${m.url}`)
 
+        // A series cover counts as in use too (spec 10 FR-129).
+        const seriesUsers = await db
+          .select({ id: series.id, name: series.name })
+          .from(series)
+          .where(eq(series.coverImage, m.url))
+
         const seen = new Set<string>()
         const allUsers = [...directUsers, ...transUsers].filter(u => {
           if (seen.has(u.id)) return false
@@ -93,10 +99,13 @@ export async function adminMediaRoutes(app: FastifyInstance) {
 
         return {
           ...m,
-          usedBy: allUsers.map(u => {
-            const d = u.data as Record<string, string>
-            return { id: u.id, type: u.type, name: d.name ?? d.title ?? u.id }
-          }),
+          usedBy: [
+            ...allUsers.map(u => {
+              const d = u.data as Record<string, string>
+              return { id: u.id, type: u.type, name: d.name ?? d.title ?? u.id }
+            }),
+            ...seriesUsers.map(s => ({ id: s.id, type: 'series', name: s.name })),
+          ],
         }
       })
     )
@@ -124,7 +133,13 @@ export async function adminMediaRoutes(app: FastifyInstance) {
       .where(sql`${contentTranslations.data}->>'imageUrl' = ${row.url} OR ${contentTranslations.data}->>'thumbnail' = ${row.url}`)
       .limit(1)
 
-    if (inUseItem || inUseTrans) {
+    const [inUseSeries] = await db
+      .select({ id: series.id })
+      .from(series)
+      .where(eq(series.coverImage, row.url))
+      .limit(1)
+
+    if (inUseItem || inUseTrans || inUseSeries) {
       return reply.code(409).send({ error: 'Image is in use and cannot be deleted' })
     }
 

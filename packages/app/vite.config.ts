@@ -41,6 +41,8 @@ export default defineConfig({
           /^\/sitemap\.xml$/,
           /^\/feed\.xml(?:\?|$)/,
           /^\/[^/]+\/feed\.xml(?:\?|$)/,
+          // Series feeds (spec 10 FR-125); /serie/:slug itself stays shell-served.
+          /^\/serie\/[^/]+\/feed\.xml(?:\?|$)/,
           /^\/llms\.txt(?:\?|$)/,
         ],
         runtimeCaching: [
@@ -66,6 +68,8 @@ export default defineConfig({
         '/robots.txt', '/sitemap.xml',
         // Event feeds and the agent index (spec 02): /feed.xml, /:siteSlug/feed.xml, /llms.txt
         '^/([^/]+/)?feed\\.xml(\\?|$)', '/llms.txt',
+        // Series feeds (spec 10): /serie/:slug/feed.xml
+        '^/serie/[^/]+/feed\\.xml(\\?|$)',
       ].map(prefix => [prefix, {
         target: process.env.API_TARGET ?? 'http://localhost:3100',
         changeOrigin: true,

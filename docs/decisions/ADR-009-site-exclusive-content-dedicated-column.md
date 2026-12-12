@@ -70,3 +70,7 @@ The link override UI iterates `sites[]` to render per-site URL inputs. Because `
 - The `sites[]` surfacing hint retains its original semantics unchanged; existing rows and code are unaffected.
 - Adding exclusive-mode support to Groups is deferred. If needed in the future, an `exclusive_site` column can be added to the `groups` table following the same pattern.
 - The partial index adds a small amount of index storage but has negligible impact on write throughput.
+
+## Update History
+
+- 2026-12-03: BR-006 gained exceptions with series (ADR-029, FR-121, FR-125). The `exclusive_site` gate still applies to hub and site listings (`GET /api/content`, `/`, `/:siteSlug`), their feeds, `llms.txt` item lists and push targeting. It does not apply to the item's own page and JSON (`/i/:itemId`, `GET /api/content/:id`, as before) nor to the page, JSON and feed of each published series the item belongs to (`/serie/:slug`, `GET /api/series/:slug`, `/serie/:slug/feed.xml`), where the item shows with its site named; publication and expiry still apply. The series exception is implemented only in `listSeriesContent` (`services/public-content.ts`), which shares `visibilityFilter()` but not `siteFilter()`. Consumers that read `content_items` must keep that boundary.

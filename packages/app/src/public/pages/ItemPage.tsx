@@ -74,7 +74,7 @@ export default function ItemPage() {
 
           {item && (
             <div className="betel-item-reveal">
-              <ContentRenderer item={item} accent={accent} cardVariant="stacked" activeSite={site?.slug ?? null} headingLevel={2} eager />
+              <ContentRenderer item={item} accent={accent} cardVariant="stacked" activeSite={site?.slug ?? null} siteLabelRule="resolved" headingLevel={2} eager />
             </div>
           )}
 
