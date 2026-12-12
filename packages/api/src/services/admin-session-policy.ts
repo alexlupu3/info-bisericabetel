@@ -35,16 +35,17 @@ export type RefreshDecision = 'rotate' | 'grace' | 'reuse' | 'expired'
  * - `rotate`: the current token; issue a new one.
  * - `grace`: the token just replaced by a rotation (another tab won the race);
  *   issue an access token only, the browser already holds the new cookie.
- * - `reuse`: an older replaced token; treat as theft and revoke the session.
+ * - `reuse`: a replaced token outside the grace window, or one replaced by any earlier
+ *   rotation (`consumed`); treat as theft and revoke the session.
  * - `expired`: the session is past its expiry.
  */
 export function decideRefresh(
   session: { expiresAt: Date; rotatedAt: Date | null },
-  matched: 'current' | 'previous',
+  matched: 'current' | 'previous' | 'consumed',
   now: Date,
 ): RefreshDecision {
   if (session.expiresAt.getTime() <= now.getTime()) return 'expired'
   if (matched === 'current') return 'rotate'
-  if (session.rotatedAt && now.getTime() - session.rotatedAt.getTime() <= ROTATION_GRACE_MS) return 'grace'
+  if (matched === 'previous' && session.rotatedAt && now.getTime() - session.rotatedAt.getTime() <= ROTATION_GRACE_MS) return 'grace'
   return 'reuse'
 }

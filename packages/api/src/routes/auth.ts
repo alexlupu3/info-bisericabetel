@@ -88,7 +88,8 @@ export async function authRoutes(app: FastifyInstance) {
       if (!user) return reply.code(404).send({ error: 'User not found' })
 
       const valid = await bcrypt.compare(currentPassword, user.passwordHash)
-      if (!valid) return reply.code(401).send({ error: 'Current password is incorrect' })
+      // 400, not 401: a 401 here means only an expired access token, which the app refreshes and retries.
+      if (!valid) return reply.code(400).send({ error: 'Current password is incorrect' })
 
       const hash = await bcrypt.hash(newPassword, 12)
       await db.update(users)

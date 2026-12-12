@@ -38,3 +38,7 @@ test('the replaced token is accepted only inside the grace window', () => {
   assert.equal(decideRefresh(session, 'previous', at(ROTATION_GRACE_MS + 1)), 'reuse')
   assert.equal(decideRefresh({ expiresAt: at(DAY), rotatedAt: null }, 'previous', at(0)), 'reuse')
 })
+
+test('a token replaced by any earlier rotation is reuse, even inside the grace window', () => {
+  assert.equal(decideRefresh({ expiresAt: at(DAY), rotatedAt: at(0) }, 'consumed', at(1)), 'reuse')
+})

@@ -56,6 +56,15 @@ export const adminSessions = pgTable('admin_sessions', {
   index('admin_sessions_previous_token_hash_idx').on(t.previousTokenHash),
 ])
 
+/** Refresh tokens replaced by a rotation, kept for reuse detection until the session ends (ADR-030). */
+export const adminSessionUsedTokens = pgTable('admin_session_used_tokens', {
+  tokenHash: text('token_hash').primaryKey(),
+  sessionId: uuid('session_id').notNull().references(() => adminSessions.id, { onDelete: 'cascade' }),
+  usedAt:    timestamp('used_at', { withTimezone: true }).defaultNow().notNull(),
+}, t => [
+  index('admin_session_used_tokens_session_id_idx').on(t.sessionId),
+])
+
 export const auditLog = pgTable('audit_log', {
   id:         uuid('id').primaryKey().defaultRandom(),
   userId:     uuid('user_id'),
