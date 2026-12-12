@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '../../db/client.js'
 import { users } from '../../db/schema.js'
 import { logAudit } from '../../db/audit.js'
+import { revokeUserSessions } from '../../services/admin-sessions.js'
 
 function superAdminOnly(req: any, reply: any, done: any) {
   if ((req.user as any)?.role !== 'super-admin') {
@@ -60,6 +61,8 @@ export async function adminUsersRoutes(app: FastifyInstance) {
       await db.update(users)
         .set({ passwordHash: hash, mustChangePassword: true, updatedAt: new Date() })
         .where(eq(users.id, id))
+      // The old password is gone, so are the sessions opened with it.
+      await revokeUserSessions(id)
 
       await logAudit({
         userId: actor.sub,

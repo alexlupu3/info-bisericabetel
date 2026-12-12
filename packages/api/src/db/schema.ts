@@ -40,6 +40,22 @@ export const users = pgTable('users', {
   updatedAt:          timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
+/** Admin login sessions behind the refresh-token cookie (ADR-030). Only token hashes are stored. */
+export const adminSessions = pgTable('admin_sessions', {
+  id:                uuid('id').primaryKey().defaultRandom(),
+  userId:            uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  tokenHash:         text('token_hash').notNull().unique(),
+  previousTokenHash: text('previous_token_hash'),
+  rotatedAt:         timestamp('rotated_at', { withTimezone: true }),
+  userAgent:         text('user_agent'),
+  createdAt:         timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  lastUsedAt:        timestamp('last_used_at', { withTimezone: true }).defaultNow().notNull(),
+  expiresAt:         timestamp('expires_at', { withTimezone: true }).notNull(),
+}, t => [
+  index('admin_sessions_user_id_idx').on(t.userId),
+  index('admin_sessions_previous_token_hash_idx').on(t.previousTokenHash),
+])
+
 export const auditLog = pgTable('audit_log', {
   id:         uuid('id').primaryKey().defaultRandom(),
   userId:     uuid('user_id'),
