@@ -324,7 +324,15 @@ describe('Series — poster and video collar', () => {
       poster('p4'),
     ])
     cy.get('article[data-item-id="p2"] [data-testid="media-collar"]').should('have.attr', 'data-collar', 'series')
+      .and('have.css', 'box-shadow', 'none')
       .find('[data-testid="site-label"]').should('not.exist')
+    // With a site: an 8px bar in the site's accent on the collar's left edge.
+    cy.get('article[data-item-id="p3"] [data-testid="media-collar"]').should($collar => {
+      const css = getComputedStyle($collar[0])
+      expect(css.boxShadow).to.match(/8px 0px 0px 0px inset/)
+      expect(css.boxShadow).to.not.match(/^rgba\(0, 0, 0, 0\)/)
+      expect(parseFloat(css.paddingLeft)).to.be.at.least(20)
+    })
     cy.get('article[data-item-id="p3"] [data-testid="media-collar"]').should('have.attr', 'data-collar', 'site')
       .within(() => {
         cy.get('[data-tile="series"]').should('not.exist')

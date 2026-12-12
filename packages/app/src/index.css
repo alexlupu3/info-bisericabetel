@@ -643,7 +643,7 @@ body {
 
   /* Poster: a column — the collar (spec 10) keeps its one-line height and the image takes the
      rest, anchored at the top, so only the image's bottom is cropped. The site name is hidden
-     as on every tile; its accent hairline stays on the seam. A site-only poster has no collar
+     as on every tile; its accent bar stays on the collar's left edge. A site-only poster has no collar
      in the tile. */
   [data-preview="hand"] [data-preview-list] > li [data-tile="poster"] { display: flex; flex-direction: column; }
   [data-preview="hand"] [data-preview-list] > li [data-tile="poster"] > :not(.betel-collar) { flex: 1 1 auto; min-height: 0; }
@@ -659,6 +659,7 @@ body {
     flex-wrap: nowrap;
     padding: 0.3125rem 0.625rem 0.375rem;
   }
+  [data-preview="hand"] [data-preview-list] > li .betel-collar-accented { padding-left: calc(0.625rem + 8px); }
   [data-preview="hand"] [data-preview-list] > li .betel-collar[data-collar="site"] { display: none; }
 
   /* Richtext / video (only reachable through the API): clipped with a bottom fade. */
@@ -807,13 +808,11 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 }
 .betel-collar-series { margin: 0; min-width: 0; flex: 0 1 auto; }
 .betel-collar-site { flex: none; line-height: 1.5rem; }
-/* The site's accent, a short hairline on the seam. */
-.betel-collar-hairline {
-  position: absolute;
-  top: 0;
-  left: 0.875rem;
-  width: 1rem;
-  height: 2px;
+/* The site's accent: an 8px bar on the collar's left edge (an inset shadow, so the frame
+   stays borderless, ADR-028); the content moves right by the same amount. */
+.betel-collar-accented {
+  box-shadow: inset 8px 0 0 var(--collar-accent);
+  padding-left: calc(0.875rem + 8px);
 }
 
 /* Series page call to action (FR-121): high-contrast, sharp. */

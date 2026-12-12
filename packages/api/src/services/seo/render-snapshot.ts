@@ -119,8 +119,8 @@ function seriesLine(series: RenderedSeries[], opts: { inCollar?: boolean; classN
 function mediaCollar(series: RenderedSeries[], site: PublicSite | null): string {
   if (series.length === 0 && !site) return ''
   const kind = series.length && site ? 'both' : series.length ? 'series' : 'site'
-  return `<div class="betel-collar" data-testid="media-collar" data-collar="${kind}">`
-    + (site ? `<span class="betel-collar-hairline" style="background-color:${escapeHtml(site.accent)}" aria-hidden="true"></span>` : '')
+  const accent = site ? ` style="--collar-accent:${escapeHtml(site.accent)}"` : ''
+  return `<div class="betel-collar${site ? ' betel-collar-accented' : ''}" data-testid="media-collar" data-collar="${kind}"${accent}>`
     + seriesLine(series, { inCollar: true })
     + siteLabelHtml(site, true)
     + `</div>`
