@@ -94,6 +94,27 @@ describe('Admin — session check failures (regression)', () => {
   })
 })
 
+describe('Admin — change password with an expired access token (regression)', () => {
+  it('refreshes and retries instead of failing with 401', () => {
+    const mustChange = { ...adminUser(), mustChangePassword: true }
+    cy.intercept('GET', '/api/auth/me', mustChange)
+    cy.intercept('POST', '/api/auth/change-password', req => {
+      req.reply(req.headers.authorization === `Bearer ${FRESH_TOKEN}`
+        ? { body: { ok: true } }
+        : { statusCode: 401, body: { error: 'Unauthorized' } })
+    }).as('change')
+    cy.intercept('POST', '/api/auth/refresh', { token: FRESH_TOKEN, user: mustChange }).as('refresh')
+
+    visitWithToken()
+    cy.get('[data-testid="change-password-form"]').should('be.visible')
+    cy.get('input[placeholder="Parola actuală"]').type('old-password')
+    cy.get('input[placeholder^="Parola nouă"]').type('new-password-123')
+    cy.get('[data-testid="change-password-form"] button[type="submit"]').click()
+    cy.wait('@refresh')
+    cy.get('[data-testid="change-success"]').should('be.visible')
+  })
+})
+
 describe('Admin — logout', () => {
   it('revokes the session on the server and shows the login page', () => {
     stubAdmin()
@@ -105,5 +126,24 @@ describe('Admin — logout', () => {
     cy.wait('@logout')
     cy.get('[data-testid="login-form"]').should('be.visible')
     cy.window().then(win => expect(win.localStorage.getItem('betel-admin-token')).to.be.null)
+  })
+
+  it('stays signed in and says so when the server cannot end the session (regression)', () => {
+    stubAdmin()
+    cy.intercept('POST', '/api/auth/logout', { statusCode: 500, body: { error: 'Internal Server Error' } }).as('logout')
+
+    visitWithToken()
+    cy.wait('@me')
+    cy.get('[data-testid="nav-logout"]').click()
+    cy.wait('@logout')
+    cy.get('[data-testid="toast"]').should('contain', 'Ieșirea nu a reușit')
+    cy.get('[data-testid="login-form"]').should('not.exist')
+    cy.get('[data-testid="nav-logout"]').should('exist')
+    cy.window().then(win => expect(win.localStorage.getItem('betel-admin-token')).to.eq(ADMIN_TOKEN))
+
+    cy.intercept('POST', '/api/auth/logout', { statusCode: 204 }).as('logoutOk')
+    cy.get('[data-testid="nav-logout"]').click()
+    cy.wait('@logoutOk')
+    cy.get('[data-testid="login-form"]').should('be.visible')
   })
 })

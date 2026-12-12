@@ -10,7 +10,13 @@ interface AuthCtx {
   offline: boolean
   retry: () => void
   login: (email: string, password: string) => Promise<void>
+  /**
+   * Revokes the server session, then signs out locally. Rejects (and keeps the user signed in)
+   * when the server could not revoke it, so a shared device is never left with a live session.
+   */
   logout: () => Promise<void>
+  /** Signs out locally only; for when the server has already ended the sessions (password change). */
+  endLocalSession: () => void
 }
 
 const Ctx = createContext<AuthCtx | null>(null)
@@ -56,13 +62,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(res.user)
   }
 
+  const endLocalSession = () => { clearToken(); setUser(null) }
+
   const logout = async () => {
-    // Best effort: the server revokes the refresh-token session and clears its cookie.
-    await api.auth.logout().catch(() => {})
-    clearToken(); setUser(null)
+    await api.auth.logout()
+    endLocalSession()
   }
 
-  return <Ctx.Provider value={{ user, loading, offline, retry: restore, login, logout }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ user, loading, offline, retry: restore, login, logout, endLocalSession }}>
+    {children}
+  </Ctx.Provider>
 }
 
 export function useAuth() {

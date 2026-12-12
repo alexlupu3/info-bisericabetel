@@ -3,7 +3,7 @@ import { api } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 
 export default function ChangePasswordPage() {
-  const { logout } = useAuth()
+  const { endLocalSession } = useAuth()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [error, setError] = useState('')
@@ -16,7 +16,8 @@ export default function ChangePasswordPage() {
     try {
       await api.auth.changePassword(current, next)
       setDone(true)
-      setTimeout(logout, 1500)
+      // The server already ended every session of this user (and cleared the cookie).
+      setTimeout(endLocalSession, 1500)
     } catch (err: any) {
       setError(err.message)
     } finally {

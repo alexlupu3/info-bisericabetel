@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useTheme } from '../public/hooks/useTheme'
 import { AuthProvider, useAuth } from './context/AuthContext'
-import { ToastProvider } from './context/ToastContext'
+import { ToastProvider, useToast } from './context/ToastContext'
 import { UnsavedChangesProvider, useDisplayLocation } from './context/UnsavedChangesContext'
 import { visibleNavItems, type NavItemId } from './navigation'
 import { DESKTOP_QUERY, useMediaQuery } from './hooks/useMediaQuery'
@@ -111,7 +111,12 @@ function Shell() {
 }
 
 function SignedInShell({ user }: { user: User }) {
-  const { logout } = useAuth()
+  const { logout: revokeAndLogout } = useAuth()
+  const { toast } = useToast()
+  // Stay signed in when the server could not end the session: the user can retry.
+  const logout = () => {
+    revokeAndLogout().catch(() => toast('Ieșirea nu a reușit: sesiunea este încă activă. Încearcă din nou.', 'error'))
+  }
   const location = useLocation()
   const displayLocation = useDisplayLocation()
   const navigate = useNavigate()

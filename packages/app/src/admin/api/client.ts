@@ -34,7 +34,8 @@ export function refreshAccessToken(): Promise<boolean> {
 }
 
 // These answer 401 for wrong credentials or a missing session, not for an expired access token.
-const NO_RETRY = ['/api/auth/login', '/api/auth/refresh', '/api/auth/logout', '/api/auth/change-password']
+// (change-password answers 400 for a wrong current password, so it does refresh and retry.)
+const NO_RETRY = ['/api/auth/login', '/api/auth/refresh', '/api/auth/logout']
 const isAuthEndpoint = (path: string) => NO_RETRY.includes(path)
 
 /** fetch with the bearer token; on 401 refreshes once and retries. */
