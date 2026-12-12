@@ -8,7 +8,7 @@ import { useLanguage } from '../context/LanguageContext'
 import { useSites } from '../context/SitesContext'
 import { CurrentSeriesProvider } from '../context/SeriesContext'
 import { UI_DEFAULTS, UI_KEYS } from '../i18n/keys'
-import PublicHero from '../components/PublicHero'
+import BrandSignoff from '../components/BrandSignoff'
 import PublicFooter from '../components/PublicFooter'
 import ContentRenderer from '../components/content/ContentRenderer'
 import FeedImage from '../components/content/FeedImage'
@@ -23,9 +23,9 @@ const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/
 const REMEMBERED_SITE_KEY = 'betel-site'
 
 /**
- * A series on its own URL, `/serie/:seriesSlug` (spec 10, FR-121): header (cover, name,
- * description, optional button), "Urmează" (upcoming events) and "Mai multe din serie"
- * (its other items). The visitor's remembered site is used only for the back link and for
+ * A series on its own URL, `/serie/:seriesSlug` (spec 10, FR-121): a slim back link, the
+ * header (cover, name as the page's <h1>, description, optional button), "Urmează" (upcoming
+ * events), "Mai multe din serie" (its other items) and the brand sign-off above the footer. The visitor's remembered site is used only for the back link and for
  * analytics: it never changes which items are listed or which link an item opens.
  * Mirrored by render-snapshot.ts (ADR-022).
  */
@@ -74,15 +74,14 @@ export default function SeriesPage() {
 
   return (
     <div className="min-h-full flex flex-col">
-      <PublicHero site={null} accent="currentColor" />
-
-      <nav className="theme-divider" aria-label={t(UI_KEYS.NAV_SITES, UI_DEFAULTS[UI_KEYS.NAV_SITES])}>
-        <div className="max-w-4xl mx-auto w-full px-5 py-3">
+      {/* No hero: the page opens on the series itself; the brand signs off at the bottom. */}
+      <nav aria-label={t(UI_KEYS.NAV_SITES, UI_DEFAULTS[UI_KEYS.NAV_SITES])} data-testid="series-nav">
+        <div className="max-w-4xl mx-auto w-full px-5 pt-4 pb-3">
           <BackLink href={backHref} label={backLabel} testId="series-back-link" />
         </div>
       </nav>
 
-      <main className="flex-1 py-12" aria-label={t(UI_KEYS.SEO_FEED_LABEL, UI_DEFAULTS[UI_KEYS.SEO_FEED_LABEL])} data-testid="series-page">
+      <main className="flex-1 pt-2 pb-12" aria-label={t(UI_KEYS.SEO_FEED_LABEL, UI_DEFAULTS[UI_KEYS.SEO_FEED_LABEL])} data-testid="series-page">
         <div className="max-w-4xl mx-auto w-full px-5">
           {isLoading && (
             <div className="animate-pulse space-y-4" data-testid="series-loading">
@@ -97,11 +96,11 @@ export default function SeriesPage() {
               <div className="betel-item-reveal space-y-14">
                 <header className="betel-series-header" data-testid="series-header">
                   {series.coverImage && (
-                    <div className="theme-card aspect-[16/9] overflow-hidden mb-8" data-testid="series-cover">
+                    <div className="theme-card aspect-[16/9] overflow-hidden mb-6 sm:mb-8" data-testid="series-cover">
                       <FeedImage src={series.coverImage} alt="" width={1600} height={900} eager className="w-full h-full object-cover" />
                     </div>
                   )}
-                  <h2 className="betel-title-bold text-3xl sm:text-4xl leading-[1.05]" data-testid="series-name">{series.name}</h2>
+                  <h1 className="betel-title-bold text-3xl sm:text-4xl leading-[1.05]" data-testid="series-name">{series.name}</h1>
                   <span className="block w-8 h-px bg-[var(--text)] mt-5 mb-5" aria-hidden="true" />
                   {series.description.trim() && (
                     <div className="prose-betel max-w-2xl" data-testid="series-description">
@@ -147,17 +146,18 @@ export default function SeriesPage() {
           {isError && !series && (
             <div className="flex flex-col items-start gap-4" data-testid="series-not-found">
               <span className="block w-6 h-px bg-[var(--muted)]" aria-hidden="true" />
-              <p className="font-content text-sm text-[var(--muted)] leading-relaxed">
+              <h1 className="font-content text-sm text-[var(--muted)] leading-relaxed">
                 {notFound
                   ? t(UI_KEYS.SERIES_NOT_FOUND, UI_DEFAULTS[UI_KEYS.SERIES_NOT_FOUND])
                   : t(UI_KEYS.CONTENT_ERROR, UI_DEFAULTS[UI_KEYS.CONTENT_ERROR])}
-              </p>
+              </h1>
               <BackLink href={backHref} label={backLabel} testId="series-not-found-back-link" />
             </div>
           )}
         </div>
       </main>
 
+      <BrandSignoff />
       <PublicFooter sites={footerSites} />
     </div>
   )

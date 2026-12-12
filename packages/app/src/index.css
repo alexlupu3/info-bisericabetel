@@ -231,6 +231,8 @@ body {
 }
 
 /* ── Betel logo (white SVG, inverted in light mode) ─────────── */
+.betel-logo-sm { height: 2.5rem; }
+
 .betel-logo {
   display: inline-block;
   height: 4rem;

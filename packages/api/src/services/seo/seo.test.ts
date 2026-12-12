@@ -336,6 +336,12 @@ test('series page: EventSeries with eligible subEvents only, Church of each even
   assert.match(html, /data-testid="series-upcoming"/)
   assert.match(html, /data-testid="series-more"/)
   assert.doesNotMatch(html, /data-testid="series-empty"/)
+  // No hero: the series name is the page's only <h1>; the brand signs off above the footer.
+  assert.equal(html.match(/<h1/g)?.length, 1)
+  assert.match(html, /<h1[^>]*data-testid="series-name">Girls Gathering<\/h1>/)
+  assert.ok(html.indexOf('data-testid="series-nav"') < html.indexOf('data-testid="series-header"'))
+  assert.ok(html.indexOf('data-testid="brand-signoff"') > html.indexOf('</main>'))
+  assert.ok(html.indexOf('data-testid="brand-signoff"') < html.indexOf('<footer'))
   // The page's own series is left out of its items; the other one stays, linked.
   assert.doesNotMatch(html, /href="\/serie\/girls-gathering"/)
   assert.match(html, /<a href="\/serie\/fiicele-sarei" class="betel-series-name betel-series-link">Fiicele Sarei<\/a>/)
@@ -363,7 +369,8 @@ test('series page: empty state, meta fallback, sections omitted; unknown series 
 
   const missing = buildPageModel({ kind: 'not-found', path: '/serie/nope', baseUrl: BASE, config, sites, languages })
   assert.equal(missing.status, 404)
-  assert.match(renderSnapshot(missing), /Seria nu a fost găsită\./)
+  assert.match(renderSnapshot(missing), /<h1[^>]*>Seria nu a fost găsită\.<\/h1>/)
+  assert.equal(renderSnapshot(missing).match(/<h1/g)?.length, 1)
   assert.match(renderHead(missing).tags, /noindex/)
 })
 

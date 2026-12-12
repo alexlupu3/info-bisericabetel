@@ -181,6 +181,22 @@ describe('Series — page', () => {
     })
     cy.title().should('match', /^Girls Gathering – /)
 
+    // No hero: a slim back link, the series name as the only <h1>, the brand at the bottom.
+    cy.get('[data-testid="hero-subtitle"]').should('not.exist')
+    cy.get('h1').should('have.length', 1).and('have.attr', 'data-testid', 'series-name')
+    cy.get('[data-testid="series-nav"]').then($nav => {
+      expect($nav[0].getBoundingClientRect().height, 'slim top bar').to.be.lessThan(60)
+    })
+    cy.get('[data-testid="series-cover"]').then($cover => {
+      expect($cover[0].getBoundingClientRect().top, 'cover near the top').to.be.lessThan(90)
+    })
+    cy.get('[data-testid="brand-signoff"]').should('contain', 'BISERICA').then($brand => {
+      const main = Cypress.$('main')[0]
+      const footer = Cypress.$('footer')[0]
+      expect(main.compareDocumentPosition($brand[0]) & Node.DOCUMENT_POSITION_FOLLOWING).to.be.greaterThan(0)
+      expect($brand[0].compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).to.be.greaterThan(0)
+    })
+
     cy.get('[data-testid="series-upcoming"] h2').should('have.text', 'Urmează')
     cy.get('[data-testid="series-more"] h2').should('have.text', 'Mai multe din serie')
     cy.get('[data-testid="series-upcoming"]').then($s => {
@@ -345,11 +361,15 @@ describe('Series — poster and video collar', () => {
   it('stacks series and site on a narrow column with two series', () => {
     cy.viewport(360, 740)
     visitHub([poster('p5', { sites: ['centru'], series: ['girls-gathering', 'fiicele-sarei'] })])
-    // The series line appears once the series names have loaded.
-    cy.get('article[data-item-id="p5"] [data-tile="series"]').should('exist')
-    cy.get('article[data-item-id="p5"]').then($article => {
-      const series = $article[0].querySelector('[data-tile="series"]')!.getBoundingClientRect()
-      const site = $article[0].querySelector('[data-testid="site-label"]')!.getBoundingClientRect()
+    // The series line and the site label appear once series names and sites have loaded,
+    // possibly in separate renders: retry the whole check until both are there.
+    cy.get('article[data-item-id="p5"]').should($article => {
+      const seriesEl = $article[0].querySelector('[data-tile="series"]')
+      const siteEl = $article[0].querySelector('[data-testid="site-label"]')
+      expect(seriesEl, 'series line').to.exist
+      expect(siteEl, 'site label').to.exist
+      const series = seriesEl!.getBoundingClientRect()
+      const site = siteEl!.getBoundingClientRect()
       expect(site.top).to.be.at.least(series.bottom - 1)
       expect(Math.abs(site.left - series.left)).to.be.lessThan(2)
       expect($article[0].scrollWidth).to.be.at.most($article[0].clientWidth)

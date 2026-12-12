@@ -320,11 +320,24 @@ function renderHero(model: PageModel): string {
     + `</div></header>`
 }
 
+/** Mirror of BrandSignoff.tsx: the brand block above the footer on pages without the hero. */
+function renderBrandSignoff(model: PageModel): string {
+  const website = safeUrl(model.config.orgWebsite)
+  return `<div class="theme-divider" data-testid="brand-signoff"><div class="max-w-4xl mx-auto w-full px-5 pt-12 pb-6 text-center">`
+    + `<img src="/icons/favicon-dark.svg" alt="" width="34" height="40" class="mb-3 betel-logo betel-logo-sm">`
+    + `<p class="text-2xl leading-none"><span class="betel-title-bold">BISERICA</span><span class="betel-title-condensed">BETEL</span></p>`
+    + `<p class="mt-2 font-content text-xs text-[var(--muted)] leading-relaxed">${escapeHtml(UI_DEFAULTS['hero.subtitle'])}</p>`
+    + (website
+      ? `<a href="${escapeHtml(website)}" class="mt-1 inline-block font-content text-xs text-[var(--muted)]">${escapeHtml(website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`
+      : '')
+    + `</div></div>`
+}
+
 function renderNav(model: PageModel): string {
   if (model.kind === 'series' || model.seriesNotFound) {
-    // Series pages: back to the hub (the SPA swaps in the visitor's remembered site view).
-    return `<nav aria-label="${escapeHtml(UI_DEFAULTS['nav.sites'])}" class="theme-divider">`
-      + `<div class="max-w-4xl mx-auto w-full px-5 py-3"><a href="/" data-testid="series-back-link" class="text-xs tracking-widest uppercase font-content text-[var(--muted)]">${escapeHtml(UI_DEFAULTS['series.backToHub'])}</a></div></nav>`
+    // Series pages: a slim back link, no hero (the SPA swaps in the visitor's remembered site view).
+    return `<nav aria-label="${escapeHtml(UI_DEFAULTS['nav.sites'])}" data-testid="series-nav">`
+      + `<div class="max-w-4xl mx-auto w-full px-5 pt-4 pb-3"><a href="/" data-testid="series-back-link" class="text-xs tracking-widest uppercase font-content text-[var(--muted)]">${escapeHtml(UI_DEFAULTS['series.backToHub'])}</a></div></nav>`
   }
   if (model.kind !== 'hub' && model.kind !== 'site') {
     // Item and not-found pages: a way back to the hub (the item's site when it has one).
@@ -394,14 +407,14 @@ function renderSeriesMain(model: PageModel, ctx: RenderContext): string {
   const content = model.seriesContent
   if (model.kind !== 'series' || !series || !content) {
     return `<div class="flex flex-col items-start gap-4" data-testid="series-not-found">`
-      + `<p class="font-content text-sm text-[var(--muted)] leading-relaxed">${escapeHtml(UI_DEFAULTS['series.notFound'])}</p>`
+      + `<h1 class="font-content text-sm text-[var(--muted)] leading-relaxed">${escapeHtml(UI_DEFAULTS['series.notFound'])}</h1>`
       + `<a href="/" class="font-content text-xs tracking-widest uppercase">${escapeHtml(UI_DEFAULTS['series.backToHub'])}</a></div>`
   }
   const cover = safeUrl(series.coverImage)
   const link = safeUrl(series.link)
   const header = `<header class="betel-series-header" data-testid="series-header">`
-    + (cover ? `<div class="theme-card aspect-[16/9] overflow-hidden mb-8" data-testid="series-cover"><img src="${escapeHtml(cover)}" alt="" width="1600" height="900" ${imageAttrs(ctx)} class="w-full h-full object-cover"></div>` : '')
-    + `<h2 class="betel-title-bold text-3xl sm:text-4xl leading-[1.05]" data-testid="series-name">${escapeHtml(series.name)}</h2>`
+    + (cover ? `<div class="theme-card aspect-[16/9] overflow-hidden mb-6 sm:mb-8" data-testid="series-cover"><img src="${escapeHtml(cover)}" alt="" width="1600" height="900" ${imageAttrs(ctx)} class="w-full h-full object-cover"></div>` : '')
+    + `<h1 class="betel-title-bold text-3xl sm:text-4xl leading-[1.05]" data-testid="series-name">${escapeHtml(series.name)}</h1>`
     + `<span class="block w-8 h-px bg-[var(--text)] mt-5 mb-5" aria-hidden="true"></span>`
     + seriesDescriptionHtml(series.description)
     + (link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="betel-series-cta mt-7" data-testid="series-cta">${escapeHtml(series.ctaText?.trim() || UI_DEFAULTS['series.ctaDefault'])}</a>` : '')
@@ -436,10 +449,12 @@ export function renderSnapshot(model: PageModel): string {
     : model.kind === 'series' ? eventSites(model)
     : model.site ? [model.site] : []
 
+  // Series pages open on the series (its name is the <h1>); the brand signs off at the bottom.
   return `<div class="min-h-full flex flex-col">`
-    + renderHero(model)
+    + (seriesPage ? '' : renderHero(model))
     + renderNav(model)
-    + `<main class="flex-1 py-12" aria-label="${escapeHtml(UI_DEFAULTS['seo.feedLabel'])}"><div class="max-w-4xl mx-auto w-full px-5 space-y-10">${main}</div></main>`
+    + `<main class="flex-1 ${seriesPage ? 'pt-2 pb-12' : 'py-12'}" aria-label="${escapeHtml(UI_DEFAULTS['seo.feedLabel'])}"><div class="max-w-4xl mx-auto w-full px-5 space-y-10">${main}</div></main>`
+    + (seriesPage ? renderBrandSignoff(model) : '')
     + renderFooter(model, footerSites)
     + `</div>`
 }
