@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
+import { Info, Pencil } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   SERIES_CTA_MAX, SERIES_DESCRIPTION_MAX, SERIES_NAME_MAX, SERIES_SLUG_MAX,
-  slugifySeries, validateSeriesFields, validateSeriesSlug,
+  SERIES_ERRORS, slugifySeries, validateSeriesFields, validateSeriesSlug,
 } from '@betel/shared'
 import { api, type AdminSeries, type SeriesInput } from '../../api/client'
 import { useToast } from '../../context/ToastContext'
 import ImagePicker from '../content/ImagePicker'
 import { isSameValue } from '../content/form-model'
 import { DialogBody, DialogFooter } from '../ui/Dialog'
+import MarkdownEditor from '../ui/MarkdownEditor'
 import { seriesErrorMessage } from './series-errors'
 
 type Fields = {
@@ -47,6 +49,11 @@ function nonEmpty(values: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(values).filter(([, v]) => v))
 }
 
+const SLUG_ERRORS: readonly string[] = [
+  SERIES_ERRORS.slugPattern, SERIES_ERRORS.slugLength, SERIES_ERRORS.slugInUse, SERIES_ERRORS.slugLocked,
+]
+const isSlugError = (message: string) => SLUG_ERRORS.some(e => message.includes(e))
+
 const LABEL = 'block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1'
 const INPUT = 'w-full bg-[var(--field)] px-3 py-2 text-base font-content'
 
@@ -70,6 +77,8 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
   const [initial] = useState<Fields>(() => seriesToFields(series))
   const [form, setForm] = useState<Fields>(initial)
   // The slug follows the name until the editor types in it (an existing custom slug counts).
+  // The slug input stays hidden behind the URL preview until the editor asks to change it.
+  const [slugEditing, setSlugEditing] = useState(false)
   const [slugTouched, setSlugTouched] = useState(() => !!series && series.slug !== slugifySeries(series.name))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -123,7 +132,11 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
     setError('')
     if (!isTranslating) {
       const invalid = validate()
-      if (invalid) { setError(seriesErrorMessage(invalid)); return }
+      if (invalid) {
+        if (isSlugError(invalid)) setSlugEditing(true)
+        setError(seriesErrorMessage(invalid))
+        return
+      }
     }
     setBusy(true)
     try {
@@ -158,7 +171,9 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
         return
       }
     } catch (e) {
-      setError(seriesErrorMessage(e instanceof Error ? e.message : String(e)))
+      const message = e instanceof Error ? e.message : String(e)
+      if (isSlugError(message)) setSlugEditing(true)
+      setError(seriesErrorMessage(message))
     }
     setBusy(false)
   }
@@ -216,12 +231,11 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
               <div key={f.key}>
                 <label htmlFor={`series-trans-${f.key}`} className={LABEL}>{f.label}</label>
                 {f.multiline ? (
-                  <textarea id={`series-trans-${f.key}`} rows={6} maxLength={f.maxLength}
+                  <MarkdownEditor id={`series-trans-${f.key}`} rows={6} maxLength={f.maxLength}
                     value={transForm[f.key] ?? ''}
-                    onChange={e => setTransForm(p => ({ ...p, [f.key]: e.target.value }))}
+                    onChange={v => setTransForm(p => ({ ...p, [f.key]: v }))}
                     placeholder={series?.[f.key] ?? ''}
-                    data-testid={`series-trans-${f.key}`}
-                    className={`${INPUT} placeholder:text-[var(--muted)]/40`} />
+                    testId={`series-trans-${f.key}`} />
                 ) : (
                   <input id={`series-trans-${f.key}`} maxLength={f.maxLength}
                     value={transForm[f.key] ?? ''}
@@ -244,33 +258,21 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
               className={INPUT} />
           </div>
 
-          <div>
-            <label htmlFor="series-slug" className={LABEL}>Adresă (slug) *</label>
-            <div className={`flex items-baseline bg-[var(--field)] ${slugLocked ? 'opacity-70' : ''}`}>
-              <span className="pl-3 text-sm font-content text-[var(--muted)] select-none" aria-hidden="true">/serie/</span>
-              <input id="series-slug" value={form.slug} maxLength={SERIES_SLUG_MAX}
-                readOnly={slugLocked}
-                aria-readonly={slugLocked || undefined}
-                aria-describedby="series-slug-hint"
-                onChange={e => { setSlugTouched(true); set({ slug: e.target.value.toLowerCase() }) }}
-                data-testid="series-slug-input"
-                className="flex-1 min-w-0 bg-transparent pr-3 pl-0.5 py-2 text-base font-content read-only:cursor-default" />
-            </div>
-            <p id="series-slug-hint" data-testid="series-slug-hint" className="mt-1 text-xs text-[var(--muted)] font-content">
-              {slugLocked
-                ? 'Adresa nu se mai poate schimba după publicare.'
-                : 'Litere mici, cifre și cratime. Se poate schimba până la prima publicare.'}
-            </p>
-          </div>
+          <SlugField
+            slug={form.slug}
+            locked={slugLocked}
+            editing={slugEditing}
+            onEdit={() => setSlugEditing(true)}
+            onChange={slug => { setSlugTouched(true); set({ slug }) }}
+          />
 
           <div>
-            <label htmlFor="series-description" className={LABEL}>Descriere (Markdown)</label>
-            <textarea id="series-description" rows={6} maxLength={SERIES_DESCRIPTION_MAX}
+            <label htmlFor="series-description" className={LABEL}>Descriere</label>
+            <MarkdownEditor id="series-description" rows={6} maxLength={SERIES_DESCRIPTION_MAX}
               value={form.description}
-              onChange={e => set({ description: e.target.value })}
+              onChange={description => set({ description })}
               placeholder="Ce este și cui se adresează."
-              data-testid="series-description-input"
-              className={INPUT} />
+              testId="series-description-input" />
           </div>
 
           <ImagePicker
@@ -318,6 +320,72 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
           </button>
         </div>
       </DialogFooter>
+    </div>
+  )
+}
+
+/**
+ * The series address (FR-117, BR-068): a preview of the public URL with an edit button that
+ * reveals the slug input. Once the series was published the button becomes an info icon.
+ */
+function SlugField({ slug, locked, editing, onEdit, onChange }: {
+  slug: string
+  locked: boolean
+  editing: boolean
+  onEdit: () => void
+  onChange: (slug: string) => void
+}) {
+  const host = typeof window === 'undefined' ? '' : window.location.host
+  if (editing && !locked) {
+    return (
+      <div>
+        <label htmlFor="series-slug" className={LABEL}>Adresă (slug) *</label>
+        <div className="flex items-baseline bg-[var(--field)] focus-within:shadow-[inset_0_-2px_0_var(--accent)]">
+          <span className="pl-3 text-sm font-content text-[var(--muted)] select-none" aria-hidden="true">/serie/</span>
+          <input id="series-slug" value={slug} maxLength={SERIES_SLUG_MAX} autoFocus
+            aria-describedby="series-slug-hint"
+            onChange={e => onChange(e.target.value.toLowerCase())}
+            data-testid="series-slug-input"
+            className="series-slug-input flex-1 min-w-0 bg-transparent pr-3 pl-0.5 py-2 text-base font-content" />
+        </div>
+        <p id="series-slug-hint" data-testid="series-slug-hint" className="mt-1 text-xs text-[var(--muted)] font-content">
+          Litere mici, cifre și cratime. Se poate schimba până la prima publicare.
+        </p>
+      </div>
+    )
+  }
+  return (
+    <div data-testid="series-slug-preview">
+      <span className={LABEL}>Link</span>
+      <div className="flex items-center gap-2 min-w-0">
+        <p className="min-w-0 truncate text-sm font-content text-[var(--muted)]" data-testid="series-slug-url">
+          {host}/serie/<span className="text-[var(--text)]">{slug || '…'}</span>
+        </p>
+        {locked ? (
+          <span className="relative group inline-flex shrink-0">
+            <button type="button" aria-describedby="series-slug-locked"
+              data-testid="series-slug-locked-info"
+              className="w-7 h-7 inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] cursor-help">
+              <Info size={15} aria-hidden="true" />
+              <span className="sr-only">Informații despre link</span>
+            </button>
+            <span id="series-slug-locked" role="tooltip" data-testid="series-slug-locked-tooltip"
+              className="pointer-events-none absolute left-1/2 bottom-full mb-1 -translate-x-1/2 w-60 px-3 py-2 z-20
+                         bg-[var(--surface-3)] theme-shadow-3 text-xs font-content text-[var(--text)] text-center
+                         opacity-0 invisible transition-opacity group-hover:opacity-100 group-hover:visible
+                         group-focus-within:opacity-100 group-focus-within:visible">
+              Link-ul seriei nu mai poate fi modificat după prima publicare.
+            </span>
+          </span>
+        ) : (
+          <button type="button" onClick={onEdit} data-testid="series-slug-edit"
+            className="shrink-0 inline-flex items-center gap-1.5 px-2 py-1 text-[10px] tracking-widest uppercase font-content
+                       text-[var(--muted)] bg-[var(--surface-2)] hover:bg-[var(--surface-3)] hover:text-[var(--text)] transition-colors">
+            <Pencil size={12} aria-hidden="true" />
+            Editează
+          </button>
+        )}
+      </div>
     </div>
   )
 }
