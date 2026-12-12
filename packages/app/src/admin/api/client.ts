@@ -3,21 +3,63 @@ import type {
 } from '@betel/shared'
 import { calendarDay, viewerTimeZone } from '../../dates'
 
+// Short-lived access JWT (ADR-030). The long-lived refresh token is an httpOnly
+// cookie scoped to /api/auth, renewed through POST /api/auth/refresh.
 const TOKEN_KEY = 'betel-admin-token'
 
 export function getToken() { return localStorage.getItem(TOKEN_KEY) }
 export function setToken(t: string) { localStorage.setItem(TOKEN_KEY, t) }
 export function clearToken() { localStorage.removeItem(TOKEN_KEY) }
 
+/** Fired on window when the session is gone (refresh refused); AuthContext shows the login page. */
+export const AUTH_EXPIRED_EVENT = 'betel-auth-expired'
+
+let refreshing: Promise<boolean> | null = null
+
+/**
+ * Trades the refresh cookie for a new access token. Resolves false when the server
+ * refuses the session (no cookie, expired, revoked); rejects on network or server
+ * errors, so a flaky connection never signs the user out. Concurrent calls share one request.
+ */
+export function refreshAccessToken(): Promise<boolean> {
+  refreshing ??= (async () => {
+    const res = await fetch('/api/auth/refresh', { method: 'POST', credentials: 'same-origin' })
+    if (res.status === 401) return false
+    if (!res.ok) throw Object.assign(new Error(res.statusText || 'Refresh failed'), { status: res.status })
+    const data = await res.json() as { token: string }
+    setToken(data.token)
+    return true
+  })().finally(() => { refreshing = null })
+  return refreshing
+}
+
+// These answer 401 for wrong credentials or a missing session, not for an expired access token.
+const NO_RETRY = ['/api/auth/login', '/api/auth/refresh', '/api/auth/logout', '/api/auth/change-password']
+const isAuthEndpoint = (path: string) => NO_RETRY.includes(path)
+
+/** fetch with the bearer token; on 401 refreshes once and retries. */
+export async function authFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const send = () => {
+    const headers = new Headers(init.headers)
+    const token = getToken()
+    if (token) headers.set('Authorization', `Bearer ${token}`)
+    return fetch(path, { ...init, headers })
+  }
+  const res = await send()
+  if (res.status !== 401 || isAuthEndpoint(path)) return res
+  if (await refreshAccessToken()) return send()
+  clearToken()
+  window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT))
+  return res
+}
+
 function tzParam() { return `tz=${encodeURIComponent(viewerTimeZone())}` }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  const token = getToken()
-  if (token) headers['Authorization'] = `Bearer ${token}`
 
-  const res = await fetch(path, {
+  const res = await authFetch(path, {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -36,10 +78,7 @@ const put  = <T>(p: string, b: unknown) => request<T>('PUT',    p, b)
 const del  = <T>(p: string)           => request<T>('DELETE', p)
 
 async function downloadFile(path: string, filename: string) {
-  const token = getToken()
-  const res = await fetch(path, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  })
+  const res = await authFetch(path)
   if (!res.ok) throw new Error('Export eșuat')
   const blob = await res.blob()
   const href = URL.createObjectURL(blob)
@@ -205,6 +244,7 @@ export const api = {
     login:          (email: string, password: string) =>
       post<{ token: string; user: User }>('/api/auth/login', { email, password }),
     me:             () => get<User>('/api/auth/me'),
+    logout:         () => post<void>('/api/auth/logout', undefined),
     changePassword: (currentPassword: string, newPassword: string) =>
       post<{ ok: boolean }>('/api/auth/change-password', { currentPassword, newPassword }),
   },
