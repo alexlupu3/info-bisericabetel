@@ -68,6 +68,13 @@ There is no drizzle-kit. To change the schema:
 
 Never edit a migration that has already been applied anywhere; add a new one. `*.sql` is gitignored except under the migrations folder.
 
+### Numbers on unmerged branches
+
+Migration numbers (`NNNN`), ADR numbers and requirement IDs (`FR-NNN`) are only reserved once they reach `main`. Until then a branch's numbers are provisional:
+- When you pick one, take the next number free on `main` **and** on every open branch (`git fetch --all`, then look at the migrations folder, `docs/decisions/` and `docs/product/requirements.md` on each branch). Branches with a pending PR come first.
+- Before merging, check again and renumber on a collision. Rename the file, update every reference (code comments, docs, ADR index, PR description) and say so in the PR.
+- An unmerged migration may be renumbered, squashed or edited, as long as it has been applied only to your own local dev database. Roll that back first: drop what the migration created and delete its row from `_migrations`, then let the API apply the new file. Once it has run on staging, production or a database someone else uses, the rule above applies and you add a new migration instead.
+
 ## Conventions
 
 - Files and folders: `kebab-case`; React components: `PascalCase` (`ContentPage.tsx`); variables/functions: `camelCase`. 2-space indentation.
