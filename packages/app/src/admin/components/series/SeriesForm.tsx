@@ -350,7 +350,7 @@ function SlugField({ slug, locked, editing, onEdit, onChange }: {
     return (
       <div>
         <label htmlFor="series-slug" className={LABEL}>Adresă (slug) *</label>
-        <div className="flex items-baseline bg-(--field) focus-within:shadow-[inset_0_-2px_0_var(--accent)]">
+        <div className="flex items-baseline bg-(--field) focus-within:shadow-[inset_0_-2px_0_var(--accent-ring)]">
           <span className="pl-3 text-sm font-content text-(--muted) select-none" aria-hidden="true">/serie/</span>
           <input id="series-slug" value={slug} maxLength={SERIES_SLUG_MAX} autoFocus
             aria-describedby="series-slug-hint"

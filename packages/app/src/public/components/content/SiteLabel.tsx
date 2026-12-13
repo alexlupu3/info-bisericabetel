@@ -1,4 +1,5 @@
-import { itemSiteSlug, type Site } from '@betel/shared'
+import { accentShadeVars, itemSiteSlug, type Site } from '@betel/shared'
+import type { CSSProperties } from 'react'
 import { useSites } from '../../context/SitesContext'
 import type { ContentItem } from '../../api/client'
 
@@ -26,12 +27,12 @@ interface Props {
   inCollar?: boolean
 }
 
-/** A bold label with the site name in its accent colour. */
+/** A bold label with the site name in its accent colour (the readable ink shade, ADR-033). */
 export default function SiteLabel({ site, inCollar = false }: Props) {
   if (!site) return null
   return (
     <div className={inCollar ? 'betel-collar-site' : 'flex flex-wrap gap-x-2 gap-y-0.5 -mt-1 mb-3'} data-testid="site-label">
-      <span className="text-sm font-bold font-content" style={{ color: site.accent }}>
+      <span className="accent-scope text-sm font-bold font-content text-(--accent-ink)" style={accentShadeVars(site.accent) as CSSProperties}>
         {site.name}
       </span>
     </div>

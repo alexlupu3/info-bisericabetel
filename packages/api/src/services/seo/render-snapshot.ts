@@ -11,7 +11,7 @@
 
 import {
   UI_DEFAULTS, groupDomIds, groupSlug, itemDisplayTitle, itemPlainText, itemWhen, previewSlots, deckLayer, deckUnder, readLocation,
-  siteAddressLine, tileDate, tileTint, itemSiteSlug, stripMarkdown, stripSeriesPrefix,
+  siteAddressLine, tileDate, tileTint, itemSiteSlug, stripMarkdown, stripSeriesPrefix, accentShadeStyle,
 } from '@betel/shared'
 import { escapeHtml, safeUrl } from './escape.js'
 import { itemImagePath } from './item-image.js'
@@ -86,7 +86,7 @@ function labelSite(item: FeedItem, ctx: RenderContext): PublicSite | null {
 function siteLabelHtml(site: PublicSite | null, inCollar = false): string {
   if (!site) return ''
   const cls = inCollar ? 'betel-collar-site' : 'flex flex-wrap gap-x-2 gap-y-0.5 -mt-1 mb-3'
-  return `<div class="${cls}" data-testid="site-label"><span class="text-sm font-bold font-content" style="color:${escapeHtml(site.accent)}">${escapeHtml(site.name)}</span></div>`
+  return `<div class="${cls}" data-testid="site-label"><span class="accent-scope text-sm font-bold font-content text-(--accent-ink)" style="${escapeHtml(accentShadeStyle(site.accent))}">${escapeHtml(site.name)}</span></div>`
 }
 
 interface RenderedSeries { slug: string; name: string }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useRootAccent } from '../hooks/useRootAccent'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
 import { pageTitle } from '@betel/shared'
@@ -27,9 +28,7 @@ export default function HomePage() {
   // One polite live region for every group's expand / collapse (FR-099, FR-100).
   const [announcement, setAnnouncement] = useState('')
 
-  useEffect(() => {
-    document.documentElement.style.setProperty('--accent', accent)
-  }, [accent])
+  useRootAccent(accent)
 
   usePageMeta(pageTitle(site ? { kind: 'site', siteName: site.name } : { kind: 'hub' }, seoNames()), pathname)
 
@@ -45,7 +44,7 @@ export default function HomePage() {
   return (
     <div className="min-h-full flex flex-col">
       {/* ── Hero ─────────────────────────────────────────────── */}
-      <PublicHero site={site} accent={accent} />
+      <PublicHero site={site} />
 
       {/* ── Site switcher ─────────────────────────────────────── */}
       <nav className="theme-divider" aria-label={t(UI_KEYS.NAV_SITES, UI_DEFAULTS[UI_KEYS.NAV_SITES])}>

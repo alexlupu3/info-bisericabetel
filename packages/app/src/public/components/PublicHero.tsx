@@ -5,7 +5,7 @@ import { seoNames } from '../initial-data'
 
 // Hero of every public page: the page's only <h1> (FR-072). Mirrored by
 // renderHero() in packages/api/src/services/seo/render-snapshot.ts.
-export default function PublicHero({ site, accent }: { site: Site | null; accent: string }) {
+export default function PublicHero({ site }: { site: Site | null }) {
   const { t } = useLanguage()
   const boldPart  = site ? 'BETEL'    : 'BISERICA'
   const lightPart = site ? site.name.toUpperCase() : 'BETEL'
@@ -24,8 +24,7 @@ export default function PublicHero({ site, accent }: { site: Site | null; accent
         />
         <h1 className="text-4xl leading-none">
           <span className="betel-title-bold">{boldPart}</span><span
-            className="betel-title-condensed"
-            style={site ? { color: accent } : undefined}
+            className={site ? 'betel-title-condensed text-(--accent-ink)' : 'betel-title-condensed'}
           >
             {lightPart}
           </span>

@@ -159,7 +159,7 @@ export default function SqlConsolePage() {
         placeholder="SELECT slug, name FROM sites;"
         aria-label="Interogare SQL"
         className="w-full font-mono text-sm bg-(--field) p-3 resize-y
-                   placeholder:text-(--muted) focus:outline-hidden transition-colors"
+                   placeholder:text-(--muted) transition-colors"
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 mt-3 mb-8">

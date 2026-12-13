@@ -27,7 +27,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { isItemPast } from '../../content-expiry'
-import { compareEventSchedules, type EventSchedule } from '@betel/shared'
+import { compareEventSchedules, itemPlainText, type EventSchedule } from '@betel/shared'
 import { api, type ContentItem, type Group, type Site } from '../api/client'
 import { useToast } from '../context/ToastContext'
 
@@ -971,6 +971,8 @@ function SortableContentRow({ item, dragData, groupItems, availableSites = [], h
     : item.state === 'archived' ? 'text-(--muted)'
     : item.state === 'deleted' ? 'text-(--danger)' : 'text-(--warning)'
   const past = isItemPast(item)
+  const name = rowName(item)
+  const published = item.state === 'published'
 
   return (
     <li ref={setNodeRef} style={style}
@@ -989,7 +991,7 @@ function SortableContentRow({ item, dragData, groupItems, availableSites = [], h
         data-testid={`content-name-${item.id}`}
         className="flex-1 text-sm font-content truncate text-left hover:text-(--accent) transition-colors cursor-pointer"
       >
-        {(item.data as any).title ?? (item.data as any).name ?? (item.data as any).url ?? item.id}
+        {name}
       </button>
       {past && (
         <span
@@ -1003,19 +1005,21 @@ function SortableContentRow({ item, dragData, groupItems, availableSites = [], h
       <SiteCircles sites={item.sites} exclusiveSite={item.exclusiveSite} availableSites={availableSites} />
       <div className="flex items-center gap-2 shrink-0">
         <span className={`hidden sm:inline text-xs font-content uppercase tracking-widest ${stateColor}`}>{item.state}</span>
+        {/* Stable name ("Publicat: …") with the state in aria-checked; the title only hints the action.
+            Both states clear 3:1 (FR-132): on = --success track, off = --muted edge and knob. */}
         <button
           role="switch"
-          aria-checked={item.state === 'published'}
+          aria-checked={published}
+          aria-label={`Publicat: ${name}`}
           data-testid={`publish-toggle-${item.id}`}
           onClick={onTogglePublish}
-          title={item.state === 'published' ? 'Depublică' : 'Publică'}
-          className={`relative inline-flex h-5 w-9 p-0.5 shrink-0 cursor-pointer
-            transition-colors duration-200 focus:outline-hidden
-            ${item.state === 'published' ? 'bg-green-500' : 'bg-(--surface-2)'}`}
+          title={published ? 'Publicat — apasă pentru a depublica' : 'Nepublicat — apasă pentru a publica'}
+          className={`relative inline-flex h-5 w-9 p-0.5 shrink-0 cursor-pointer transition-colors duration-200
+            ${published ? 'bg-(--success)' : 'bg-(--surface-2) shadow-[inset_0_0_0_1px_var(--muted)]'}`}
         >
           <span
-            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200
-              ${item.state === 'published' ? 'translate-x-4' : 'translate-x-0'}`}
+            className={`inline-block h-4 w-4 transform rounded-full shadow transition-transform duration-200
+              ${published ? 'translate-x-4 bg-(--surface)' : 'translate-x-0 bg-(--muted)'}`}
           />
         </button>
       </div>
@@ -1070,4 +1074,13 @@ function ContentTypeIcon({ type }: { type: string }) {
     case 'poster':   return <Image size={16} />
     default:         return <SquareAsterisk size={16} />
   }
+}
+
+/** The row's label and the publish switch's name: the first non-empty title, name or URL, then the
+ *  start of the text (a richtext may have an empty title), then the id — never blank (FR-132). */
+function rowName(item: { id: string; type: string; data: Record<string, unknown> }): string {
+  const pick = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
+  const text = itemPlainText(item).trim()
+  return pick(item.data.title) ?? pick(item.data.name) ?? pick(item.data.url)
+    ?? (text ? (text.length > 60 ? `${text.slice(0, 60)}…` : text) : null) ?? item.id
 }

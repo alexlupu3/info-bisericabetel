@@ -59,7 +59,7 @@ export default function AnalyticsPage() {
               value={startDate}
               max={today}
               onChange={(e) => setStartDate(e.target.value)}
-              className="px-2 py-1.5 text-base font-content bg-(--field) text-(--text) focus:outline-hidden"
+              className="px-2 py-1.5 text-base font-content bg-(--field) text-(--text)"
             />
             {startDate && (
               <button

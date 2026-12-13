@@ -13,7 +13,7 @@ export default function LanguageSwitcher() {
       <button
         onClick={() => setLocale(other.code)}
         data-testid="language-switcher"
-        className="text-(--muted) opacity-40 hover:opacity-70 transition-opacity duration-200 focus:outline-hidden text-[10px] tracking-widest uppercase font-content"
+        className="text-(--muted) hover:text-(--text) transition-colors duration-200 text-[11px] tracking-widest uppercase font-content"
         aria-label={t(UI_KEYS.LANGUAGE_SWITCHER_SWITCH_TO, UI_DEFAULTS[UI_KEYS.LANGUAGE_SWITCHER_SWITCH_TO], { name: other.name })}
       >
         {locale.toUpperCase()}
@@ -27,8 +27,8 @@ export default function LanguageSwitcher() {
       value={locale}
       onChange={e => setLocale(e.target.value)}
       data-testid="language-switcher"
-      className="bg-(--field) text-(--muted) focus:outline-hidden text-[10px] tracking-widest uppercase font-content cursor-pointer"
-      aria-label="Select language"
+      className="bg-(--field) text-(--muted) text-[11px] tracking-widest uppercase font-content cursor-pointer"
+      aria-label={t(UI_KEYS.LANGUAGE_SWITCHER_SELECT, UI_DEFAULTS[UI_KEYS.LANGUAGE_SWITCHER_SELECT])}
     >
       {languages.map(l => (
         <option key={l.code} value={l.code}>{l.name || l.code.toUpperCase()}</option>

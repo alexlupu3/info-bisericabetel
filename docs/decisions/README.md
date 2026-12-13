@@ -77,3 +77,4 @@ Metadata is a bullet list directly under the title. Do not use YAML front matter
 | [ADR-030](ADR-030-share-image-as-is-and-light-brand.md) | Share images show the item's picture as is (no letter-box); the hub brand image is light `#e6e6ea` | Accepted |
 | [ADR-031](ADR-031-admin-refresh-token-sessions.md) | Admin sessions: 15-minute access JWT plus a rotating refresh-token cookie stored hashed in `admin_sessions` | Accepted |
 | [ADR-032](ADR-032-tiptap-markdown-editor-in-admin.md) | Visual Markdown editor (TipTap) in the admin; values stay Markdown | Accepted |
+| [ADR-033](ADR-033-derived-accent-ink-and-ring.md) | Accent text and focus colours are derived from `sites.accent` (`--accent-ink`, `--accent-ring`) to meet contrast | Accepted |

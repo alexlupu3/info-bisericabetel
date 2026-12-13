@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { X } from 'lucide-react'
 import { useTopDialogElement } from '../components/ui/DialogStackContext'
 
 type ToastType = 'success' | 'error'
@@ -18,11 +19,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   // the top-most dialog so they stay visible (FR-109, ADR-027).
   const topDialog = useTopDialogElement()
 
+  const dismiss = useCallback((id: number) => setToasts(t => t.filter(x => x.id !== id)), [])
+
+  // Success toasts leave after 3 s; errors stay until closed, so they can be read (FR-132).
   const toast = useCallback((message: string, type: ToastType = 'success') => {
     const id = ++nextId.current
     setToasts(t => [...t, { id, message, type }])
-    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3000)
-  }, [])
+    if (type !== 'error') setTimeout(() => dismiss(id), 3000)
+  }, [dismiss])
 
   // Phones: above the FAB, full width minus 1 rem gutters, right-aligned (FR-109).
   const stack = (
@@ -40,10 +44,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           role={t.type === 'error' ? 'alert' : 'status'}
           className={`pointer-events-auto max-w-full px-4 py-3 text-xs font-content tracking-wide theme-overlay animate-fade-in
             ${t.type === 'error'
-              ? 'text-(--danger)'
+              ? 'flex items-start gap-3 text-(--danger)'
               : 'text-(--text)'
             }`}>
-          {t.message}
+          {t.type === 'error' ? (
+            <>
+              <span className="min-w-0">{t.message}</span>
+              <button type="button" onClick={() => dismiss(t.id)} aria-label="Închide mesajul"
+                data-testid="toast-close"
+                className="-my-1 -mr-2 p-1 shrink-0 text-(--muted) hover:text-(--text) transition-colors">
+                <X size={14} aria-hidden="true" />
+              </button>
+            </>
+          ) : t.message}
         </div>
       ))}
     </div>

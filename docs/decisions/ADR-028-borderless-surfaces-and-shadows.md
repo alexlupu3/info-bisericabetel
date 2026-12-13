@@ -30,3 +30,7 @@ Both interfaces share the light/dark surface tokens in `packages/app/src/index.c
 The recessed input fill intentionally has less than 3:1 contrast against its surroundings. Under WCAG 1.4.11, when that fill is necessary to identify a control, the fill alone does not meet the required non-text contrast. Visible labels/placeholders, a focus outline and a focus-only bottom line improve identification but do not establish compliance for the resting input boundary. This is an accepted design trade-off, not a claim of WCAG 1.4.11 conformance; future accessibility review may require a stronger resting cue.
 
 Forced colours is a deliberate exception to the borderless theme. Browser regression tests cover light/dark public and admin cards, fields, overlays and focus behaviour; visual QA remains necessary when adding new components.
+
+## Update History
+
+- 2026-12-13: Focus outlines, the focus line on text inputs and the selected-state bar now use the derived `--accent-ring` shade instead of the raw accent ([ADR-033](ADR-033-derived-accent-ink-and-ring.md)). The resting field-edge contrast trade-off above is unchanged.

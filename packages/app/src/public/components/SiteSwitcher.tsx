@@ -39,11 +39,11 @@ export default function SiteSwitcher({ activeSite, accent, onSelect }: Props) {
       <button
         data-testid="site-switcher-trigger"
         onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-2 text-xs tracking-widest uppercase text-(--muted) hover:text-(--text) transition-colors duration-150 focus:outline-hidden"
+        className="flex items-center gap-2 text-xs tracking-widest uppercase text-(--muted) hover:text-(--text) transition-colors duration-150"
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <span style={activeSite ? { color: accent } : undefined}>{activeLabel}</span>
+        <span className={activeSite ? 'text-(--accent-ink)' : undefined}>{activeLabel}</span>
         <ChevronDown open={open} />
       </button>
 
@@ -111,7 +111,7 @@ function SiteOption({
       aria-pressed={active}
       className={[
         'w-full text-left px-4 py-2 text-xs tracking-widest uppercase',
-        'transition-colors duration-150 focus:outline-hidden ',
+        'transition-colors duration-150 ',
         active ? 'theme-selected text-(--text)' : 'text-(--muted) hover:text-(--text)',
       ].join(' ')}
     >
