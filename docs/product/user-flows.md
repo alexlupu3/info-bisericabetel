@@ -94,7 +94,7 @@ Member-facing flows come first, followed by admin flows.
   - The admin opens the duplicate to fill in the missing image (if applicable) and make any other adjustments before publishing
 - Success state: the duplicate is created in draft state, is editable, and does not appear on the public hub until the admin publishes it
 - Failure or edge states:
-  - Original item not found (deleted between page load and click) — API returns 404; the admin sees an error toast
+  - Original item not found (deleted between page load and click) — API returns 404; the admin sees an error toast, which stays until closed (success toasts disappear after 3 s)
   - The duplicate inherits `expiresAt` from the original — if the original was near expiry, the duplicate may also be near expiry; the admin should review the dates after duplication
 
 ### Flow 7 (Admin) — Analyzing a specific historical date range in the analytics dashboard
