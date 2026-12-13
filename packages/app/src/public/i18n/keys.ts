@@ -47,6 +47,8 @@ export const UI_KEYS = {
   // Spec 10 — rendered server-side by the series feed
   FEED_TITLE_SERIES: 'feed.title.series',
   FEED_DESCRIPTION_SERIES: 'feed.description.series',
+  // Accessibility fixes (FR-132)
+  LANGUAGE_SWITCHER_SELECT: 'languageSwitcher.select',
 } as const
 
 export { UI_DEFAULTS } from '@betel/shared'

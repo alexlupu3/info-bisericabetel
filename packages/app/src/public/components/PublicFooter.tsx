@@ -32,7 +32,7 @@ function ThemeToggle({ theme, onToggle }: { theme: 'light' | 'dark'; onToggle: (
     <button
       onClick={onToggle}
       aria-label={theme === 'dark' ? t(UI_KEYS.THEME_LIGHT, UI_DEFAULTS[UI_KEYS.THEME_LIGHT]) : t(UI_KEYS.THEME_DARK, UI_DEFAULTS[UI_KEYS.THEME_DARK])}
-      className="text-(--muted) opacity-40 hover:opacity-70 transition-opacity duration-200 focus:outline-hidden"
+      className="text-(--muted) hover:text-(--text) transition-colors duration-200"
     >
       {theme === 'dark' ? (
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

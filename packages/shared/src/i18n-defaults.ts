@@ -51,6 +51,7 @@ export const UI_DEFAULTS = {
   'series.metaFallback': '{name} — Biserica Betel',
   'feed.title.series': '{series} — Biserica Betel',
   'feed.description.series': 'Evenimentele care urmează din seria {series}',
+  'languageSwitcher.select': 'Alege limba',
 } as const
 
 export type UiKey = keyof typeof UI_DEFAULTS
