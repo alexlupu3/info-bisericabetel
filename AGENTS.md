@@ -59,6 +59,8 @@ Ports: Vite 5173, local API 3100, container 80. Every environment variable is do
 
 Testing reality: every Cypress spec stubs the API with `cy.intercept`, so the API does not need to run for `pnpm test`, and backend behaviour is **not** covered by the suite. `pnpm test:unit` covers pure helpers only (e.g. `services/time.ts`, `services/rss.ts`, `packages/shared/src/event-time.ts`); routes and SQL are untested. Verify API changes manually (or add tests that exercise them) and say so in your report.
 
+Any `/api/*` request a spec leaves un-stubbed gets a 404 from a catch-all in `cypress/support/e2e.ts` and shows as an `unstubbed` entry in the Cypress command log. It never reaches :3100, so the suite behaves the same whether or not `pnpm dev:api` is running. Stubs in a spec override the catch-all. A spy-only `cy.intercept(...).as()` therefore sees a 404 unless the spec adds a response.
+
 ## Database migrations
 
 There is no drizzle-kit. To change the schema:
