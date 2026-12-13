@@ -25,19 +25,19 @@ export default function MediaLibraryModal({ onSelect, onClose }: {
       onRequestClose={onClose}
     >
       <DialogBody>
-        {isLoading && <p className="text-sm font-content text-[var(--muted)]">Se încarcă…</p>}
+        {isLoading && <p className="text-sm font-content text-(--muted)">Se încarcă…</p>}
         {!isLoading && (data?.media.length ?? 0) === 0 && (
-          <p className="text-sm font-content text-[var(--muted)]">Nu există imagini în bibliotecă.</p>
+          <p className="text-sm font-content text-(--muted)">Nu există imagini în bibliotecă.</p>
         )}
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
           {data?.media.map(m => (
             <button key={m.id} type="button" onClick={() => onSelect(m.url)}
               data-testid={`media-library-item-${m.id}`}
-              className="theme-secondary hover:bg-[var(--surface-3)] transition-colors group flex flex-col text-left">
-              <div className="aspect-square overflow-hidden bg-[var(--surface)]">
+              className="theme-secondary hover:bg-(--surface-3) transition-colors group flex flex-col text-left">
+              <div className="aspect-square overflow-hidden bg-(--surface)">
                 <img src={m.url} alt={m.originalName} className="w-full h-full object-cover group-hover:opacity-80 transition-opacity" loading="lazy" />
               </div>
-              <p className="p-1.5 text-xs font-content text-[var(--muted)] truncate">{m.originalName || m.filename}</p>
+              <p className="p-1.5 text-xs font-content text-(--muted) truncate">{m.originalName || m.filename}</p>
             </button>
           ))}
         </div>

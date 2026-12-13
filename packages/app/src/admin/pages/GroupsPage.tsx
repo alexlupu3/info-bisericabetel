@@ -23,7 +23,7 @@ export default function GroupsPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Grupuri</h1>
-          <p className="text-xs font-content text-[var(--muted)] mt-1">
+          <p className="text-xs font-content text-(--muted) mt-1">
             Grupează mai multe elemente de conținut sub un titlu comun.
           </p>
         </div>
@@ -31,7 +31,7 @@ export default function GroupsPage() {
           onClick={() => setCreating(true)}
           data-testid="create-group-btn"
           className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                     hover:bg-[var(--surface-3)] hover:text-[var(--accent)] transition-colors">
+                     hover:bg-(--surface-3) hover:text-(--accent) transition-colors">
           + Adaugă
         </button>
       </div>
@@ -44,10 +44,10 @@ export default function GroupsPage() {
         />
       )}
 
-      {isLoading && <p className="text-[var(--muted)] font-content text-sm">Se încarcă…</p>}
+      {isLoading && <p className="text-(--muted) font-content text-sm">Se încarcă…</p>}
 
       {!isLoading && groups.length === 0 && (
-        <p className="text-[var(--muted)] font-content text-sm" data-testid="groups-empty">
+        <p className="text-(--muted) font-content text-sm" data-testid="groups-empty">
           Niciun grup creat încă.
         </p>
       )}
@@ -62,7 +62,7 @@ export default function GroupsPage() {
       </ul>
 
       {groups.length > 0 && (
-        <p className="mt-6 text-xs font-content text-[var(--muted)]">
+        <p className="mt-6 text-xs font-content text-(--muted)">
           Pentru a atribui un grup unui element de conținut, editează elementul și selectează grupul din câmpul „Grup".
         </p>
       )}
@@ -76,15 +76,15 @@ function GroupRow({ group, onDelete }: { group: Group; onDelete: () => void }) {
         data-testid={`group-row-${group.id}`}>
       <span className="flex-1 text-sm font-content">{group.title}</span>
       {group.sites.length > 0 && (
-        <span className="text-xs font-content text-[var(--muted)] flex-shrink-0">
+        <span className="text-xs font-content text-(--muted) shrink-0">
           {group.sites.join(', ')}
         </span>
       )}
-      <span className="text-xs font-content text-[var(--muted)] flex-shrink-0 font-mono">
+      <span className="text-xs font-content text-(--muted) shrink-0 font-mono">
         {group.id.slice(0, 8)}
       </span>
       <button onClick={onDelete}
-        className="text-xs font-content text-[var(--muted)] hover:text-[var(--danger)] transition-colors flex-shrink-0">
+        className="text-xs font-content text-(--muted) hover:text-(--danger) transition-colors shrink-0">
         Șterge
       </button>
     </li>
@@ -114,17 +114,17 @@ function CreateGroupForm({ availableSites, onClose, onCreated }: { availableSite
 
   return (
     <div className="theme-card p-4 mb-6 space-y-3" data-testid="create-group-form">
-      {error && <p className="text-[var(--danger)] text-sm font-content">{error}</p>}
+      {error && <p className="text-(--danger) text-sm font-content">{error}</p>}
       <div>
-        <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Titlu *</label>
+        <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Titlu *</label>
         <input value={title} onChange={e => setTitle(e.target.value)}
           placeholder="ex. Anunțuri duminică"
           data-testid="create-group-title"
-          className="w-full bg-[var(--field)] px-3 py-2 text-base font-content" />
+          className="w-full bg-(--field) px-3 py-2 text-base font-content" />
       </div>
       {availableSites.length > 0 && (
         <div>
-          <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-2">
+          <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-2">
             Locații <span className="normal-case">(gol = toate)</span>
           </label>
           <div className="flex gap-4">
@@ -133,7 +133,7 @@ function CreateGroupForm({ availableSites, onClose, onCreated }: { availableSite
                 <input type="checkbox" checked={selectedSites.includes(s.slug)}
                   onChange={() => toggle(s.slug)}
                   data-testid={`group-site-${s.slug}`}
-                  className="accent-[var(--accent)]" />
+                  className="accent-(--accent)" />
                 <span className="text-xs font-content">{s.name}</span>
               </label>
             ))}
@@ -144,11 +144,11 @@ function CreateGroupForm({ availableSites, onClose, onCreated }: { availableSite
         <button onClick={submit} disabled={busy || !title}
           data-testid="create-group-submit"
           className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                     hover:bg-[var(--surface-3)] transition-colors disabled:opacity-40">
+                     hover:bg-(--surface-3) transition-colors disabled:opacity-40">
           {busy ? 'Se creează…' : 'Creează'}
         </button>
         <button onClick={onClose}
-          className="px-4 py-2 text-xs tracking-widest uppercase font-content text-[var(--muted)]">
+          className="px-4 py-2 text-xs tracking-widest uppercase font-content text-(--muted)">
           Anulează
         </button>
       </div>

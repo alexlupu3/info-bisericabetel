@@ -40,11 +40,11 @@ function SiteCircles({ sites, exclusiveSite, availableSites }: { sites: string[]
       <div
         data-testid={`exclusive-badge-${exclusiveSite}`}
         title={`Exclusiv ${site?.name ?? exclusiveSite}`}
-        className="flex gap-1 flex-shrink-0 items-center hidden sm:flex"
+        className="flex gap-1 shrink-0 items-center hidden sm:flex"
       >
         <Lock className="w-3 h-3" style={{ color: 'var(--muted)' }} />
         <span
-          className="w-2.5 h-2.5 rounded-full flex-shrink-0 cursor-default"
+          className="w-2.5 h-2.5 rounded-full shrink-0 cursor-default"
           style={{ backgroundColor: site?.accent ?? '#888' }}
         />
       </div>
@@ -52,14 +52,14 @@ function SiteCircles({ sites, exclusiveSite, availableSites }: { sites: string[]
   }
   if (sites.length === 0) return null
   return (
-    <div className="flex gap-1 flex-shrink-0 items-center hidden sm:flex">
+    <div className="flex gap-1 shrink-0 items-center hidden sm:flex">
       {sites.map(slug => {
         const site = availableSites.find(s => s.slug === slug)
         return (
           <span
             key={slug}
             title={site?.name ?? slug}
-            className="w-2.5 h-2.5 rounded-full flex-shrink-0 cursor-default"
+            className="w-2.5 h-2.5 rounded-full shrink-0 cursor-default"
             style={{ backgroundColor: site?.accent ?? '#888' }}
           />
         )
@@ -570,7 +570,7 @@ export default function ContentPage() {
               data-testid="toggle-all-groups-btn"
               title={allGroupsCollapsed ? 'Extinde toate grupurile' : 'Restrânge toate grupurile'}
               className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                         hover:bg-[var(--surface-3)] hover:text-[var(--accent)] transition-colors">
+                         hover:bg-(--surface-3) hover:text-(--accent) transition-colors">
               {allGroupsCollapsed ? <><ChevronDown size={14} className="inline" /> Extinde toate</> : <><ChevronUp size={14} className="inline" /> Restrânge toate</>}
             </button>
           )}
@@ -578,20 +578,20 @@ export default function ContentPage() {
             onClick={() => dialogs.open({ kind: 'newGroup' })}
             data-testid="create-group-btn"
             className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                       hover:bg-[var(--surface-3)] hover:text-[var(--accent)] transition-colors">
+                       hover:bg-(--surface-3) hover:text-(--accent) transition-colors">
             + Grup nou
           </button>
           <button
             onClick={() => dialogs.open({ kind: 'create', groupId: null })}
             data-testid="create-content-btn"
             className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                       hover:bg-[var(--surface-3)] hover:text-[var(--accent)] transition-colors">
+                       hover:bg-(--surface-3) hover:text-(--accent) transition-colors">
             + Adaugă
           </button>
         </div>
       </div>
 
-      {isLoading && <p className="text-[var(--muted)] font-content text-sm">Se încarcă…</p>}
+      {isLoading && <p className="text-(--muted) font-content text-sm">Se încarcă…</p>}
 
       <DndContext sensors={sensors} collisionDetection={closestCenter}
         onDragStart={handleDragStart} onDragOver={handleDragOver} onDragEnd={handleDragEnd}>
@@ -744,7 +744,7 @@ function SortableGroupBlock({ entry, availableSites, isCollapsed, onToggleCollap
          data-highlight={highlightedId === entry.id ? 'true' : undefined}>
       <div className="flex items-center gap-2 px-3 py-2 theme-divider">
         <button ref={setActivatorNodeRef} {...listeners} {...attributes}
-          className="flex-shrink-0 cursor-grab active:cursor-grabbing text-[var(--muted)] hover:text-[var(--text)] transition-colors p-1"
+          className="shrink-0 cursor-grab active:cursor-grabbing text-(--muted) hover:text-(--text) transition-colors p-1"
           aria-label="Reordonează grup">
           <GripVertical size={16} />
         </button>
@@ -752,20 +752,20 @@ function SortableGroupBlock({ entry, availableSites, isCollapsed, onToggleCollap
           onClick={onToggleCollapse}
           data-testid={`collapse-toggle-${entry.id}`}
           aria-label={isCollapsed ? 'Extinde grup' : 'Restrânge grup'}
-          className="flex-shrink-0 text-[var(--muted)] hover:text-[var(--text)] transition-colors p-1 text-xs leading-none">
+          className="shrink-0 text-(--muted) hover:text-(--text) transition-colors p-1 text-xs leading-none">
           {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
         </button>
         <button
           onClick={onEditGroup}
           data-testid={`group-name-${entry.id}`}
-          className="flex-1 text-xs tracking-widest uppercase font-content font-bold text-left hover:text-[var(--accent)] transition-colors cursor-pointer"
+          className="flex-1 text-xs tracking-widest uppercase font-content font-bold text-left hover:text-(--accent) transition-colors cursor-pointer"
         >{entry.title}</button>
         <SiteCircles sites={entry.sites} exclusiveSite={null} availableSites={availableSites} />
         <button
           onClick={onSortChronological}
           data-testid={`group-sort-chronological-${entry.id}`}
           title="Sortează cronologic"
-          className="text-[var(--muted)] hover:text-[var(--text)] transition-colors p-1"
+          className="text-(--muted) hover:text-(--text) transition-colors p-1"
           aria-label="Sortează cronologic"
         >
           <ArrowUpDown size={14} />
@@ -774,7 +774,7 @@ function SortableGroupBlock({ entry, availableSites, isCollapsed, onToggleCollap
           onClick={onAddContent}
           data-testid={`group-add-content-${entry.id}`}
           title="Adaugă conținut în grup"
-          className="text-[var(--muted)] hover:text-[var(--text)] transition-colors p-1"
+          className="text-(--muted) hover:text-(--text) transition-colors p-1"
           aria-label="Adaugă conținut în grup"
         >
           <Plus size={14} />
@@ -784,7 +784,7 @@ function SortableGroupBlock({ entry, availableSites, isCollapsed, onToggleCollap
 
       {!isCollapsed && (
         <SortableContext items={entry.items.map(i => i.id)} strategy={verticalListSortingStrategy}>
-          <ul ref={setBodyRef} className="min-h-[2.5rem] flex flex-col gap-2 p-2" data-testid={`container-${entry.id}`}>
+          <ul ref={setBodyRef} className="min-h-10 flex flex-col gap-2 p-2" data-testid={`container-${entry.id}`}>
             {entry.items.map(item => (
               <SortableContentRow
                 key={item.id} item={item}
@@ -801,7 +801,7 @@ function SortableGroupBlock({ entry, availableSites, isCollapsed, onToggleCollap
               />
             ))}
             {entry.items.length === 0 && (
-              <li className="px-4 py-3 text-xs font-content text-[var(--muted)] italic">
+              <li className="px-4 py-3 text-xs font-content text-(--muted) italic">
                 Trage elemente de conținut aici
               </li>
             )}
@@ -838,11 +838,11 @@ function ItemContextMenu({ itemId, onEdit, onDelete, onPublish, onArchive, onDup
   }, [open])
 
   return (
-    <div ref={ref} className="relative flex-shrink-0">
+    <div ref={ref} className="relative shrink-0">
       <button
         data-testid={`item-menu-trigger-${itemId}`}
         onClick={() => setOpen(v => !v)}
-        className="text-[var(--muted)] hover:text-[var(--text)] transition-colors p-1"
+        className="text-(--muted) hover:text-(--text) transition-colors p-1"
         aria-label="Opțiuni"
       >
         <Settings size={14} />
@@ -853,7 +853,7 @@ function ItemContextMenu({ itemId, onEdit, onDelete, onPublish, onArchive, onDup
             <button
               data-testid={`item-menu-publish-${itemId}`}
               onClick={() => { setOpen(false); onPublish() }}
-              className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-[var(--bg)] text-[var(--success)] transition-colors"
+              className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-(--bg) text-(--success) transition-colors"
             >
               Publică
             </button>
@@ -862,7 +862,7 @@ function ItemContextMenu({ itemId, onEdit, onDelete, onPublish, onArchive, onDup
             <button
               data-testid={`item-menu-hide-${itemId}`}
               onClick={() => { setOpen(false); onArchive() }}
-              className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-[var(--bg)] text-[var(--warning)] transition-colors"
+              className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-(--bg) text-(--warning) transition-colors"
             >
               Ascunde
             </button>
@@ -870,21 +870,21 @@ function ItemContextMenu({ itemId, onEdit, onDelete, onPublish, onArchive, onDup
           <button
             data-testid={`item-menu-edit-${itemId}`}
             onClick={() => { setOpen(false); onEdit() }}
-            className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-[var(--bg)] text-[var(--text)] transition-colors"
+            className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-(--bg) text-(--text) transition-colors"
           >
             Editează
           </button>
           <button
             data-testid={`item-menu-duplicate-${itemId}`}
             onClick={() => { setOpen(false); onDuplicate() }}
-            className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-[var(--bg)] text-[var(--text)] transition-colors"
+            className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-(--bg) text-(--text) transition-colors"
           >
             Duplică
           </button>
           <button
             data-testid={`item-menu-delete-${itemId}`}
             onClick={() => { setOpen(false); onDelete() }}
-            className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-[var(--bg)] text-[var(--danger)] transition-colors"
+            className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-(--bg) text-(--danger) transition-colors"
           >
             Șterge
           </button>
@@ -916,11 +916,11 @@ function GroupContextMenu({ groupId, onEdit, onDelete }: {
   }, [open])
 
   return (
-    <div ref={ref} className="relative flex-shrink-0">
+    <div ref={ref} className="relative shrink-0">
       <button
         data-testid={`group-menu-trigger-${groupId}`}
         onClick={() => setOpen(v => !v)}
-        className="text-[var(--muted)] hover:text-[var(--text)] transition-colors p-1"
+        className="text-(--muted) hover:text-(--text) transition-colors p-1"
         aria-label="Opțiuni grup"
       >
         <Settings size={14} />
@@ -930,14 +930,14 @@ function GroupContextMenu({ groupId, onEdit, onDelete }: {
           <button
             data-testid={`group-menu-edit-${groupId}`}
             onClick={() => { setOpen(false); onEdit() }}
-            className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-[var(--bg)] text-[var(--text)] transition-colors"
+            className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-(--bg) text-(--text) transition-colors"
           >
             Editează
           </button>
           <button
             data-testid={`group-menu-delete-${groupId}`}
             onClick={() => { setOpen(false); onDelete() }}
-            className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-[var(--bg)] text-[var(--danger)] transition-colors"
+            className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-(--bg) text-(--danger) transition-colors"
           >
             Șterge grup
           </button>
@@ -967,41 +967,41 @@ function SortableContentRow({ item, dragData, groupItems, availableSites = [], h
     useSortable({ id: item.id, data: { ...dragData, contentType: item.type } })
 
   const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.3 : 1 }
-  const stateColor = item.state === 'published' ? 'text-[var(--success)]'
-    : item.state === 'archived' ? 'text-[var(--muted)]'
-    : item.state === 'deleted' ? 'text-[var(--danger)]' : 'text-[var(--warning)]'
+  const stateColor = item.state === 'published' ? 'text-(--success)'
+    : item.state === 'archived' ? 'text-(--muted)'
+    : item.state === 'deleted' ? 'text-(--danger)' : 'text-(--warning)'
   const past = isItemPast(item)
 
   return (
     <li ref={setNodeRef} style={style}
-        className="flex items-center gap-4 theme-card bg-[var(--surface)] px-4 py-3"
+        className="flex items-center gap-4 theme-card bg-(--surface) px-4 py-3"
         data-testid={`content-row-${item.id}`}
         data-highlight={highlighted ? 'true' : undefined}>
       <button ref={setActivatorNodeRef} {...listeners} {...attributes}
         data-testid={`drag-handle-${item.id}`}
-        className="flex-shrink-0 cursor-grab active:cursor-grabbing text-[var(--muted)] hover:text-[var(--text)] transition-colors p-1"
+        className="shrink-0 cursor-grab active:cursor-grabbing text-(--muted) hover:text-(--text) transition-colors p-1"
         aria-label="Reordonează">
         <GripVertical size={16} />
       </button>
-      <span title={item.type} className="w-8 flex-shrink-0 flex items-center text-[var(--muted)]"><ContentTypeIcon type={item.type} /></span>
+      <span title={item.type} className="w-8 shrink-0 flex items-center text-(--muted)"><ContentTypeIcon type={item.type} /></span>
       <button
         onClick={onEdit}
         data-testid={`content-name-${item.id}`}
-        className="flex-1 text-sm font-content truncate text-left hover:text-[var(--accent)] transition-colors cursor-pointer"
+        className="flex-1 text-sm font-content truncate text-left hover:text-(--accent) transition-colors cursor-pointer"
       >
         {(item.data as any).title ?? (item.data as any).name ?? (item.data as any).url ?? item.id}
       </button>
       {past && (
         <span
           data-testid={`past-badge-${item.id}`}
-          className="hidden sm:inline flex-shrink-0 text-xs font-content uppercase tracking-widest text-[var(--warning)]"
+          className="hidden sm:inline shrink-0 text-xs font-content uppercase tracking-widest text-(--warning)"
           title="Conținut din trecut"
         >
           expirat
         </span>
       )}
       <SiteCircles sites={item.sites} exclusiveSite={item.exclusiveSite} availableSites={availableSites} />
-      <div className="flex items-center gap-2 flex-shrink-0">
+      <div className="flex items-center gap-2 shrink-0">
         <span className={`hidden sm:inline text-xs font-content uppercase tracking-widest ${stateColor}`}>{item.state}</span>
         <button
           role="switch"
@@ -1009,9 +1009,9 @@ function SortableContentRow({ item, dragData, groupItems, availableSites = [], h
           data-testid={`publish-toggle-${item.id}`}
           onClick={onTogglePublish}
           title={item.state === 'published' ? 'Depublică' : 'Publică'}
-          className={`relative inline-flex h-5 w-9 p-0.5 flex-shrink-0 cursor-pointer
-            transition-colors duration-200 focus:outline-none
-            ${item.state === 'published' ? 'bg-green-500' : 'bg-[var(--surface-2)]'}`}
+          className={`relative inline-flex h-5 w-9 p-0.5 shrink-0 cursor-pointer
+            transition-colors duration-200 focus:outline-hidden
+            ${item.state === 'published' ? 'bg-green-500' : 'bg-(--surface-2)'}`}
         >
           <span
             className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200
@@ -1020,7 +1020,7 @@ function SortableContentRow({ item, dragData, groupItems, availableSites = [], h
         </button>
       </div>
       {groupItems && <GroupPinToggle item={item} />}
-      <div className="flex items-center gap-2 flex-shrink-0">
+      <div className="flex items-center gap-2 shrink-0">
         <ItemContextMenu
           itemId={item.id}
           onEdit={onEdit}
@@ -1038,15 +1038,15 @@ function SortableContentRow({ item, dragData, groupItems, availableSites = [], h
 // ── Drag overlays ──────────────────────────────────────────────────────────────
 
 function ContentRowOverlay({ item }: { item: ContentItem }) {
-  const stateColor = item.state === 'published' ? 'text-[var(--success)]'
-    : item.state === 'archived' ? 'text-[var(--muted)]'
-    : item.state === 'deleted' ? 'text-[var(--danger)]' : 'text-[var(--warning)]'
+  const stateColor = item.state === 'published' ? 'text-(--success)'
+    : item.state === 'archived' ? 'text-(--muted)'
+    : item.state === 'deleted' ? 'text-(--danger)' : 'text-(--warning)'
   return (
     <li className="flex items-center gap-4 theme-selected px-4 py-3 opacity-90 list-none">
-      <span className="flex-shrink-0 text-[var(--muted)] p-1"><GripVertical size={16} /></span>
-      <span title={item.type} className="w-8 flex-shrink-0 flex items-center text-[var(--muted)]"><ContentTypeIcon type={item.type} /></span>
+      <span className="shrink-0 text-(--muted) p-1"><GripVertical size={16} /></span>
+      <span title={item.type} className="w-8 shrink-0 flex items-center text-(--muted)"><ContentTypeIcon type={item.type} /></span>
       <span className="flex-1 text-sm font-content truncate">{(item.data as any).title ?? (item.data as any).name ?? (item.data as any).url ?? item.id}</span>
-      <span className={`text-xs font-content uppercase tracking-widest flex-shrink-0 ${stateColor}`}>{item.state}</span>
+      <span className={`text-xs font-content uppercase tracking-widest shrink-0 ${stateColor}`}>{item.state}</span>
     </li>
   )
 }
@@ -1055,7 +1055,7 @@ function GroupBlockOverlay({ title }: { title: string }) {
   return (
     <div className="theme-selected opacity-90">
       <div className="flex items-center gap-2 px-3 py-2">
-        <span className="text-[var(--muted)] p-1"><GripVertical size={16} /></span>
+        <span className="text-(--muted) p-1"><GripVertical size={16} /></span>
         <span className="text-xs tracking-widest uppercase font-content font-bold">{title}</span>
       </div>
     </div>

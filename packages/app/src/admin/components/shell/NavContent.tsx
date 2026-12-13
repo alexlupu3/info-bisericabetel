@@ -62,7 +62,7 @@ export function NavMenu({ role, collapsed, onLinkClick, activeLinkRef }: {
               id={headingId}
               className={collapsed
                 ? 'sr-only'
-                : 'px-5 mb-1 text-[10px] tracking-[0.2em] uppercase font-content text-[var(--muted)]'}
+                : 'px-5 mb-1 text-[10px] tracking-[0.2em] uppercase font-content text-(--muted)'}
             >
               {g.label}
             </h2>
@@ -84,7 +84,7 @@ function FooterButton({ collapsed, icon: Icon, label, testId, onClick, href }: {
 }) {
   const tip = useRailTooltip(collapsed)
   const content = (<>
-    <Icon size={16} aria-hidden="true" className="flex-shrink-0" />
+    <Icon size={16} aria-hidden="true" className="shrink-0" />
     <RowLabel collapsed={collapsed}>{label}</RowLabel>
   </>)
   return (
@@ -139,7 +139,7 @@ export function NavFooter({ user, collapsed, onLogout }: { user: User; collapsed
         {collapsed ? (
           <span
             className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold uppercase
-              ${superAdmin ? 'theme-selected text-[var(--accent)]' : 'theme-card text-[var(--muted)]'}`}
+              ${superAdmin ? 'theme-selected text-(--accent)' : 'theme-card text-(--muted)'}`}
           >
             <span aria-hidden="true">{user.email.charAt(0)}</span>
             <span className="sr-only">{user.email}, {roleLabel}</span>
@@ -148,8 +148,8 @@ export function NavFooter({ user, collapsed, onLogout }: { user: User; collapsed
           <span className="flex-1 min-w-0 truncate text-xs font-content" data-testid="nav-user-email">{user.email}</span>
           <span
             data-testid="nav-user-role"
-            className={`flex-shrink-0 px-1.5 py-0.5 text-[10px] tracking-wider uppercase font-content
-              ${superAdmin ? 'theme-selected text-[var(--accent)]' : 'theme-card text-[var(--muted)]'}`}
+            className={`shrink-0 px-1.5 py-0.5 text-[10px] tracking-wider uppercase font-content
+              ${superAdmin ? 'theme-selected text-(--accent)' : 'theme-card text-(--muted)'}`}
           >
             {roleLabel}
           </span>

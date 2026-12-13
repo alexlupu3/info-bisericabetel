@@ -8,9 +8,9 @@ export function rowClass(collapsed: boolean, active = false) {
   return `group relative flex items-center gap-3 h-10 w-full text-xs tracking-widest uppercase font-content transition-colors
     ${collapsed ? 'justify-center px-0' : 'px-5'}
     ${active
-      ? 'font-bold text-[var(--text)] before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:bg-[var(--accent)]'
-      : 'text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]'}
-    focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]`
+      ? 'font-bold text-(--text) before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:bg-(--accent)'
+      : 'text-(--muted) hover:text-(--text) hover:bg-(--surface-2)'}
+    focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--accent)`
 }
 
 /** Label that becomes visually hidden (but stays the accessible name) in the rail. */
@@ -58,7 +58,7 @@ export default function SidebarLink({ id, to, label, icon: Icon, collapsed, link
         className={({ isActive }) => rowClass(collapsed, isActive)}
       >
         {({ isActive }) => (<>
-          <Icon size={16} aria-hidden="true" className={`flex-shrink-0 ${isActive ? 'text-[var(--accent)]' : ''}`} />
+          <Icon size={16} aria-hidden="true" className={`shrink-0 ${isActive ? 'text-(--accent)' : ''}`} />
           <RowLabel collapsed={collapsed}>{label}</RowLabel>
         </>)}
       </NavLink>

@@ -36,7 +36,7 @@ export default function GroupPinToggle({ item }: { item: ContentItem }) {
   })
 
   return (
-    <div className="flex items-center gap-2 flex-shrink-0">
+    <div className="flex items-center gap-2 shrink-0">
       {/* Icon only: an outline pin, filled once pinned. The name stays constant for screen
           readers; aria-pressed says whether it is on. */}
       <button
@@ -47,7 +47,7 @@ export default function GroupPinToggle({ item }: { item: ContentItem }) {
         onClick={() => mutation.mutate(!pinned)}
         title="Apare primul în previzualizarea grupului pe telefon"
         className={`inline-flex items-center justify-center w-7 h-7 transition-colors
-          ${pinned ? 'text-[var(--accent)]' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}
+          ${pinned ? 'text-(--accent)' : 'text-(--muted) hover:text-(--text)'}`}
       >
         <Pin size={15} aria-hidden="true" fill={pinned ? 'currentColor' : 'none'} />
       </button>

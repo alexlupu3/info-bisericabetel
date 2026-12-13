@@ -59,7 +59,7 @@ function CustomTooltip({
   const showBreakdown = metric === 'clicks' && breakdown && breakdown.length > 0
   return (
     <div className="theme-overlay px-3 py-2 text-xs font-content">
-      <p className="text-[var(--text)] mb-1">{label}</p>
+      <p className="text-(--text) mb-1">{label}</p>
       {payload.map((entry) => (
         <p key={entry.name} style={{ color: entry.color }}>
           {entry.name}: {entry.value.toLocaleString('ro-RO')}
@@ -71,14 +71,14 @@ function CustomTooltip({
             <div
               key={item.itemId ?? `unknown-${i}`}
               data-testid="breakdown-item"
-              className="flex justify-between gap-3 text-[var(--muted)]"
+              className="flex justify-between gap-3 text-(--muted)"
             >
-              <span className="max-w-[14rem] truncate">{item.title}</span>
+              <span className="max-w-56 truncate">{item.title}</span>
               <span className="tabular-nums">{item.clicks.toLocaleString('ro-RO')}</span>
             </div>
           ))}
           {otherClicks > 0 && (
-            <div className="flex justify-between gap-3 text-[var(--muted)] italic">
+            <div className="flex justify-between gap-3 text-(--muted) italic">
               <span>+ alte linkuri</span>
               <span className="tabular-nums">{otherClicks.toLocaleString('ro-RO')}</span>
             </div>

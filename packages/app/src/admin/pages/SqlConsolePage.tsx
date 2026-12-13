@@ -20,7 +20,7 @@ function toSqlError(err: unknown): SqlQueryError {
 }
 
 function formatCell(value: unknown) {
-  if (value === null || value === undefined) return <span className="text-[var(--muted)] italic">NULL</span>
+  if (value === null || value === undefined) return <span className="text-(--muted) italic">NULL</span>
   if (typeof value === 'object') return JSON.stringify(value)
   return String(value)
 }
@@ -29,9 +29,9 @@ function formatCell(value: unknown) {
 function ErrorLocation({ query, line, column }: { query: string; line: number; column: number }) {
   const text = query.split('\n')[line - 1] ?? ''
   return (
-    <pre data-testid="sql-error-location" className="font-mono text-xs mt-3 overflow-x-auto text-[var(--text)]">
+    <pre data-testid="sql-error-location" className="font-mono text-xs mt-3 overflow-x-auto text-(--text)">
       {text}{'\n'}
-      <span className="text-[var(--accent)]">{' '.repeat(Math.max(0, column - 1))}^</span>
+      <span className="text-(--accent)">{' '.repeat(Math.max(0, column - 1))}^</span>
     </pre>
   )
 }
@@ -41,23 +41,23 @@ function ErrorPanel({ error, query }: { error: SqlQueryError; query: string }) {
     <div data-testid="sql-error" data-kind={error.kind}
       className="theme-card theme-selected p-4 mb-6">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-1">
-        <span className="text-xs uppercase tracking-widest font-content text-[var(--accent)]">
+        <span className="text-xs uppercase tracking-widest font-content text-(--accent)">
           {ERROR_LABELS[error.kind]}
         </span>
         {error.line !== undefined && (
-          <span className="text-xs font-content text-[var(--muted)]">
+          <span className="text-xs font-content text-(--muted)">
             linia {error.line}, coloana {error.column}
           </span>
         )}
-        {error.pgCode && <span className="text-xs font-mono text-[var(--muted)]">{error.pgCode}</span>}
+        {error.pgCode && <span className="text-xs font-mono text-(--muted)">{error.pgCode}</span>}
       </div>
-      <p data-testid="sql-error-message" className="font-mono text-sm break-words">{error.error}</p>
-      {error.detail && <p className="font-mono text-xs text-[var(--muted)] mt-2">{error.detail}</p>}
+      <p data-testid="sql-error-message" className="font-mono text-sm wrap-break-word">{error.error}</p>
+      {error.detail && <p className="font-mono text-xs text-(--muted) mt-2">{error.detail}</p>}
       {error.line !== undefined && error.column !== undefined && (
         <ErrorLocation query={query} line={error.line} column={error.column} />
       )}
       {error.hint && (
-        <p data-testid="sql-error-hint" className="font-content text-xs text-[var(--muted)] mt-3">
+        <p data-testid="sql-error-hint" className="font-content text-xs text-(--muted) mt-3">
           Sugestie: {error.hint}
         </p>
       )}
@@ -69,11 +69,11 @@ function ResultTable({ result }: { result: SqlQueryResult }) {
   const columns = result.columns.map(c => c.name)
   return (
     <div>
-      <p data-testid="sql-result-meta" className="text-xs font-content text-[var(--muted)] uppercase tracking-widest mb-3">
+      <p data-testid="sql-result-meta" className="text-xs font-content text-(--muted) uppercase tracking-widest mb-3">
         {result.command || 'OK'} · {result.rowCount}{result.truncated ? '+' : ''} {result.rowCount === 1 && !result.truncated ? 'rând' : 'rânduri'} · {result.durationMs} ms
       </p>
       {result.truncated && (
-        <p data-testid="sql-result-truncated" className="text-xs font-content text-[var(--accent)] mb-3">
+        <p data-testid="sql-result-truncated" className="text-xs font-content text-(--accent) mb-3">
           Sunt afișate doar primele {result.rows.length} rânduri. Adaugă LIMIT sau filtre pentru a restrânge rezultatul.
         </p>
       )}
@@ -81,20 +81,20 @@ function ResultTable({ result }: { result: SqlQueryResult }) {
         <div className="overflow-x-auto theme-card">
           <table data-testid="sql-result-table" className="w-full text-xs font-mono border-collapse">
             <thead>
-              <tr className="theme-divider bg-[var(--surface)]">
+              <tr className="theme-divider bg-(--surface)">
                 {columns.map(c => (
-                  <th key={c} className="text-left px-3 py-2 font-normal text-[var(--muted)] whitespace-nowrap">{c}</th>
+                  <th key={c} className="text-left px-3 py-2 font-normal text-(--muted) whitespace-nowrap">{c}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {result.rows.length === 0 && (
-                <tr><td colSpan={columns.length} className="px-3 py-4 text-center text-[var(--muted)] font-content">Niciun rând.</td></tr>
+                <tr><td colSpan={columns.length} className="px-3 py-4 text-center text-(--muted) font-content">Niciun rând.</td></tr>
               )}
               {result.rows.map((row, i) => (
-                <tr key={i} className="theme-divider align-top hover:bg-[var(--surface)]">
+                <tr key={i} className="theme-divider align-top hover:bg-(--surface)">
                   {columns.map(c => (
-                    <td key={c} className="px-3 py-1.5 max-w-[320px] whitespace-pre-wrap break-words">{formatCell(row[c])}</td>
+                    <td key={c} className="px-3 py-1.5 max-w-[320px] whitespace-pre-wrap wrap-break-word">{formatCell(row[c])}</td>
                   ))}
                 </tr>
               ))}
@@ -133,14 +133,14 @@ export default function SqlConsolePage() {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl">
           <span className="betel-title-bold">CONSOLĂ</span>{' '}
-          <span className="betel-title-condensed text-[var(--accent)]">SQL</span>
+          <span className="betel-title-condensed text-(--accent)">SQL</span>
         </h1>
-        <span className="text-xs font-content text-[var(--muted)] uppercase tracking-widest">
+        <span className="text-xs font-content text-(--muted) uppercase tracking-widest">
           Super-admin only
         </span>
       </div>
 
-      <p className="font-content text-sm text-[var(--muted)] mb-4 max-w-2xl">
+      <p className="font-content text-sm text-(--muted) mb-4 max-w-2xl">
         O singură instrucțiune pe rulare, limită de 10 secunde și maximum 500 de rânduri afișate.
         Comenzile de schemă (CREATE, ALTER, DROP), TRUNCATE și modificările fără WHERE sunt blocate.
       </p>
@@ -158,8 +158,8 @@ export default function SqlConsolePage() {
         rows={8}
         placeholder="SELECT slug, name FROM sites;"
         aria-label="Interogare SQL"
-        className="w-full font-mono text-sm bg-[var(--field)] p-3 resize-y
-                   placeholder:text-[var(--muted)] focus:outline-none transition-colors"
+        className="w-full font-mono text-sm bg-(--field) p-3 resize-y
+                   placeholder:text-(--muted) focus:outline-hidden transition-colors"
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 mt-3 mb-8">
@@ -169,18 +169,18 @@ export default function SqlConsolePage() {
             data-testid="sql-read-only"
             checked={readOnly}
             onChange={e => setReadOnly(e.target.checked)}
-            className="accent-[var(--accent)]"
+            className="accent-(--accent)"
           />
           Doar citire
-          {!readOnly && <span className="normal-case tracking-normal text-[var(--accent)]">— modificările sunt permise</span>}
+          {!readOnly && <span className="normal-case tracking-normal text-(--accent)">— modificările sunt permise</span>}
         </label>
         <div className="flex items-center gap-3">
-          <span className="hidden sm:inline text-[11px] font-content text-[var(--muted)]">Ctrl/⌘ + Enter</span>
+          <span className="hidden sm:inline text-[11px] font-content text-(--muted)">Ctrl/⌘ + Enter</span>
           <button
             data-testid="sql-run"
             onClick={requestRun}
             disabled={!query.trim() || run.isPending}
-            className="px-5 py-2 bg-[var(--text)] text-[var(--bg)] text-xs tracking-widest uppercase font-content
+            className="px-5 py-2 bg-(--text) text-(--bg) text-xs tracking-widest uppercase font-content
                        hover:opacity-90 transition-opacity disabled:opacity-30">
             {run.isPending ? 'Se rulează…' : 'Rulează'}
           </button>

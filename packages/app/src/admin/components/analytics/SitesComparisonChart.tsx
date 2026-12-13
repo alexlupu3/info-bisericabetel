@@ -43,7 +43,7 @@ function CustomTooltip({
   if (!active || !payload?.length) return null
   return (
     <div className="theme-overlay px-3 py-2 text-xs font-content">
-      <p className="text-[var(--text)] mb-1">{label}</p>
+      <p className="text-(--text) mb-1">{label}</p>
       {payload.map((entry) => (
         <p key={entry.name} style={{ color: entry.color }}>
           {entry.name}: {entry.value.toLocaleString('ro-RO')}
@@ -65,7 +65,7 @@ export default function SitesComparisonChart({ data, metric, period }: Props) {
 
   return (
     <div data-testid="sites-comparison-chart">
-      <p className="text-xs text-[var(--muted)] font-content mb-3">
+      <p className="text-xs text-(--muted) font-content mb-3">
         Comparație pe site-uri — {metric === 'views' ? 'vizualizări' : 'clickuri'}
       </p>
       <ResponsiveContainer width="100%" height={300}>

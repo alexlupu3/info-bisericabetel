@@ -14,7 +14,7 @@ export default function DiscardConfirm({ onKeep, onDiscard }: { onKeep: () => vo
   useEffect(() => { keepRef.current?.focus() }, [])
 
   return (
-    <div className="absolute inset-0 z-10 flex items-center justify-center p-4 bg-[var(--scrim)] animate-fade-in">
+    <div className="absolute inset-0 z-10 flex items-center justify-center p-4 bg-(--scrim) animate-fade-in">
       <div
         role="alertdialog"
         aria-modal="true"
@@ -24,8 +24,8 @@ export default function DiscardConfirm({ onKeep, onDiscard }: { onKeep: () => vo
         className="w-full max-w-[360px] theme-overlay p-5"
       >
         <h3 id={titleId} className="text-sm font-bold uppercase tracking-widest">Renunți la modificări?</h3>
-        <span aria-hidden="true" className="block w-6 h-0.5 mt-2 bg-[var(--accent)]" />
-        <p id={descId} className="mt-3 text-sm font-content text-[var(--muted)]">
+        <span aria-hidden="true" className="block w-6 h-0.5 mt-2 bg-(--accent)" />
+        <p id={descId} className="mt-3 text-sm font-content text-(--muted)">
           Ai modificări nesalvate. Dacă închizi, se pierd.
         </p>
         <div className="mt-5 flex flex-wrap justify-end gap-3">
@@ -33,7 +33,7 @@ export default function DiscardConfirm({ onKeep, onDiscard }: { onKeep: () => vo
             type="button"
             onClick={onDiscard}
             data-testid="discard-confirm-discard"
-            className="px-4 py-2 text-xs tracking-widest uppercase font-content text-[var(--danger)] hover:opacity-80 transition-opacity"
+            className="px-4 py-2 text-xs tracking-widest uppercase font-content text-(--danger) hover:opacity-80 transition-opacity"
           >
             Renunță
           </button>
@@ -42,7 +42,7 @@ export default function DiscardConfirm({ onKeep, onDiscard }: { onKeep: () => vo
             type="button"
             onClick={onKeep}
             data-testid="discard-confirm-keep"
-            className="px-4 py-2 bg-[var(--text)] text-[var(--bg)] text-xs tracking-widest uppercase font-content
+            className="px-4 py-2 bg-(--text) text-(--bg) text-xs tracking-widest uppercase font-content
                         transition-colors"
           >
             Continuă editarea

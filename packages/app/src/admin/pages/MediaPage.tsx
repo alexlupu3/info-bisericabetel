@@ -35,7 +35,7 @@ export default function MediaPage() {
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">Bibliotecă media</h1>
-        <span className="text-xs tracking-widest uppercase font-content text-[var(--muted)]">
+        <span className="text-xs tracking-widest uppercase font-content text-(--muted)">
           {items.length} imagine{items.length !== 1 ? 'i' : ''}
         </span>
       </div>
@@ -52,8 +52,8 @@ export default function MediaPage() {
             onClick={() => setFilter(key)}
             className={`px-4 py-2 text-xs tracking-widest uppercase font-content transition-colors ${
               filter === key
-                ? 'theme-selected text-[var(--accent)]'
-                : ' text-[var(--muted)] hover:text-[var(--text)]'
+                ? 'theme-selected text-(--accent)'
+                : ' text-(--muted) hover:text-(--text)'
             }`}
           >
             {label}
@@ -62,11 +62,11 @@ export default function MediaPage() {
       </div>
 
       {isLoading && (
-        <p className="text-sm font-content text-[var(--muted)]">Se încarcă…</p>
+        <p className="text-sm font-content text-(--muted)">Se încarcă…</p>
       )}
 
       {!isLoading && filtered.length === 0 && (
-        <p className="text-sm font-content text-[var(--muted)]">
+        <p className="text-sm font-content text-(--muted)">
           {filter === 'unused' ? 'Nu există imagini neutilizate.' : 'Nu există imagini.'}
         </p>
       )}
@@ -94,7 +94,7 @@ function MediaCard({ item, onDelete, deleting }: {
 
   return (
     <div className="theme-card flex flex-col" data-testid="media-card">
-      <div className="aspect-square overflow-hidden bg-[var(--surface)]">
+      <div className="aspect-square overflow-hidden bg-(--surface)">
         <img
           src={item.url}
           alt={item.originalName}
@@ -104,17 +104,17 @@ function MediaCard({ item, onDelete, deleting }: {
       </div>
 
       <div className="p-2 flex flex-col gap-1 flex-1">
-        <p className="text-xs font-content truncate text-[var(--muted)]" title={item.originalName}>
+        <p className="text-xs font-content truncate text-(--muted)" title={item.originalName}>
           {item.originalName || item.filename}
         </p>
 
         {inUse ? (
           <div className="mt-auto space-y-1">
-            <span className="inline-block text-xs tracking-widest uppercase font-content text-[var(--accent)]">
+            <span className="inline-block text-xs tracking-widest uppercase font-content text-(--accent)">
               Utilizat
             </span>
             {item.usedBy.map(u => (
-              <p key={u.id} className="text-xs font-content text-[var(--muted)] truncate" title={u.name}>
+              <p key={u.id} className="text-xs font-content text-(--muted) truncate" title={u.name}>
                 {u.type === 'series' ? `Serie: ${u.name}` : u.name}
               </p>
             ))}
@@ -124,7 +124,7 @@ function MediaCard({ item, onDelete, deleting }: {
             onClick={onDelete}
             disabled={deleting}
             data-testid="delete-media-btn"
-            className="mt-auto text-xs tracking-widest uppercase font-content text-[var(--danger)] hover:opacity-80 transition-colors disabled:opacity-40 text-left"
+            className="mt-auto text-xs tracking-widest uppercase font-content text-(--danger) hover:opacity-80 transition-colors disabled:opacity-40 text-left"
           >
             {deleting ? '…' : 'Șterge'}
           </button>

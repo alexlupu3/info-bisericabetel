@@ -30,14 +30,14 @@ export default function PublicHero({ site, accent }: { site: Site | null; accent
             {lightPart}
           </span>
         </h1>
-        <p className="mt-3 font-content text-sm text-[var(--muted)] leading-relaxed" data-testid="hero-subtitle">
+        <p className="mt-3 font-content text-sm text-(--muted) leading-relaxed" data-testid="hero-subtitle">
           {t(UI_KEYS.HERO_SUBTITLE, UI_DEFAULTS[UI_KEYS.HERO_SUBTITLE])}
         </p>
         <a
           href={website}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-1 inline-block font-content text-xs text-[var(--muted)] opacity-50 hover:opacity-80 transition-opacity duration-200"
+          className="mt-1 inline-block font-content text-xs text-(--muted) opacity-50 hover:opacity-80 transition-opacity duration-200"
           data-testid="hero-website-link"
         >
           {website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}

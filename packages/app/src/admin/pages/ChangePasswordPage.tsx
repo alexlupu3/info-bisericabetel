@@ -29,26 +29,26 @@ export default function ChangePasswordPage() {
     <div className="min-h-full flex items-center justify-center px-5">
       <div className="w-full max-w-sm">
         <h1 className="text-xl font-bold mb-1">Schimbă parola</h1>
-        <p className="text-sm font-content text-[var(--muted)] mb-6">
+        <p className="text-sm font-content text-(--muted) mb-6">
           Trebuie să schimbi parola înainte de a continua.
         </p>
 
         {done ? (
-          <p className="text-sm font-content text-[var(--success)]" data-testid="change-success">
+          <p className="text-sm font-content text-(--success)" data-testid="change-success">
             Parolă schimbată. Redirecționare…
           </p>
         ) : (
           <form onSubmit={submit} className="space-y-4" data-testid="change-password-form">
-            {error && <p className="text-[var(--danger)] text-sm font-content">{error}</p>}
+            {error && <p className="text-(--danger) text-sm font-content">{error}</p>}
             <input type="password" placeholder="Parola actuală" required value={current}
               onChange={e => setCurrent(e.target.value)}
-              className="w-full bg-[var(--field)] px-4 py-3 text-base font-content" />
+              className="w-full bg-(--field) px-4 py-3 text-base font-content" />
             <input type="password" placeholder="Parola nouă (min. 8 caractere)" required value={next}
               onChange={e => setNext(e.target.value)} minLength={8}
-              className="w-full bg-[var(--field)] px-4 py-3 text-base font-content" />
+              className="w-full bg-(--field) px-4 py-3 text-base font-content" />
             <button type="submit" disabled={busy}
               className="w-full py-3 theme-secondary text-xs tracking-widest uppercase font-content
-                         hover:bg-[var(--surface-3)] transition-colors disabled:opacity-40">
+                         hover:bg-(--surface-3) transition-colors disabled:opacity-40">
               {busy ? 'Se salvează…' : 'Salvează parola'}
             </button>
           </form>

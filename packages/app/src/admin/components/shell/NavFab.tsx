@@ -7,8 +7,8 @@ export const DRAWER_ID = 'admin-nav-drawer'
 /** Round FAB geometry shared by the FAB and the drawer's × (drawn at the same spot). */
 export const FAB_CLASS = `fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(1rem+env(safe-area-inset-bottom))]
   w-14 h-14 rounded-full items-center justify-center
-  bg-[var(--text)] text-[var(--bg)] theme-shadow-3
-  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text)]`
+  bg-(--text) text-(--bg) theme-shadow-3
+  focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--text)`
 
 export function FabFace({ open }: { open: boolean }): ReactNode {
   return open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />
@@ -27,7 +27,7 @@ const NavFab = forwardRef<HTMLButtonElement, { open: boolean; onOpen: () => void
       aria-label={open ? 'Închide meniul' : 'Deschide meniul'}
       aria-expanded={open}
       aria-controls={DRAWER_ID}
-      className={`${FAB_CLASS} ${modal ? 'hidden' : 'flex'} z-[var(--z-fab)]`}
+      className={`${FAB_CLASS} ${modal ? 'hidden' : 'flex'} z-(--z-fab)`}
     >
       <FabFace open={open} />
     </button>

@@ -17,13 +17,13 @@ function hasGeo(site: Site): boolean {
 export default function SiteAddressList({ sites }: { sites: Site[] }) {
   if (sites.length === 0) return null
   return (
-    <ul className="mb-5 space-y-1.5 text-[10px] tracking-widest uppercase text-[var(--muted)] font-content" data-testid="site-addresses">
+    <ul className="mb-5 space-y-1.5 text-[10px] tracking-widest uppercase text-(--muted) font-content" data-testid="site-addresses">
       {sites.map(site => {
         const address = siteAddressLine(site)
         return (
           <li key={site.slug} className="flex flex-wrap items-center gap-x-2 gap-y-0.5" data-testid={`site-address-${site.slug}`}>
-            <span className="block w-2 h-px flex-shrink-0" style={{ backgroundColor: site.accent }} aria-hidden="true" />
-            <Link to={`/${site.slug}`} className="font-bold text-[var(--text)] hover:underline underline-offset-2">
+            <span className="block w-2 h-px shrink-0" style={{ backgroundColor: site.accent }} aria-hidden="true" />
+            <Link to={`/${site.slug}`} className="font-bold text-(--text) hover:underline underline-offset-2">
               {site.name}
             </Link>
             {address && <span>{address}</span>}

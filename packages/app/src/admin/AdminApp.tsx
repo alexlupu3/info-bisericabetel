@@ -75,13 +75,13 @@ function Shell() {
   const { user, loading, offline, retry } = useAuth()
 
   if (loading) return <div className="min-h-full flex items-center justify-center">
-    <span className="text-[var(--muted)] text-sm font-content">Loading…</span>
+    <span className="text-(--muted) text-sm font-content">Loading…</span>
   </div>
 
   // The session is kept: a failed check (network, deploy in progress) is not a logout.
   if (offline) return <div className="min-h-full flex items-center justify-center px-5" data-testid="auth-offline">
     <div className="w-full max-w-sm text-center">
-      <p className="text-sm font-content text-[var(--muted)]">
+      <p className="text-sm font-content text-(--muted)">
         Serverul nu poate fi contactat momentan. Ești în continuare autentificat.
       </p>
       <button
@@ -89,7 +89,7 @@ function Shell() {
         onClick={retry}
         data-testid="auth-retry"
         className="mt-6 w-full py-3 theme-secondary text-xs tracking-widest uppercase font-content
-                   hover:bg-[var(--surface-3)] hover:text-[var(--accent)] transition-colors"
+                   hover:bg-(--surface-3) hover:text-(--accent) transition-colors"
       >
         Reîncearcă
       </button>
@@ -148,8 +148,8 @@ function SignedInShell({ user }: { user: User }) {
       <a
         href="#admin-main"
         onClick={e => { e.preventDefault(); document.getElementById('admin-main')?.focus() }}
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[var(--z-toast)]
-                   focus:px-4 focus:py-2 focus:bg-[var(--text)] focus:text-[var(--bg)] text-xs tracking-widest uppercase font-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-(--z-toast)
+                   focus:px-4 focus:py-2 focus:bg-(--text) focus:text-(--bg) text-xs tracking-widest uppercase font-content"
       >
         Sari la conținut
       </a>
@@ -160,7 +160,7 @@ function SignedInShell({ user }: { user: User }) {
         <NavFab ref={fabRef} open={drawerOpen} onOpen={openDrawer} />
         {drawerOpen && <NavDrawer user={user} fabRef={fabRef} onLogout={logout} />}
       </>)}
-      <main id="admin-main" tabIndex={-1} className="flex-1 min-w-0 pb-28 md:pb-0 focus:outline-none">
+      <main id="admin-main" tabIndex={-1} className="flex-1 min-w-0 pb-28 md:pb-0 focus:outline-hidden">
         <Routes location={displayLocation}>
           <Route index element={<Navigate to="content" replace />} />
           {/* Legacy, intentionally unlinked (ADR-002); outside the menu invariant. */}

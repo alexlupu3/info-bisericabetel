@@ -138,7 +138,7 @@ function LoadingState() {
   return (
     <div className="flex flex-col gap-3 animate-pulse" data-testid="content-loading">
       {[1, 2, 3].map(i => (
-        <div key={i} className="h-20 bg-[var(--surface)]" />
+        <div key={i} className="h-20 bg-(--surface)" />
       ))}
     </div>
   )
@@ -147,7 +147,7 @@ function LoadingState() {
 function ErrorState() {
   const { t } = useLanguage()
   return (
-    <p className="font-content text-sm text-[var(--muted)]" data-testid="content-error">
+    <p className="font-content text-sm text-(--muted)" data-testid="content-error">
       {t(UI_KEYS.CONTENT_ERROR, UI_DEFAULTS[UI_KEYS.CONTENT_ERROR])}
     </p>
   )
@@ -158,12 +158,12 @@ function EmptyState({ accent, siteName }: { accent: string; siteName: string | n
   return (
     <div className="flex flex-col items-start gap-3" data-testid="content-empty">
       <span className="block w-6 h-px" style={{ backgroundColor: accent }} aria-hidden="true" />
-      <p className="font-content text-sm text-[var(--muted)] leading-relaxed">
+      <p className="font-content text-sm text-(--muted) leading-relaxed">
         {siteName
           ? t(UI_KEYS.CONTENT_EMPTY_WITH_SITE, UI_DEFAULTS[UI_KEYS.CONTENT_EMPTY_WITH_SITE], { siteName })
           : t(UI_KEYS.CONTENT_EMPTY_NO_SITE, UI_DEFAULTS[UI_KEYS.CONTENT_EMPTY_NO_SITE])}
       </p>
-      <p className="font-content text-xs text-[var(--muted)] opacity-60">
+      <p className="font-content text-xs text-(--muted) opacity-60">
         {t(UI_KEYS.CONTENT_EMPTY_HINT, UI_DEFAULTS[UI_KEYS.CONTENT_EMPTY_HINT])}
       </p>
     </div>

@@ -26,37 +26,37 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         <h1 className="text-3xl mb-1">
           <span className="font-bold block">BETEL</span>
-          <span className="font-light text-[var(--muted)] text-xl tracking-widest">ADMIN</span>
+          <span className="font-light text-(--muted) text-xl tracking-widest">ADMIN</span>
         </h1>
-        <div className="mt-6 h-px w-6 bg-[var(--accent)]" />
+        <div className="mt-6 h-px w-6 bg-(--accent)" />
 
         <form onSubmit={submit} className="mt-8 space-y-4" data-testid="login-form">
           {error && (
-            <p className="text-[var(--danger)] text-sm font-content" data-testid="login-error">{error}</p>
+            <p className="text-(--danger) text-sm font-content" data-testid="login-error">{error}</p>
           )}
           <div>
-            <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">
+            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
               Email
             </label>
             <input
               type="email" required value={email}
               onChange={e => setEmail(e.target.value)}
               data-testid="login-email"
-              className="w-full bg-[var(--field)] px-4 py-3
-                         text-base font-content text-[var(--text)] focus:outline-none
+              className="w-full bg-(--field) px-4 py-3
+                         text-base font-content text-(--text) focus:outline-hidden
                          "
             />
           </div>
           <div>
-            <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">
+            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
               Password
             </label>
             <input
               type="password" required value={password}
               onChange={e => setPassword(e.target.value)}
               data-testid="login-password"
-              className="w-full bg-[var(--field)] px-4 py-3
-                         text-base font-content text-[var(--text)] focus:outline-none
+              className="w-full bg-(--field) px-4 py-3
+                         text-base font-content text-(--text) focus:outline-hidden
                          "
             />
           </div>
@@ -64,16 +64,16 @@ export default function LoginPage() {
             type="submit" disabled={busy}
             data-testid="login-submit"
             className="w-full py-3 theme-secondary text-xs tracking-widest
-                       uppercase font-content hover:bg-[var(--surface-3)]
-                       hover:text-[var(--accent)] transition-colors disabled:opacity-40"
+                       uppercase font-content hover:bg-(--surface-3)
+                       hover:text-(--accent) transition-colors disabled:opacity-40"
           >
             {busy ? 'Se autentifică…' : 'Autentificare'}
           </button>
         </form>
 
-        <p className="mt-6 text-xs font-content text-[var(--muted)] text-center">
+        <p className="mt-6 text-xs font-content text-(--muted) text-center">
           Prima instalare?{' '}
-          <Link to="setup" className="underline hover:text-[var(--text)] transition-colors"
+          <Link to="setup" className="underline hover:text-(--text) transition-colors"
                 data-testid="setup-link">
             Configurare inițială
           </Link>

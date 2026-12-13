@@ -44,7 +44,7 @@ export default function ImagePicker({ label, value, onChange, testId }: {
 
   return (
     <div>
-      <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">
+      <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
         {label}
       </label>
 
@@ -52,18 +52,18 @@ export default function ImagePicker({ label, value, onChange, testId }: {
         <div className="space-y-2">
           <img src={value} alt="" data-testid={testId} className="max-h-32 object-cover opacity-80" />
           <div className="flex gap-2">
-            <label className="px-3 py-1.5 theme-secondary text-xs tracking-widest uppercase font-content cursor-pointer hover:bg-[var(--surface-3)] transition-colors"
+            <label className="px-3 py-1.5 theme-secondary text-xs tracking-widest uppercase font-content cursor-pointer hover:bg-(--surface-3) transition-colors"
                    data-testid="upload-btn">
               {uploading ? '…' : 'Înlocuiește'}
               <input type="file" accept="image/*" className="hidden"
                 onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(f) }} />
             </label>
             <button type="button" onClick={() => setShowLibrary(true)}
-              className="px-3 py-1.5 theme-secondary text-xs tracking-widest uppercase font-content hover:bg-[var(--surface-3)] transition-colors">
+              className="px-3 py-1.5 theme-secondary text-xs tracking-widest uppercase font-content hover:bg-(--surface-3) transition-colors">
               Librărie
             </button>
             <button type="button" onClick={() => onChange('')}
-              className="px-3 py-1.5 text-xs tracking-widest uppercase font-content text-[var(--muted)] hover:text-[var(--text)] transition-colors">
+              className="px-3 py-1.5 text-xs tracking-widest uppercase font-content text-(--muted) hover:text-(--text) transition-colors">
               Șterge
             </button>
           </div>
@@ -72,7 +72,7 @@ export default function ImagePicker({ label, value, onChange, testId }: {
         <div className="space-y-2">
           <label
             className={`flex flex-col items-center justify-center gap-1 h-28 cursor-pointer transition-colors ${
-              dragging ? 'theme-selected' : 'theme-secondary hover:bg-[var(--surface-3)]'
+              dragging ? 'theme-selected' : 'theme-secondary hover:bg-(--surface-3)'
             }`}
             onDragOver={e => { e.preventDefault(); setDragging(true) }}
             onDragLeave={() => setDragging(false)}
@@ -80,23 +80,23 @@ export default function ImagePicker({ label, value, onChange, testId }: {
             data-testid="upload-btn"
           >
             {uploading
-              ? <span className="text-sm font-content text-[var(--muted)]">Se încarcă…</span>
+              ? <span className="text-sm font-content text-(--muted)">Se încarcă…</span>
               : <>
-                  <span className="text-sm font-content text-[var(--muted)]">Trage imaginea aici</span>
-                  <span className="text-xs font-content text-[var(--muted)] opacity-60">sau click pentru upload</span>
+                  <span className="text-sm font-content text-(--muted)">Trage imaginea aici</span>
+                  <span className="text-xs font-content text-(--muted) opacity-60">sau click pentru upload</span>
                 </>
             }
             <input type="file" accept="image/*" className="hidden"
               onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(f) }} />
           </label>
           <button type="button" onClick={() => setShowLibrary(true)}
-            className="w-full px-3 py-1.5 theme-secondary text-xs tracking-widest uppercase font-content hover:bg-[var(--surface-3)] transition-colors">
+            className="w-full px-3 py-1.5 theme-secondary text-xs tracking-widest uppercase font-content hover:bg-(--surface-3) transition-colors">
             Alege din librărie
           </button>
         </div>
       )}
 
-      {uploadError && <p className="text-[var(--danger)] text-xs font-content mt-1">{uploadError}</p>}
+      {uploadError && <p className="text-(--danger) text-xs font-content mt-1">{uploadError}</p>}
       {showLibrary && (
         <MediaLibraryModal
           onSelect={url => { onChange(url); setShowLibrary(false) }}

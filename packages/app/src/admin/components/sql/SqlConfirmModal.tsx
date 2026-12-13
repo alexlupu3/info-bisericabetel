@@ -51,7 +51,7 @@ export default function SqlConfirmModal({ query, readOnly, onConfirm, onCancel }
   const secondsLeft = armedAt === null ? 0 : Math.max(0, Math.ceil((CONFIRM_WINDOW_MS - (now - armedAt)) / 1000))
 
   return (
-    <div className="fixed inset-0 bg-[var(--scrim)] z-50 flex items-center justify-center p-4" onClick={onCancel}>
+    <div className="fixed inset-0 bg-(--scrim) z-50 flex items-center justify-center p-4" onClick={onCancel}>
       <div
         role="alertdialog"
         aria-modal="true"
@@ -60,17 +60,17 @@ export default function SqlConfirmModal({ query, readOnly, onConfirm, onCancel }
         data-testid="sql-confirm-modal"
         className="theme-overlay w-full max-w-lg"
         onClick={e => e.stopPropagation()}>
-        <div className="h-px bg-[var(--accent)]" />
+        <div className="h-px bg-(--accent)" />
         <div className="p-6">
           <div className="flex items-start gap-3 mb-4">
-            <AlertTriangle size={18} className="text-[var(--accent)] mt-0.5 flex-shrink-0" />
+            <AlertTriangle size={18} className="text-(--accent) mt-0.5 shrink-0" />
             <h2 id="sql-confirm-title" className="text-lg leading-tight">
               <span className="betel-title-bold">INTEROGARE</span>{' '}
-              <span className="betel-title-condensed text-[var(--accent)]">DIRECTĂ</span>
+              <span className="betel-title-condensed text-(--accent)">DIRECTĂ</span>
             </h2>
           </div>
 
-          <div id="sql-confirm-body" className="font-content text-sm text-[var(--muted)] space-y-3 mb-5">
+          <div id="sql-confirm-body" className="font-content text-sm text-(--muted) space-y-3 mb-5">
             <p>
               Interogarea rulează direct pe baza de date de producție și ocolește regulile aplicației
               (arhivare, jurnalul de modificări, traduceri). O comandă greșită poate modifica sau
@@ -78,14 +78,14 @@ export default function SqlConfirmModal({ query, readOnly, onConfirm, onCancel }
             </p>
             <p>
               Mod:{' '}
-              <span data-testid="sql-confirm-mode" className={readOnly ? 'text-[var(--text)]' : 'text-[var(--accent)]'}>
+              <span data-testid="sql-confirm-mode" className={readOnly ? 'text-(--text)' : 'text-(--accent)'}>
                 {readOnly ? 'doar citire' : 'cu modificări de date'}
               </span>
               . Fiecare rulare este înregistrată în jurnal.
             </p>
           </div>
 
-          <pre className="font-mono text-xs bg-[var(--surface)] theme-card p-3 max-h-40 overflow-auto whitespace-pre-wrap break-all mb-6">
+          <pre className="font-mono text-xs bg-(--surface) theme-card p-3 max-h-40 overflow-auto whitespace-pre-wrap break-all mb-6">
             {query}
           </pre>
 
@@ -94,7 +94,7 @@ export default function SqlConfirmModal({ query, readOnly, onConfirm, onCancel }
               ref={cancelRef}
               data-testid="sql-confirm-cancel"
               onClick={onCancel}
-              className="px-4 py-2 text-xs tracking-widest uppercase font-content text-[var(--muted)] hover:text-[var(--text)] transition-colors">
+              className="px-4 py-2 text-xs tracking-widest uppercase font-content text-(--muted) hover:text-(--text) transition-colors">
               Anulează
             </button>
             <button
@@ -103,12 +103,12 @@ export default function SqlConfirmModal({ query, readOnly, onConfirm, onCancel }
               onClick={handleConfirm}
               className={`px-5 py-2 text-xs tracking-widest uppercase font-content transition-colors
                 ${armedAt !== null
-                  ? 'bg-[var(--accent)] text-[var(--on-accent)]'
-                  : 'theme-secondary text-[var(--text)] hover:bg-[var(--surface-3)]'}`}>
+                  ? 'bg-(--accent) text-(--on-accent)'
+                  : 'theme-secondary text-(--text) hover:bg-(--surface-3)'}`}>
               {armedAt !== null ? `Apasă din nou · ${secondsLeft}s` : 'Confirmă rularea'}
             </button>
           </div>
-          <p className="font-content text-[11px] text-[var(--muted)] mt-3 sm:text-right" aria-live="polite">
+          <p className="font-content text-[11px] text-(--muted) mt-3 sm:text-right" aria-live="polite">
             {armedAt !== null
               ? 'Apasă încă o dată pentru a rula interogarea.'
               : 'Butonul trebuie apăsat de două ori în 5 secunde.'}

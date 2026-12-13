@@ -41,11 +41,11 @@ function LocationCounter({ value, testId }: { value: string; testId: string }) {
   const long = value.length > LOCATION_SOFT_LENGTH
   return (
     <p className="mt-1 text-xs font-content">
-      <span data-testid={testId} className={long ? 'text-[var(--accent)]' : 'text-[var(--muted)]'}>
+      <span data-testid={testId} className={long ? 'text-(--accent)' : 'text-(--muted)'}>
         {value.length} / {LOCATION_MAX_LENGTH}
       </span>
       {long && (
-        <span data-testid={testId.replace(/counter$/, 'soft-hint')} className="ml-2 text-[var(--muted)]">
+        <span data-testid={testId.replace(/counter$/, 'soft-hint')} className="ml-2 text-(--muted)">
           Peste {LOCATION_SOFT_LENGTH} de caractere, textul se întinde pe două rânduri pe telefon.
         </span>
       )}
@@ -212,14 +212,14 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
          data-testid={isEdit ? 'edit-form' : 'create-form'}>
       {/* Tab bar — only shown when editing an existing item */}
       {isEdit && (
-        <div className="flex theme-divider px-2 flex-shrink-0">
+        <div className="flex theme-divider px-2 shrink-0">
           <button
             onClick={() => setActiveTab('edit')}
             data-testid="tab-edit"
             className={`px-4 py-2.5 text-xs tracking-widest uppercase font-content transition-colors
               ${activeTab === 'edit'
-                ? 'theme-selected text-[var(--accent)]'
-                : 'text-[var(--muted)] hover:text-[var(--text)]'}`}
+                ? 'theme-selected text-(--accent)'
+                : 'text-(--muted) hover:text-(--text)'}`}
           >
             Editează
           </button>
@@ -228,8 +228,8 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
             data-testid="tab-short-links"
             className={`flex items-center gap-1.5 px-4 py-2.5 text-xs tracking-widest uppercase font-content transition-colors
               ${activeTab === 'short-links'
-                ? 'theme-selected text-[var(--accent)]'
-                : 'text-[var(--muted)] hover:text-[var(--text)]'}`}
+                ? 'theme-selected text-(--accent)'
+                : 'text-(--muted) hover:text-(--text)'}`}
           >
             <Link2 size={12} />
             Link-uri scurte
@@ -249,7 +249,7 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
           </DialogBody>
           <DialogFooter>
             <button type="button" onClick={onCancel} data-testid="content-dialog-cancel"
-              className="ml-auto px-4 py-2 text-xs tracking-widest uppercase font-content text-[var(--muted)] hover:text-[var(--text)] transition-colors">
+              className="ml-auto px-4 py-2 text-xs tracking-widest uppercase font-content text-(--muted) hover:text-(--text) transition-colors">
               Închide
             </button>
           </DialogFooter>
@@ -264,12 +264,12 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
       {isEdit && nonDefaultLanguages.length > 0 && (
         <div className="flex items-center gap-3 flex-wrap">
           <div>
-            <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Limbă</label>
+            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Limbă</label>
             <select
               value={transLocale}
               onChange={e => changeLocale(e.target.value)}
               data-testid="translation-locale-select"
-              className="bg-[var(--field)] px-3 py-2 text-base font-content">
+              className="bg-(--field) px-3 py-2 text-base font-content">
               <option value="">Română (original)</option>
               {nonDefaultLanguages.map(l => (
                 <option key={l.code} value={l.code}>{l.name}</option>
@@ -279,14 +279,14 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
           {/* Translation status badges */}
           {existingTranslations && existingTranslations.translations.length > 0 && (
             <div className="flex items-center gap-1.5 pt-4">
-              <span className="text-xs text-[var(--muted)] font-content">Traduceri:</span>
+              <span className="text-xs text-(--muted) font-content">Traduceri:</span>
               {existingTranslations.translations.map(t => (
                 <span
                   key={t.locale}
                   className={`px-1.5 py-0.5 text-[10px] uppercase tracking-wider font-content ${
                     t.locale === transLocale
-                      ? 'bg-[var(--accent)] text-[var(--on-accent)]'
-                      : 'bg-[var(--surface)] theme-card text-[var(--muted)]'
+                      ? 'bg-(--accent) text-(--on-accent)'
+                      : 'bg-(--surface) theme-card text-(--muted)'
                   }`}>
                   {t.locale.toUpperCase()}
                 </span>
@@ -296,14 +296,14 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
         </div>
       )}
 
-      {error && <p ref={errorRef} role="alert" data-testid="content-form-error" className="text-[var(--danger)] text-sm font-content scroll-mt-16">{error}</p>}
+      {error && <p ref={errorRef} role="alert" data-testid="content-form-error" className="text-(--danger) text-sm font-content scroll-mt-16">{error}</p>}
 
       {/* Translation mode — show translatable text fields and optional locale-specific images */}
       {isTranslating ? (
         <div className="space-y-4">
           {form.type === 'richtext' && (
             <div>
-              <label htmlFor="trans-richtext" className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Conținut</label>
+              <label htmlFor="trans-richtext" className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Conținut</label>
               {/* One editor per language: its undo history never reaches another translation. */}
               <RichtextEditor key={transLocale} id="trans-richtext"
                 title={transForm.title ?? ''}
@@ -312,12 +312,12 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
                 titlePlaceholder={getOriginalValue('title') || 'Titlu (opțional)'}
                 bodyPlaceholder={getOriginalValue('body').split('\n')[0]}
                 testId="trans-body-input" />
-              <p className="mt-1 text-xs text-[var(--muted)] font-content">Prima linie (Titlu 1) este titlul blocului.</p>
+              <p className="mt-1 text-xs text-(--muted) font-content">Prima linie (Titlu 1) este titlul blocului.</p>
             </div>
           )}
           {(TRANSLATABLE_FIELDS[form.type] ?? []).filter(() => form.type !== 'richtext').map(field => (
             <div key={field.key}>
-              <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">
+              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
                 {field.label}
               </label>
               {field.multiline ? (
@@ -337,7 +337,7 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
                   placeholder={getOriginalValue(field.key)}
                   maxLength={field.maxLength}
                   data-testid={`trans-${field.key}-input`}
-                  className="w-full bg-[var(--field)] px-3 py-2 text-base font-content placeholder:text-[var(--muted)]/40" />
+                  className="w-full bg-(--field) px-3 py-2 text-base font-content placeholder:text-(--muted)/40" />
               )}
               {field.maxLength && <LocationCounter value={transForm[field.key] ?? ''} testId={`trans-${field.key}-counter`} />}
             </div>
@@ -356,10 +356,10 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
         {/* Original form — unchanged */}
         {!isEdit && (
           <div>
-            <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Tip</label>
+            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Tip</label>
             <select value={form.type} onChange={e => set({ type: e.target.value })}
               data-testid="create-type-select"
-              className="bg-[var(--field)] px-3 py-2 text-base font-content">
+              className="bg-(--field) px-3 py-2 text-base font-content">
               {CONTENT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
           </div>
@@ -367,22 +367,22 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
 
         {form.type === 'card' && (
           <div>
-            <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">
+            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
               Titlu{form.type === 'card' ? ' *' : ' (opțional)'}
             </label>
             <input value={form.title} onChange={e => set({ title: e.target.value })}
               data-testid="create-title-input"
-              className="w-full bg-[var(--field)] px-3 py-2 text-base font-content" />
+              className="w-full bg-(--field) px-3 py-2 text-base font-content" />
           </div>
         )}
 
         {form.type === 'richtext' && (
           <div>
-            <label htmlFor="content-body" className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Conținut *</label>
+            <label htmlFor="content-body" className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Conținut *</label>
             <RichtextEditor id="content-body" title={form.title} body={form.body}
               onChange={(title, body) => set({ title, body })}
               testId="create-body-input" />
-            <p className="mt-1 text-xs text-[var(--muted)] font-content">Prima linie (Titlu 1) este titlul blocului.</p>
+            <p className="mt-1 text-xs text-(--muted) font-content">Prima linie (Titlu 1) este titlul blocului.</p>
           </div>
         )}
 
@@ -394,22 +394,22 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
             testId="create-thumbnail-input"
           />
           <div>
-            <label htmlFor="content-description" className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Descriere</label>
+            <label htmlFor="content-description" className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Descriere</label>
             <MarkdownEditor id="content-description" value={form.description} onChange={description => set({ description })}
               testId="create-description-input" rows={3} newlines="commonmark" />
           </div>
           <div className="flex gap-3">
             <div className="flex-1">
-              <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Link CTA</label>
+              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Link CTA</label>
               <input value={form.link} onChange={e => set({ link: e.target.value })} placeholder="https://..."
                 data-testid="create-link-input"
-                className="w-full bg-[var(--field)] px-3 py-2 text-base font-content" />
+                className="w-full bg-(--field) px-3 py-2 text-base font-content" />
             </div>
             <div className="flex-1">
-              <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Text buton (opțional)</label>
+              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Text buton (opțional)</label>
               <input value={form.cta} onChange={e => set({ cta: e.target.value })} placeholder="ex: Înregistrează-te"
                 data-testid="create-cta-input"
-                className="w-full bg-[var(--field)] px-3 py-2 text-base font-content" />
+                className="w-full bg-(--field) px-3 py-2 text-base font-content" />
             </div>
           </div>
           <SiteLinkOverrides form={form} set={set} availableSites={availableSites} />
@@ -417,11 +417,11 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
 
         {form.type === 'poster' && (<>
           <div>
-            <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Nume (admin)</label>
+            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Nume (admin)</label>
             <input value={form.name} onChange={e => set({ name: e.target.value })}
               placeholder="ex: Poster Paște 2025"
               data-testid="create-poster-name-input"
-              className="w-full bg-[var(--field)] px-3 py-2 text-base font-content" />
+              className="w-full bg-(--field) px-3 py-2 text-base font-content" />
           </div>
           <ImagePicker
             label="Imagine *"
@@ -430,32 +430,32 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
             testId="create-image-url-input"
           />
           <div>
-            <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Link (opțional)</label>
+            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Link (opțional)</label>
             <input value={form.link} onChange={e => set({ link: e.target.value })} placeholder="https://..."
-              className="w-full bg-[var(--field)] px-3 py-2 text-base font-content" />
+              className="w-full bg-(--field) px-3 py-2 text-base font-content" />
           </div>
           <SiteLinkOverrides form={form} set={set} availableSites={availableSites} />
         </>)}
 
         {form.type === 'video' && (<>
           <div>
-            <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">URL YouTube *</label>
+            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">URL YouTube *</label>
             <input value={form.url} onChange={e => set({ url: e.target.value })}
               placeholder="https://youtu.be/... sau ID"
               data-testid="create-url-input"
-              className="w-full bg-[var(--field)] px-3 py-2 text-base font-content" />
+              className="w-full bg-(--field) px-3 py-2 text-base font-content" />
           </div>
           <div>
-            <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Titlu (opțional)</label>
+            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Titlu (opțional)</label>
             <input value={form.title} onChange={e => set({ title: e.target.value })}
-              className="w-full bg-[var(--field)] px-3 py-2 text-base font-content" />
+              className="w-full bg-(--field) px-3 py-2 text-base font-content" />
           </div>
         </>)}
 
         {/* Shared date fields — available for all content types */}
         <div className="flex flex-wrap gap-3">
-          <div className="flex-1 min-w-[10rem]">
-            <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Dată (opțional)</label>
+          <div className="flex-1 min-w-40">
+            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Dată (opțional)</label>
             <input type="date" value={form.date}
               onChange={e => {
                 const v = e.target.value
@@ -469,32 +469,32 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
                 })
               }}
               data-testid="create-date-input"
-              className="w-full bg-[var(--field)] px-3 py-2 text-base font-content" />
+              className="w-full bg-(--field) px-3 py-2 text-base font-content" />
           </div>
           {form.date && (
-            <div className="flex-1 min-w-[10rem]">
-              <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Până la (opțional)</label>
+            <div className="flex-1 min-w-40">
+              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Până la (opțional)</label>
               <input type="date" value={form.endDate} min={form.date}
                 onChange={e => {
                   const v = e.target.value
                   set({ endDate: v, startTime: !v || v === form.date ? form.startTime : '' })
                 }}
                 data-testid="create-end-date-input"
-                className="w-full bg-[var(--field)] px-3 py-2 text-base font-content" />
+                className="w-full bg-(--field) px-3 py-2 text-base font-content" />
               {form.endDate && form.endDate !== form.date && (
-                <p data-testid="start-time-multiday-hint" className="mt-1 text-xs text-[var(--muted)] font-content">
+                <p data-testid="start-time-multiday-hint" className="mt-1 text-xs text-(--muted) font-content">
                   Ora de început se poate seta doar pentru evenimente de o singură zi.
                 </p>
               )}
             </div>
           )}
           {form.date && (!form.endDate || form.endDate === form.date) && (
-            <div className="flex-1 min-w-[10rem]">
-              <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Ora de început (opțional)</label>
+            <div className="flex-1 min-w-40">
+              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Ora de început (opțional)</label>
               <input type="time" step="60" value={form.startTime} onChange={e => set({ startTime: e.target.value })}
                 data-testid="create-start-time-input"
-                className="w-full bg-[var(--field)] px-3 py-2 text-base font-content" />
-              <p className="mt-1 text-xs text-[var(--muted)] font-content">Ora României, doar pentru evenimente de o singură zi.</p>
+                className="w-full bg-(--field) px-3 py-2 text-base font-content" />
+              <p className="mt-1 text-xs text-(--muted) font-content">Ora României, doar pentru evenimente de o singură zi.</p>
             </div>
           )}
         </div>
@@ -502,11 +502,11 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
         {/* Event location (spec 07): cards only, directly below the dates row */}
         {form.type === 'card' && (
           <div>
-            <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">Loc de desfășurare (opțional)</label>
+            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Loc de desfășurare (opțional)</label>
             <input value={form.location} onChange={e => set({ location: e.target.value })}
               maxLength={LOCATION_MAX_LENGTH} placeholder="ex: Sala mare, etaj 1"
               data-testid="create-location-input"
-              className="w-full bg-[var(--field)] px-3 py-2 text-base font-content" />
+              className="w-full bg-(--field) px-3 py-2 text-base font-content" />
             <LocationCounter value={form.location} testId="create-location-counter" />
           </div>
         )}
@@ -518,16 +518,16 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
                 ? { exclusiveSite: availableSites[0]?.slug ?? null }
                 : { exclusiveSite: null })}
               data-testid="exclusive-toggle"
-              className="accent-[var(--accent)]" />
-            <span className="text-xs tracking-widest uppercase text-[var(--muted)] font-content">
-              Exclusiv unei locații <span className="normal-case text-[var(--muted)]">(ascunde din vizualizarea tuturor locațiilor)</span>
+              className="accent-(--accent)" />
+            <span className="text-xs tracking-widest uppercase text-(--muted) font-content">
+              Exclusiv unei locații <span className="normal-case text-(--muted)">(ascunde din vizualizarea tuturor locațiilor)</span>
             </span>
           </label>
 
           {form.exclusiveSite === null ? (
             <div>
-              <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-2">
-                Locații <span className="normal-case text-[var(--muted)]">(gol = toate)</span>
+              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-2">
+                Locații <span className="normal-case text-(--muted)">(gol = toate)</span>
               </label>
               <div className="flex gap-4">
                 {availableSites.map(s => (
@@ -535,7 +535,7 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
                     <input type="checkbox" checked={form.sites.includes(s.slug)}
                       onChange={() => toggleSite(s.slug)}
                       data-testid={`site-check-${s.slug}`}
-                      className="accent-[var(--accent)]" />
+                      className="accent-(--accent)" />
                     <span className="text-xs font-content">{s.name}</span>
                   </label>
                 ))}
@@ -543,8 +543,8 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
             </div>
           ) : (
             <div>
-              <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-2">
-                Locație <span className="normal-case text-[var(--muted)]">(obligatoriu)</span>
+              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-2">
+                Locație <span className="normal-case text-(--muted)">(obligatoriu)</span>
               </label>
               <div className="flex gap-4">
                 {availableSites.map(s => (
@@ -553,7 +553,7 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
                       checked={form.exclusiveSite === s.slug}
                       onChange={() => set({ exclusiveSite: s.slug })}
                       data-testid={`exclusive-site-radio-${s.slug}`}
-                      className="accent-[var(--accent)]" />
+                      className="accent-(--accent)" />
                     <span className="text-xs font-content">{s.name}</span>
                   </label>
                 ))}
@@ -583,20 +583,20 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
             } catch (e: any) { setError(e.message) } finally { setBusy(false) }
           }}
           disabled={busy}
-          className="px-4 py-2 text-xs tracking-widest uppercase font-content text-[var(--danger)] hover:opacity-80 transition-colors disabled:opacity-40">
+          className="px-4 py-2 text-xs tracking-widest uppercase font-content text-(--danger) hover:opacity-80 transition-colors disabled:opacity-40">
             Șterge traducerea
           </button>
         )}
         <div className="ml-auto flex items-center gap-3">
           <button type="button" onClick={onCancel} disabled={busy} data-testid="content-dialog-cancel"
-            className="px-4 py-2 text-xs tracking-widest uppercase font-content text-[var(--muted)] hover:text-[var(--text)] transition-colors disabled:opacity-40">
+            className="px-4 py-2 text-xs tracking-widest uppercase font-content text-(--muted) hover:text-(--text) transition-colors disabled:opacity-40">
             Anulează
           </button>
           <button type="button" onClick={submit}
             disabled={busy || (form.exclusiveSite !== null && !availableSites.find(s => s.slug === form.exclusiveSite))}
             data-testid="create-submit-btn"
-            className="px-5 py-2 bg-[var(--text)] text-[var(--bg)] text-xs tracking-widest uppercase font-content
-                        hover:bg-[var(--accent)] hover:text-[var(--on-accent)] transition-colors disabled:opacity-40 disabled:pointer-events-none">
+            className="px-5 py-2 bg-(--text) text-(--bg) text-xs tracking-widest uppercase font-content
+                        hover:bg-(--accent) hover:text-(--on-accent) transition-colors disabled:opacity-40 disabled:pointer-events-none">
             {busy ? 'Se salvează…' : isTranslating ? 'Salvează traducerea' : isEdit ? 'Salvează' : 'Creează'}
           </button>
         </div>

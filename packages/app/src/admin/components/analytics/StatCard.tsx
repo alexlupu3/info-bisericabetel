@@ -30,11 +30,11 @@ export default function StatCard({ label, value, change, active, onClick }: Prop
       }}
       onClick={onClick}
       className={[
-        'theme-card bg-[var(--surface)] px-6 py-4 min-w-[140px] cursor-pointer transition-colors hover:bg-[var(--surface-2)]',
+        'theme-card bg-(--surface) px-6 py-4 min-w-[140px] cursor-pointer transition-colors hover:bg-(--surface-2)',
         active ? 'theme-selected' : '',
       ].join(' ')}
     >
-      <p className="text-xs uppercase tracking-widest font-content text-[var(--muted)] mb-1">
+      <p className="text-xs uppercase tracking-widest font-content text-(--muted) mb-1">
         {label}
       </p>
       <div className="flex items-baseline gap-2">
@@ -44,7 +44,7 @@ export default function StatCard({ label, value, change, active, onClick }: Prop
         <span
           className={[
             'flex items-center gap-0.5 text-sm tabular-nums',
-            change > 0 ? 'text-[var(--success)]' : change < 0 ? 'text-[var(--danger)]' : 'text-[var(--muted)]',
+            change > 0 ? 'text-(--success)' : change < 0 ? 'text-(--danger)' : 'text-(--muted)',
           ].join(' ')}
         >
           {change > 0 && <TrendingUp size={14} />}

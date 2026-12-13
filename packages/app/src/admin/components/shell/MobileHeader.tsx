@@ -13,7 +13,7 @@ export default function MobileHeader() {
         <span className="betel-title-condensed">ADMIN</span>
       </span>
       {current && (
-        <span data-testid="mobile-header-page" className="text-xs tracking-widest uppercase font-content text-[var(--muted)] truncate">
+        <span data-testid="mobile-header-page" className="text-xs tracking-widest uppercase font-content text-(--muted) truncate">
           {current.label}
         </span>
       )}

@@ -15,15 +15,15 @@ export default function AdminSidebar({ user, onLogout }: { user: User; onLogout:
       id={SIDEBAR_ID}
       data-testid="admin-sidebar"
       data-state={collapsed ? 'collapsed' : 'expanded'}
-      className={`sticky top-0 h-[100dvh] flex-shrink-0 flex flex-col overflow-y-auto overflow-x-hidden
-        theme-card z-[var(--z-sidebar)]
+      className={`sticky top-0 h-dvh shrink-0 flex flex-col overflow-y-auto overflow-x-hidden
+        theme-card z-(--z-sidebar)
         transition-[width] duration-200 ease-out motion-reduce:transition-none
         ${collapsed ? 'w-16' : 'w-60'}`}
     >
-      <div className={`flex items-center h-14 flex-shrink-0 theme-divider ${collapsed ? 'flex-col justify-center gap-1 h-auto py-3' : 'justify-between pl-5 pr-3'}`}>
+      <div className={`flex items-center h-14 shrink-0 theme-divider ${collapsed ? 'flex-col justify-center gap-1 h-auto py-3' : 'justify-between pl-5 pr-3'}`}>
         {collapsed ? (
           <span className="text-sm betel-title-bold leading-none" aria-label="Betel admin">
-            B<span aria-hidden="true" className="block w-3 h-0.5 mt-1 mx-auto bg-[var(--accent)]" />
+            B<span aria-hidden="true" className="block w-3 h-0.5 mt-1 mx-auto bg-(--accent)" />
           </span>
         ) : (
           <span className="text-sm whitespace-nowrap">
@@ -31,7 +31,7 @@ export default function AdminSidebar({ user, onLogout }: { user: User; onLogout:
             {' '}
             <span className="betel-title-condensed relative">
               ADMIN
-              <span aria-hidden="true" className="absolute left-0 right-0 -bottom-0.5 h-px bg-[var(--accent)]" />
+              <span aria-hidden="true" className="absolute left-0 right-0 -bottom-0.5 h-px bg-(--accent)" />
             </span>
           </span>
         )}
@@ -43,8 +43,8 @@ export default function AdminSidebar({ user, onLogout }: { user: User; onLogout:
           aria-expanded={!collapsed}
           aria-label={toggleLabel}
           title={toggleLabel}
-          className="p-2 text-[var(--muted)] hover:text-[var(--text)] transition-colors
-                     focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          className="p-2 text-(--muted) hover:text-(--text) transition-colors
+                     focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-(--accent)"
         >
           {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
         </button>

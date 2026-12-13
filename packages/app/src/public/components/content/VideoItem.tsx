@@ -35,7 +35,7 @@ export default function VideoItem({ item, showSiteLabel = false, siteLabelRule =
   if (!videoId) return null
 
   const player = (
-    <div className="relative w-full aspect-video bg-[var(--surface)]">
+    <div className="relative w-full aspect-video bg-(--surface)">
       <iframe
         src={`https://www.youtube.com/embed/${videoId}`}
         title={d.title ?? 'Video'}

@@ -13,7 +13,7 @@ export default function LocationsPage() {
         <h1 className="text-2xl font-bold">Locații</h1>
       </div>
 
-      {isLoading && <p className="text-[var(--muted)] font-content text-sm">Se încarcă…</p>}
+      {isLoading && <p className="text-(--muted) font-content text-sm">Se încarcă…</p>}
 
       <div className="space-y-4">
         {sites.map(site => (
@@ -68,10 +68,10 @@ function SiteCard({ site }: { site: Site }) {
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-3">
           <span
-            className="w-3 h-3 rounded-full flex-shrink-0"
+            className="w-3 h-3 rounded-full shrink-0"
             style={{ backgroundColor: site.accent }}
           />
-          <span className="text-xs tracking-widest uppercase font-content text-[var(--muted)]">
+          <span className="text-xs tracking-widest uppercase font-content text-(--muted)">
             {site.slug}
           </span>
           <span className="text-sm font-content font-medium">{site.name}</span>
@@ -79,7 +79,7 @@ function SiteCard({ site }: { site: Site }) {
         {!editing && (
           <button
             onClick={() => setEditing(true)}
-            className="text-xs tracking-widest uppercase font-content text-[var(--muted)] hover:text-[var(--text)] transition-colors">
+            className="text-xs tracking-widest uppercase font-content text-(--muted) hover:text-(--text) transition-colors">
             Editează
           </button>
         )}
@@ -88,16 +88,16 @@ function SiteCard({ site }: { site: Site }) {
       {!editing && (
         <div className="space-y-1 pl-6">
           <div className="flex gap-2 text-sm font-content">
-            <span className="text-[var(--muted)] text-xs tracking-widest uppercase w-20 flex-shrink-0">Accent</span>
+            <span className="text-(--muted) text-xs tracking-widest uppercase w-20 shrink-0">Accent</span>
             <span className="font-mono text-xs">{site.accent}</span>
           </div>
           <div className="flex gap-2 text-sm font-content">
-            <span className="text-[var(--muted)] text-xs tracking-widest uppercase w-20 flex-shrink-0">Adresă</span>
-            <span className="text-sm">{site.address || <span className="text-[var(--muted)] italic">necompletată</span>}</span>
+            <span className="text-(--muted) text-xs tracking-widest uppercase w-20 shrink-0">Adresă</span>
+            <span className="text-sm">{site.address || <span className="text-(--muted) italic">necompletată</span>}</span>
           </div>
           {filledStructured.map(f => (
             <div key={f.key} className="flex gap-2 text-sm font-content" data-testid={`site-${site.slug}-${f.key}`}>
-              <span className="text-[var(--muted)] text-xs tracking-widest uppercase w-20 flex-shrink-0">{f.short}</span>
+              <span className="text-(--muted) text-xs tracking-widest uppercase w-20 shrink-0">{f.short}</span>
               <span className="text-sm">{String(site[f.key])}</span>
             </div>
           ))}
@@ -107,49 +107,49 @@ function SiteCard({ site }: { site: Site }) {
       {editing && (
         <div className="space-y-3 pl-6">
           <div className="space-y-1">
-            <label className="text-xs tracking-widest uppercase font-content text-[var(--muted)]">Nume</label>
+            <label className="text-xs tracking-widest uppercase font-content text-(--muted)">Nume</label>
             <input
               value={name}
               onChange={e => setName(e.target.value)}
-              className="w-full bg-[var(--field)] px-3 py-2 text-base font-content"
+              className="w-full bg-(--field) px-3 py-2 text-base font-content"
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs tracking-widest uppercase font-content text-[var(--muted)]">Culoare accent</label>
+            <label className="text-xs tracking-widest uppercase font-content text-(--muted)">Culoare accent</label>
             <div className="flex items-center gap-3">
               <input
                 type="color"
                 value={accent}
                 onChange={e => setAccent(e.target.value)}
-                className="w-10 h-10 bg-[var(--field)] cursor-pointer p-1"
+                className="w-10 h-10 bg-(--field) cursor-pointer p-1"
               />
               <input
                 value={accent}
                 onChange={e => setAccent(e.target.value)}
-                className="flex-1 bg-[var(--field)] px-3 py-2 text-base font-mono"
+                className="flex-1 bg-(--field) px-3 py-2 text-base font-mono"
               />
             </div>
           </div>
           <div className="space-y-1">
-            <label className="text-xs tracking-widest uppercase font-content text-[var(--muted)]">Adresă</label>
+            <label className="text-xs tracking-widest uppercase font-content text-(--muted)">Adresă</label>
             <input
               value={address}
               onChange={e => setAddress(e.target.value)}
               placeholder="ex: Str. Exemplu nr. 1, Cluj-Napoca"
-              className="w-full bg-[var(--field)] px-3 py-2 text-base font-content"
+              className="w-full bg-(--field) px-3 py-2 text-base font-content"
             />
           </div>
           <fieldset className="space-y-3 theme-divider pt-3">
-            <legend className="text-xs tracking-widest uppercase font-content text-[var(--muted)] pr-2">
+            <legend className="text-xs tracking-widest uppercase font-content text-(--muted) pr-2">
               Adresă structurată (opțional)
             </legend>
-            <p className="text-xs font-content text-[var(--muted)]">
+            <p className="text-xs font-content text-(--muted)">
               Folosită pentru rezultatele Google (evenimente și locația bisericii). Câmpurile goale sunt ignorate.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {STRUCTURED_FIELDS.map(f => (
                 <div key={f.key} className={`space-y-1${f.wide ? ' sm:col-span-2' : ''}`}>
-                  <label htmlFor={`site-${site.slug}-${f.key}-input`} className="text-xs tracking-widest uppercase font-content text-[var(--muted)]">
+                  <label htmlFor={`site-${site.slug}-${f.key}-input`} className="text-xs tracking-widest uppercase font-content text-(--muted)">
                     {f.label}
                   </label>
                   <input
@@ -159,7 +159,7 @@ function SiteCard({ site }: { site: Site }) {
                     onChange={e => setStructured(prev => ({ ...prev, [f.key]: e.target.value }))}
                     placeholder={f.placeholder}
                     inputMode={f.numeric ? 'decimal' : undefined}
-                    className="w-full bg-[var(--field)] px-3 py-2 text-base font-content"
+                    className="w-full bg-(--field) px-3 py-2 text-base font-content"
                   />
                 </div>
               ))}
@@ -170,17 +170,17 @@ function SiteCard({ site }: { site: Site }) {
               onClick={save}
               disabled={updateMut.isPending || !name}
               className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                         hover:bg-[var(--surface-3)] hover:text-[var(--accent)] transition-colors disabled:opacity-40">
+                         hover:bg-(--surface-3) hover:text-(--accent) transition-colors disabled:opacity-40">
               {updateMut.isPending ? 'Se salvează…' : 'Salvează'}
             </button>
             <button
               onClick={cancel}
-              className="px-4 py-2 text-xs tracking-widest uppercase font-content text-[var(--muted)]">
+              className="px-4 py-2 text-xs tracking-widest uppercase font-content text-(--muted)">
               Anulează
             </button>
           </div>
           {updateMut.isError && (
-            <p className="text-[var(--danger)] text-sm font-content">
+            <p className="text-(--danger) text-sm font-content">
               {(updateMut.error as any)?.message ?? 'Eroare la salvare'}
             </p>
           )}

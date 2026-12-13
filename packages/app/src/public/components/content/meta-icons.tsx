@@ -3,7 +3,7 @@
 // 4 px gap. Mirrored by packages/api/src/services/seo/render-snapshot.ts.
 
 /** Classes shared by the metadata rows (`items-center`, `gap-1` = 4 px). */
-export const META_ROW_CLASS = 'flex items-center gap-1 text-[10px] tracking-widest uppercase font-content text-[var(--muted)]'
+export const META_ROW_CLASS = 'flex items-center gap-1 text-[10px] tracking-widest uppercase font-content text-(--muted)'
 
 const ICON_CLASS = 'h-[1.2em] w-[1.2em] shrink-0'
 
