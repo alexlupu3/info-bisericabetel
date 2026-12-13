@@ -27,7 +27,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { isItemPast } from '../../content-expiry'
-import { compareEventSchedules, type EventSchedule } from '@betel/shared'
+import { compareEventSchedules, itemPlainText, type EventSchedule } from '@betel/shared'
 import { api, type ContentItem, type Group, type Site } from '../api/client'
 import { useToast } from '../context/ToastContext'
 
@@ -971,7 +971,7 @@ function SortableContentRow({ item, dragData, groupItems, availableSites = [], h
     : item.state === 'archived' ? 'text-(--muted)'
     : item.state === 'deleted' ? 'text-(--danger)' : 'text-(--warning)'
   const past = isItemPast(item)
-  const name = (item.data as any).title ?? (item.data as any).name ?? (item.data as any).url ?? item.id
+  const name = rowName(item)
   const published = item.state === 'published'
 
   return (
@@ -1074,4 +1074,13 @@ function ContentTypeIcon({ type }: { type: string }) {
     case 'poster':   return <Image size={16} />
     default:         return <SquareAsterisk size={16} />
   }
+}
+
+/** The row's label and the publish switch's name: the first non-empty title, name or URL, then the
+ *  start of the text (a richtext may have an empty title), then the id — never blank (FR-132). */
+function rowName(item: { id: string; type: string; data: Record<string, unknown> }): string {
+  const pick = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
+  const text = itemPlainText(item).trim()
+  return pick(item.data.title) ?? pick(item.data.name) ?? pick(item.data.url)
+    ?? (text ? (text.length > 60 ? `${text.slice(0, 60)}…` : text) : null) ?? item.id
 }
