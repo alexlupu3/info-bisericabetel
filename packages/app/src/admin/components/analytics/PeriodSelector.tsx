@@ -22,8 +22,8 @@ export default function PeriodSelector({ value, onChange }: Props) {
           className={[
             'px-3 py-1.5 text-xs uppercase tracking-widest font-content transition-colors',
             value === period
-              ? 'bg-[var(--accent)] text-[var(--on-accent)]'
-              : 'theme-secondary text-[var(--muted)] hover:text-[var(--text)]',
+              ? 'bg-(--accent) text-(--on-accent)'
+              : 'theme-secondary text-(--muted) hover:text-(--text)',
           ].join(' ')}
         >
           {label}

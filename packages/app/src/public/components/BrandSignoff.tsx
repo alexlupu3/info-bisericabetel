@@ -18,14 +18,14 @@ export default function BrandSignoff() {
         <p className="text-2xl leading-none">
           <span className="betel-title-bold">BISERICA</span><span className="betel-title-condensed">BETEL</span>
         </p>
-        <p className="mt-2 font-content text-xs text-[var(--muted)] leading-relaxed">
+        <p className="mt-2 font-content text-xs text-(--muted) leading-relaxed">
           {t(UI_KEYS.HERO_SUBTITLE, UI_DEFAULTS[UI_KEYS.HERO_SUBTITLE])}
         </p>
         <a
           href={website}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-1 inline-block font-content text-xs text-[var(--muted)] opacity-50 hover:opacity-80 transition-opacity duration-200"
+          className="mt-1 inline-block font-content text-xs text-(--muted) opacity-50 hover:opacity-80 transition-opacity duration-200"
           data-testid="brand-signoff-website"
         >
           {website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}

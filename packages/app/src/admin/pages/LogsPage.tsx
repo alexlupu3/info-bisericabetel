@@ -15,7 +15,7 @@ function formatDate(iso: string) {
 function DetailCell({ detail }: { detail: Record<string, unknown> }) {
   const [expanded, setExpanded] = useState(false)
   const keys = Object.keys(detail)
-  if (keys.length === 0) return <span className="text-[var(--muted)]">—</span>
+  if (keys.length === 0) return <span className="text-(--muted)">—</span>
 
   return (
     <span>
@@ -24,13 +24,13 @@ function DetailCell({ detail }: { detail: Record<string, unknown> }) {
           {JSON.stringify(detail, null, 2)}
         </span>
       ) : (
-        <span className="font-mono text-xs text-[var(--muted)] truncate max-w-[160px] inline-block align-bottom">
+        <span className="font-mono text-xs text-(--muted) truncate max-w-[160px] inline-block align-bottom">
           {JSON.stringify(detail)}
         </span>
       )}
       <button
         onClick={() => setExpanded(v => !v)}
-        className="ml-1 text-[10px] uppercase tracking-widest font-content text-[var(--accent)] hover:underline">
+        className="ml-1 text-[10px] uppercase tracking-widest font-content text-(--accent) hover:underline">
         {expanded ? 'Mai puțin' : 'Mai mult'}
       </button>
     </span>
@@ -39,16 +39,16 @@ function DetailCell({ detail }: { detail: Record<string, unknown> }) {
 
 function ActionBadge({ action }: { action: string }) {
   const colorMap: Record<string, string> = {
-    'content.create':           'text-[var(--success)]',
-    'content.update':           'text-[var(--info)]',
-    'content.delete':           'text-[var(--danger)]',
-    'content.publish':          'text-[var(--warning)]',
-    'content.archive':          'text-[var(--accent)]',
-    'content.restore':          'text-[var(--info)]',
-    'content.permanent-delete': 'text-[var(--danger)]',
-    'group.delete':             'text-[var(--danger)]',
+    'content.create':           'text-(--success)',
+    'content.update':           'text-(--info)',
+    'content.delete':           'text-(--danger)',
+    'content.publish':          'text-(--warning)',
+    'content.archive':          'text-(--accent)',
+    'content.restore':          'text-(--info)',
+    'content.permanent-delete': 'text-(--danger)',
+    'group.delete':             'text-(--danger)',
   }
-  const color = colorMap[action] ?? 'text-[var(--muted)]'
+  const color = colorMap[action] ?? 'text-(--muted)'
   return (
     <span className={`font-mono text-xs tracking-wide ${color}`}>{action}</span>
   )
@@ -69,16 +69,16 @@ export default function LogsPage() {
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">Jurnale</h1>
-        <span className="text-xs font-content text-[var(--muted)] uppercase tracking-widest">
+        <span className="text-xs font-content text-(--muted) uppercase tracking-widest">
           Super-admin only
         </span>
       </div>
 
       {isLoading && (
-        <p className="text-[var(--muted)] font-content text-sm">Se încarcă…</p>
+        <p className="text-(--muted) font-content text-sm">Se încarcă…</p>
       )}
       {isError && (
-        <p className="text-[var(--danger)] font-content text-sm">Eroare la încărcarea jurnalelor.</p>
+        <p className="text-(--danger) font-content text-sm">Eroare la încărcarea jurnalelor.</p>
       )}
 
       {!isLoading && !isError && (
@@ -87,22 +87,22 @@ export default function LogsPage() {
             <table className="w-full text-sm font-content border-collapse" data-testid="logs-table">
               <thead>
                 <tr className="theme-divider">
-                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-[var(--muted)] font-normal whitespace-nowrap">
+                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-(--muted) font-normal whitespace-nowrap">
                     Data / Ora
                   </th>
-                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-[var(--muted)] font-normal">
+                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-(--muted) font-normal">
                     Utilizator
                   </th>
-                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-[var(--muted)] font-normal">
+                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-(--muted) font-normal">
                     Acțiune
                   </th>
-                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-[var(--muted)] font-normal whitespace-nowrap">
+                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-(--muted) font-normal whitespace-nowrap">
                     Tip entitate
                   </th>
-                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-[var(--muted)] font-normal">
+                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-(--muted) font-normal">
                     ID Entitate
                   </th>
-                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-[var(--muted)] font-normal">
+                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-(--muted) font-normal">
                     Detalii
                   </th>
                 </tr>
@@ -110,7 +110,7 @@ export default function LogsPage() {
               <tbody>
                 {logs.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-3 py-6 text-center text-[var(--muted)]">
+                    <td colSpan={6} className="px-3 py-6 text-center text-(--muted)">
                       Niciun jurnal înregistrat.
                     </td>
                   </tr>
@@ -119,16 +119,16 @@ export default function LogsPage() {
                   <tr
                     key={log.id}
                     data-testid={`log-row-${log.id}`}
-                    className="theme-divider hover:bg-[var(--surface)] transition-colors">
-                    <td className="px-3 py-2 whitespace-nowrap text-xs text-[var(--muted)]">
+                    className="theme-divider hover:bg-(--surface) transition-colors">
+                    <td className="px-3 py-2 whitespace-nowrap text-xs text-(--muted)">
                       {formatDate(log.createdAt)}
                     </td>
                     <td className="px-3 py-2 text-sm">{log.userEmail || '—'}</td>
                     <td className="px-3 py-2">
                       <ActionBadge action={log.action} />
                     </td>
-                    <td className="px-3 py-2 text-xs text-[var(--muted)]">{log.entityType}</td>
-                    <td className="px-3 py-2 font-mono text-xs text-[var(--muted)] max-w-[120px] truncate">
+                    <td className="px-3 py-2 text-xs text-(--muted)">{log.entityType}</td>
+                    <td className="px-3 py-2 font-mono text-xs text-(--muted) max-w-[120px] truncate">
                       {log.entityId ?? '—'}
                     </td>
                     <td className="px-3 py-2 max-w-[200px]">
@@ -145,17 +145,17 @@ export default function LogsPage() {
               onClick={() => setOffset(o => Math.max(0, o - PAGE_SIZE))}
               disabled={offset === 0}
               className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                         hover:bg-[var(--surface-3)] transition-colors disabled:opacity-30">
+                         hover:bg-(--surface-3) transition-colors disabled:opacity-30">
               ← Anterior
             </button>
-            <span className="text-xs font-content text-[var(--muted)]">
+            <span className="text-xs font-content text-(--muted)">
               {offset + 1}–{offset + logs.length}
             </span>
             <button
               onClick={() => setOffset(o => o + PAGE_SIZE)}
               disabled={!hasMore}
               className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                         hover:bg-[var(--surface-3)] transition-colors disabled:opacity-30">
+                         hover:bg-(--surface-3) transition-colors disabled:opacity-30">
               Următor →
             </button>
           </div>

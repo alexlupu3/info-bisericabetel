@@ -40,13 +40,13 @@ export default function SetupPage({ onDone }: { onDone: () => void }) {
       <div className="w-full max-w-sm space-y-6" data-testid="setup-form">
         <div>
           <h1 className="text-2xl font-bold mb-1">Configurare inițială</h1>
-          <p className="text-sm font-content text-[var(--muted)]">
+          <p className="text-sm font-content text-(--muted)">
             Creează primul cont super-admin.
           </p>
         </div>
 
         {error && (
-          <p className="text-[var(--danger)] text-sm font-content" data-testid="setup-error">{error}</p>
+          <p className="text-(--danger) text-sm font-content" data-testid="setup-error">{error}</p>
         )}
 
         <div className="space-y-3">
@@ -54,27 +54,27 @@ export default function SetupPage({ onDone }: { onDone: () => void }) {
             type="email" value={email} onChange={e => setEmail(e.target.value)}
             placeholder="Email"
             data-testid="setup-email"
-            className="w-full bg-[var(--field)] px-4 py-3 text-base font-content
-                        outline-none transition-colors" />
+            className="w-full bg-(--field) px-4 py-3 text-base font-content
+                        outline-hidden transition-colors" />
           <input
             type="password" value={password} onChange={e => setPassword(e.target.value)}
             placeholder="Parolă (min. 8 caractere)"
             data-testid="setup-password"
-            className="w-full bg-[var(--field)] px-4 py-3 text-base font-content
-                        outline-none transition-colors" />
+            className="w-full bg-(--field) px-4 py-3 text-base font-content
+                        outline-hidden transition-colors" />
           <input
             type="password" value={confirm} onChange={e => setConfirm(e.target.value)}
             placeholder="Confirmă parola"
             data-testid="setup-confirm"
-            className="w-full bg-[var(--field)] px-4 py-3 text-base font-content
-                        outline-none transition-colors" />
+            className="w-full bg-(--field) px-4 py-3 text-base font-content
+                        outline-hidden transition-colors" />
         </div>
 
         <button
           onClick={submit} disabled={busy || !email || !password}
           data-testid="setup-submit"
           className="w-full py-3 theme-secondary text-xs tracking-widest uppercase font-content
-                     hover:bg-[var(--surface-3)] hover:text-[var(--accent)] transition-colors
+                     hover:bg-(--surface-3) hover:text-(--accent) transition-colors
                      disabled:opacity-40">
           {busy ? 'Se configurează…' : 'Creează cont'}
         </button>

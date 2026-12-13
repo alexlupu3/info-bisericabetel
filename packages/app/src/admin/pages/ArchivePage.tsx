@@ -52,18 +52,18 @@ export default function ArchivePage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Arhivă</h1>
-          <p className="text-xs font-content text-[var(--muted)] mt-1">
+          <p className="text-xs font-content text-(--muted) mt-1">
             Elementele șterse pot fi restaurate sau eliminate definitiv.
           </p>
         </div>
       </div>
 
       {isLoading && (
-        <p className="text-[var(--muted)] font-content text-sm">Se încarcă…</p>
+        <p className="text-(--muted) font-content text-sm">Se încarcă…</p>
       )}
 
       {!isLoading && items.length === 0 && (
-        <p className="text-[var(--muted)] font-content text-sm" data-testid="archive-empty">
+        <p className="text-(--muted) font-content text-sm" data-testid="archive-empty">
           Niciun element în arhivă.
         </p>
       )}
@@ -75,20 +75,20 @@ export default function ArchivePage() {
             data-testid={`archive-row-${item.id}`}
             className="flex items-center gap-4 theme-card px-4 py-3"
           >
-            <span className="w-8 flex-shrink-0 flex items-center text-[var(--muted)]">
+            <span className="w-8 shrink-0 flex items-center text-(--muted)">
               <ContentTypeIcon type={item.type} />
             </span>
             <span className="flex-1 text-sm font-content truncate">
               {(item.data as any).title ?? (item.data as any).name ?? (item.data as any).url ?? item.id}
             </span>
-            <span className="hidden sm:inline text-xs font-content text-[var(--muted)] flex-shrink-0">
+            <span className="hidden sm:inline text-xs font-content text-(--muted) shrink-0">
               {formatDate(item.updatedAt)}
             </span>
             <button
               onClick={() => restoreMut.mutate(item.id)}
               disabled={restoreMut.isPending}
               data-testid={`restore-btn-${item.id}`}
-              className="text-xs tracking-widest uppercase font-content text-[var(--success)] hover:opacity-80 transition-colors disabled:opacity-40 flex-shrink-0"
+              className="text-xs tracking-widest uppercase font-content text-(--success) hover:opacity-80 transition-colors disabled:opacity-40 shrink-0"
             >
               Restaurează
             </button>
@@ -99,7 +99,7 @@ export default function ArchivePage() {
               }}
               disabled={permanentDeleteMut.isPending}
               data-testid={`permanent-delete-btn-${item.id}`}
-              className="text-xs tracking-widest uppercase font-content text-[var(--danger)] hover:opacity-80 transition-colors disabled:opacity-40 flex-shrink-0"
+              className="text-xs tracking-widest uppercase font-content text-(--danger) hover:opacity-80 transition-colors disabled:opacity-40 shrink-0"
             >
               Șterge definitiv
             </button>

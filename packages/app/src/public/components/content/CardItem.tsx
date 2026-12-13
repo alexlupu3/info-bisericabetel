@@ -92,7 +92,7 @@ export default function CardItem({
   )
 
   const cta = resolvedLink && d.cta && (
-    <span data-tile="hide" className="self-start inline-block px-4 py-2 text-xs tracking-widest uppercase font-content theme-secondary text-[var(--text)]">
+    <span data-tile="hide" className="self-start inline-block px-4 py-2 text-xs tracking-widest uppercase font-content theme-secondary text-(--text)">
       {d.cta}
     </span>
   )
@@ -106,13 +106,13 @@ export default function CardItem({
     <article
       data-item-id={item.id}
       className={[
-        'relative theme-card bg-[var(--surface)] overflow-hidden',
+        'relative theme-card bg-(--surface) overflow-hidden',
         horizontal ? 'flex flex-col sm:flex-row sm:items-start' : '',
         resolvedLink ? 'betel-card-link' : '',
       ].filter(Boolean).join(' ')}
     >
       {d.thumbnail && (
-        <div className={`relative aspect-[16/9] overflow-hidden bg-[var(--surface)]${horizontal ? ' sm:w-1/2 flex-shrink-0' : ''}`}>
+        <div className={`relative aspect-video overflow-hidden bg-(--surface)${horizontal ? ' sm:w-1/2 shrink-0' : ''}`}>
           <FeedImage src={d.thumbnail} alt="" width={1600} height={900} eager={eager} className="w-full h-full object-cover" />
         </div>
       )}
@@ -149,7 +149,7 @@ export default function CardItem({
           {dateLine}
           <SiteLabel site={labelSite} />
           {d.description && (
-            <div data-tile="desc" className={`font-content text-sm text-[var(--muted)] leading-relaxed prose prose-sm max-w-none${horizontal ? '' : ' mb-4'}`}>
+            <div data-tile="desc" className={`font-content text-sm text-(--muted) leading-relaxed prose prose-sm max-w-none${horizontal ? '' : ' mb-4'}`}>
               <ReactMarkdown>{d.description}</ReactMarkdown>
             </div>
           )}
@@ -157,7 +157,7 @@ export default function CardItem({
         {cta}
       </div>
       {arrow && (
-        <span data-tile="hide" className="betel-card-arrow absolute bottom-3 right-3 text-[var(--muted)] transition-colors duration-200" aria-hidden="true">
+        <span data-tile="hide" className="betel-card-arrow absolute bottom-3 right-3 text-(--muted) transition-colors duration-200" aria-hidden="true">
           <ExternalLinkIcon />
         </span>
       )}

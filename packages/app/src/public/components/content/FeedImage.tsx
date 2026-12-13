@@ -17,8 +17,7 @@ export default function FeedImage({ src, alt, width, height, eager = false, clas
       width={width}
       height={height}
       loading={eager ? undefined : 'lazy'}
-      // React 18 does not know the camelCase prop; the lowercase attribute is passed through.
-      {...(eager ? { fetchpriority: 'high' } : {})}
+      fetchPriority={eager ? 'high' : undefined}
       decoding="async"
       className={className}
     />

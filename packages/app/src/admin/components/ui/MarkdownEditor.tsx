@@ -194,7 +194,7 @@ export default function MarkdownEditor({
     },
     editorProps: {
       attributes: {
-        class: 'markdown-editor-content prose-betel px-3 py-2 outline-none',
+        class: 'markdown-editor-content prose-betel px-3 py-2 outline-hidden',
         style: `min-height: ${minHeight}`,
         role: 'textbox',
         'aria-multiline': 'true',
@@ -231,10 +231,10 @@ export default function MarkdownEditor({
   }
 
   return (
-    <div className="markdown-editor bg-[var(--field)]" data-mode={mode}>
-      <div className="sticky top-0 z-10 flex items-center gap-0.5 flex-wrap px-1 py-1 bg-[var(--surface-2)]">
+    <div className="markdown-editor bg-(--field)" data-mode={mode}>
+      <div className="sticky top-0 z-10 flex items-center gap-0.5 flex-wrap px-1 py-1 bg-(--surface-2)">
         {mode === 'visual' && editor ? <Toolbar editor={editor} /> : (
-          <span className="px-2 text-xs text-[var(--muted)] font-content">Markdown</span>
+          <span className="px-2 text-xs text-(--muted) font-content">Markdown</span>
         )}
         <div className="ml-auto flex" role="group" aria-label="Mod de editare">
           <ModeButton active={mode === 'visual'} onClick={() => switchMode('visual')} testId={testId && `${testId}-mode-visual`}>
@@ -246,7 +246,7 @@ export default function MarkdownEditor({
         </div>
       </div>
       {unsupported && (
-        <p className="px-3 pt-2 text-xs text-[var(--muted)] font-content" data-testid={testId && `${testId}-unsupported`}>
+        <p className="px-3 pt-2 text-xs text-(--muted) font-content" data-testid={testId && `${testId}-unsupported`}>
           {UNSUPPORTED_NOTE}
         </p>
       )}
@@ -265,7 +265,7 @@ export default function MarkdownEditor({
           maxLength={maxLength}
           aria-label={ariaLabel}
           data-testid={testId}
-          className="block w-full bg-transparent px-3 py-2 text-sm font-mono leading-relaxed placeholder:text-[var(--muted)]/40"
+          className="block w-full bg-transparent px-3 py-2 text-sm font-mono leading-relaxed placeholder:text-(--muted)/40"
         />
       )}
     </div>
@@ -278,7 +278,7 @@ function ModeButton({ active, onClick, testId, children }: {
   return (
     <button type="button" onClick={onClick} aria-pressed={active} data-testid={testId}
       className={`px-2 py-1 text-[10px] tracking-widest uppercase font-content transition-colors ${
-        active ? 'bg-[var(--surface-3)] text-[var(--text)]' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}>
+        active ? 'bg-(--surface-3) text-(--text)' : 'text-(--muted) hover:text-(--text)'}`}>
       {children}
     </button>
   )
@@ -370,19 +370,19 @@ function HeadingMenu({ level, onPick }: { level: Level | 0; onPick: (level: Leve
         onMouseDown={e => e.preventDefault()}
         onClick={() => setOpen(o => !o)}
         data-testid="markdown-heading-menu"
-        className={`h-7 min-w-[6.5rem] inline-flex items-center justify-between gap-1 px-2 text-xs font-content transition-colors ${
-          open || level ? 'bg-[var(--surface-3)] text-[var(--text)]' : 'text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-3)]'}`}>
+        className={`h-7 min-w-26 inline-flex items-center justify-between gap-1 px-2 text-xs font-content transition-colors ${
+          open || level ? 'bg-(--surface-3) text-(--text)' : 'text-(--muted) hover:text-(--text) hover:bg-(--surface-3)'}`}>
         {BLOCK_LABEL[level]}
         <ChevronDown size={13} aria-hidden="true" />
       </button>
       {open && (
-        <div className="absolute left-0 top-full mt-1 z-20 w-48 py-1 bg-[var(--surface-3)] theme-shadow-3" role="group" aria-label="Stil paragraf">
+        <div className="absolute left-0 top-full mt-1 z-20 w-48 py-1 bg-(--surface-3) theme-shadow-3" role="group" aria-label="Stil paragraf">
           {([0, ...LEVELS] as Array<Level | 0>).map(l => (
             <button key={l} type="button" onMouseDown={e => e.preventDefault()} onClick={() => pick(l)}
               aria-pressed={l === level}
               data-testid={`markdown-heading-option-${l}`}
-              className={`markdown-heading-option block w-full text-left px-3 py-1.5 transition-colors hover:bg-[var(--surface-2)] ${
-                l === level ? 'shadow-[inset_3px_0_0_var(--accent)] text-[var(--text)]' : 'text-[var(--muted)]'}`}>
+              className={`markdown-heading-option block w-full text-left px-3 py-1.5 transition-colors hover:bg-(--surface-2) ${
+                l === level ? 'shadow-[inset_3px_0_0_var(--accent)] text-(--text)' : 'text-(--muted)'}`}>
               <span className={l ? `markdown-heading-preview markdown-heading-preview-${l}` : 'font-content text-sm'}>{BLOCK_LABEL[l]}</span>
             </button>
           ))}
@@ -404,7 +404,7 @@ function LinkPopover({ initial, onApply, onClose }: {
     onApply(href)
   }
   return (
-    <div className="absolute left-0 top-full mt-1 z-20 w-72 p-2 bg-[var(--surface-3)] theme-card shadow-[var(--shadow-3)]"
+    <div className="absolute left-0 top-full mt-1 z-20 w-72 p-2 bg-(--surface-3) theme-card shadow-(--shadow-3)"
       data-testid="markdown-link-popover">
       <div className="flex items-center gap-1">
         <input autoFocus value={text} placeholder="https://..."
@@ -415,14 +415,14 @@ function LinkPopover({ initial, onApply, onClose }: {
             if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose() }
           }}
           data-testid="markdown-link-input"
-          className="flex-1 min-w-0 bg-[var(--field)] px-2 py-1 text-sm font-content" />
+          className="flex-1 min-w-0 bg-(--field) px-2 py-1 text-sm font-content" />
         <ToolButton label="Aplică" onClick={apply}><Check size={15} /></ToolButton>
         <ToolButton label="Închide" onClick={onClose}><X size={15} /></ToolButton>
       </div>
-      {invalid && <p className="mt-1 text-xs text-[var(--danger)] font-content">Adresă invalidă.</p>}
+      {invalid && <p className="mt-1 text-xs text-(--danger) font-content">Adresă invalidă.</p>}
       {initial && (
         <button type="button" onClick={() => onApply(null)}
-          className="mt-1 text-xs text-[var(--muted)] hover:text-[var(--text)] font-content underline">
+          className="mt-1 text-xs text-(--muted) hover:text-(--text) font-content underline">
           Elimină linkul
         </button>
       )}
@@ -440,7 +440,7 @@ function ToolButton({ label, active, disabled, onClick, children }: {
       onMouseDown={e => e.preventDefault()}
       onClick={onClick}
       className={`w-7 h-7 inline-flex items-center justify-center transition-colors disabled:opacity-30 ${
-        active ? 'bg-[var(--surface-3)] text-[var(--accent)]' : 'text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-3)]'}`}>
+        active ? 'bg-(--surface-3) text-(--accent)' : 'text-(--muted) hover:text-(--text) hover:bg-(--surface-3)'}`}>
       {children}
     </button>
   )

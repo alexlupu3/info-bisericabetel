@@ -49,14 +49,14 @@ function CustomTooltip({
   const total = payload.reduce((sum, e) => sum + (e.value ?? 0), 0)
   return (
     <div className="theme-overlay px-3 py-2 text-xs font-content">
-      <p className="text-[var(--text)] mb-1">{label}</p>
+      <p className="text-(--text) mb-1">{label}</p>
       {payload.map((entry) => (
         <p key={entry.name} style={{ color: entry.color }}>
           {entry.name}: {entry.value.toLocaleString('ro-RO')}
         </p>
       ))}
       {payload.length > 1 && (
-        <p className="text-[var(--muted)] mt-1 theme-divider pt-1">
+        <p className="text-(--muted) mt-1 theme-divider pt-1">
           Total: {total.toLocaleString('ro-RO')}
         </p>
       )}
@@ -72,7 +72,7 @@ export default function ItemDailyModal({ itemId, itemTitle, site, onClose }: Pro
 
   return (
     <div
-      className="fixed inset-0 bg-[var(--scrim)] z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-(--scrim) z-50 flex items-center justify-center p-4"
       onClick={onClose}
       data-testid="item-daily-modal"
     >
@@ -84,17 +84,17 @@ export default function ItemDailyModal({ itemId, itemTitle, site, onClose }: Pro
           <h2 className="text-lg font-bold">Clickuri — {itemTitle}</h2>
           <button
             onClick={onClose}
-            className="text-sm text-[var(--muted)] hover:text-[var(--text)] transition-colors font-content"
+            className="text-sm text-(--muted) hover:text-(--text) transition-colors font-content"
           >
             Închide
           </button>
         </div>
 
         {isLoading && (
-          <p className="text-[var(--muted)] font-content text-sm">Se încarcă…</p>
+          <p className="text-(--muted) font-content text-sm">Se încarcă…</p>
         )}
         {isError && (
-          <p className="text-[var(--danger)] font-content text-sm">Eroare la încărcare.</p>
+          <p className="text-(--danger) font-content text-sm">Eroare la încărcare.</p>
         )}
 
         {data && (
@@ -163,7 +163,7 @@ export default function ItemDailyModal({ itemId, itemTitle, site, onClose }: Pro
             </ResponsiveContainer>
 
             {data.shortLinks.length === 0 && (
-              <p className="text-xs font-content text-[var(--muted)] mt-2 text-center">
+              <p className="text-xs font-content text-(--muted) mt-2 text-center">
                 Nu există link-uri scurte pentru acest element.
               </p>
             )}

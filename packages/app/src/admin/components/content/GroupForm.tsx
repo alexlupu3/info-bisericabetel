@@ -40,7 +40,7 @@ export default function GroupForm({ groupId, initialTitle = '', initialSites = [
     >
       <DialogBody className="space-y-4">
         <div>
-          <label htmlFor="group-form-title" className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">
+          <label htmlFor="group-form-title" className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
             Titlu grup *
           </label>
           <input
@@ -50,13 +50,13 @@ export default function GroupForm({ groupId, initialTitle = '', initialSites = [
             placeholder={isEdit ? undefined : 'ex. Anunțuri duminică'}
             data-testid={isEdit ? `edit-group-title-${groupId}` : 'create-group-title'}
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); submit() } }}
-            className="w-full bg-[var(--field)] px-3 py-2 text-base font-content"
+            className="w-full bg-(--field) px-3 py-2 text-base font-content"
           />
         </div>
         {availableSites.length > 0 && (
           <fieldset>
-            <legend className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-2">
-              Locații <span className="normal-case text-[var(--muted)]">(gol = toate)</span>
+            <legend className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-2">
+              Locații <span className="normal-case text-(--muted)">(gol = toate)</span>
             </legend>
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               {availableSites.map(s => (
@@ -66,7 +66,7 @@ export default function GroupForm({ groupId, initialTitle = '', initialSites = [
                     checked={sites.includes(s.slug)}
                     onChange={() => toggleSite(s.slug)}
                     data-testid={isEdit ? `edit-group-site-${s.slug}` : `create-group-site-${s.slug}`}
-                    className="accent-[var(--accent)]"
+                    className="accent-(--accent)"
                   />
                   <span className="text-xs font-content">{s.name}</span>
                 </label>
@@ -81,27 +81,27 @@ export default function GroupForm({ groupId, initialTitle = '', initialSites = [
             onChange={e => setSectionPreview(e.target.checked)}
             data-testid={isEdit ? 'edit-group-section-preview' : 'create-group-section-preview'}
             aria-describedby="group-form-section-preview-hint"
-            className="mt-0.5 accent-[var(--accent)]"
+            className="mt-0.5 accent-(--accent)"
           />
           <span className="font-content">
             <span className="block text-sm">Pachet de carduri pe telefon</span>
-            <span id="group-form-section-preview-hint" className="block text-xs text-[var(--muted)]">
+            <span id="group-form-section-preview-hint" className="block text-xs text-(--muted)">
               Pe telefon, un grup cu mai mult de 3 elemente apare ca un pachet prin care se glisează. Debifat, grupul se afișează mereu ca listă.
             </span>
           </span>
         </label>
-        {error && <p role="alert" className="text-[var(--danger)] text-sm font-content">{error}</p>}
+        {error && <p role="alert" className="text-(--danger) text-sm font-content">{error}</p>}
       </DialogBody>
       <DialogFooter>
         <div className="ml-auto flex items-center gap-3">
           <button type="button" onClick={onCancel} disabled={busy} data-testid="group-dialog-cancel"
-            className="px-4 py-2 text-xs tracking-widest uppercase font-content text-[var(--muted)] hover:text-[var(--text)] transition-colors disabled:opacity-40">
+            className="px-4 py-2 text-xs tracking-widest uppercase font-content text-(--muted) hover:text-(--text) transition-colors disabled:opacity-40">
             Anulează
           </button>
           <button type="button" onClick={submit} disabled={!canSubmit}
             data-testid={isEdit ? `edit-group-save-${groupId}` : 'create-group-submit'}
-            className="px-5 py-2 bg-[var(--text)] text-[var(--bg)] text-xs tracking-widest uppercase font-content
-                        hover:bg-[var(--accent)] hover:text-[var(--on-accent)] transition-colors disabled:opacity-40 disabled:pointer-events-none">
+            className="px-5 py-2 bg-(--text) text-(--bg) text-xs tracking-widest uppercase font-content
+                        hover:bg-(--accent) hover:text-(--on-accent) transition-colors disabled:opacity-40 disabled:pointer-events-none">
             {busy ? 'Se salvează…' : isEdit ? 'Salvează' : 'Creează'}
           </button>
         </div>

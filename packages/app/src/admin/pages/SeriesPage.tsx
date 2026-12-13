@@ -59,7 +59,7 @@ export default function SeriesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold">Serii</h1>
-          <p className="text-xs font-content text-[var(--muted)] mt-1">
+          <p className="text-xs font-content text-(--muted) mt-1">
             Slujiri și întâlniri recurente, fiecare cu pagina ei publică.
           </p>
         </div>
@@ -67,16 +67,16 @@ export default function SeriesPage() {
           onClick={() => setDialog({ kind: 'create' })}
           data-testid="create-series-btn"
           className="self-start sm:self-auto px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                     hover:bg-[var(--surface-3)] hover:text-[var(--accent)] transition-colors">
+                     hover:bg-(--surface-3) hover:text-(--accent) transition-colors">
           + Serie nouă
         </button>
       </div>
 
-      {isLoading && <p className="text-[var(--muted)] font-content text-sm">Se încarcă…</p>}
-      {error && <p role="alert" className="text-[var(--danger)] font-content text-sm">{(error as Error).message}</p>}
+      {isLoading && <p className="text-(--muted) font-content text-sm">Se încarcă…</p>}
+      {error && <p role="alert" className="text-(--danger) font-content text-sm">{(error as Error).message}</p>}
 
       {!isLoading && !error && series.length === 0 && (
-        <p className="text-[var(--muted)] font-content text-sm" data-testid="series-empty">
+        <p className="text-(--muted) font-content text-sm" data-testid="series-empty">
           Nicio serie creată încă.
         </p>
       )}
@@ -96,7 +96,7 @@ export default function SeriesPage() {
       </ul>
 
       {series.length > 0 && (
-        <p className="mt-6 text-xs font-content text-[var(--muted)]">
+        <p className="mt-6 text-xs font-content text-(--muted)">
           Pentru a adăuga un element într-o serie, editează elementul și alege seria din câmpul „Serii".
         </p>
       )}
@@ -131,49 +131,49 @@ function SeriesRow({ series: s, busy, onEdit, onPublish, onUnpublish, onDelete }
 }) {
   const published = s.state === 'published'
   return (
-    <li className="theme-card bg-[var(--surface)] px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3"
+    <li className="theme-card bg-(--surface) px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3"
         data-testid={`series-row-${s.id}`}>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-3 flex-wrap">
           <button onClick={onEdit} data-testid={`series-name-${s.id}`}
-            className="text-sm font-content font-bold text-left truncate hover:text-[var(--accent)] transition-colors">
+            className="text-sm font-content font-bold text-left truncate hover:text-(--accent) transition-colors">
             {s.name}
           </button>
           <span data-testid={`series-state-${s.id}`}
-            className={`text-[10px] font-content uppercase tracking-widest ${published ? 'text-[var(--success)]' : 'text-[var(--warning)]'}`}>
+            className={`text-[10px] font-content uppercase tracking-widest ${published ? 'text-(--success)' : 'text-(--warning)'}`}>
             {published ? 'Publicată' : 'Ciornă'}
           </span>
         </div>
-        <p className="mt-0.5 text-xs font-content text-[var(--muted)] flex flex-wrap gap-x-3">
+        <p className="mt-0.5 text-xs font-content text-(--muted) flex flex-wrap gap-x-3">
           <span className="font-mono" data-testid={`series-slug-${s.id}`}>/serie/{s.slug}</span>
           <span data-testid={`series-counts-${s.id}`}>
             {count(s.itemCount, 'element', 'elemente')} · {count(s.upcomingCount, 'eveniment urmează', 'evenimente urmează')}
           </span>
         </p>
       </div>
-      <div className="flex items-center gap-4 flex-wrap flex-shrink-0">
-        <button onClick={onEdit} data-testid={`series-edit-${s.id}`} className={`${ACTION} text-[var(--text)] hover:text-[var(--accent)]`}>
+      <div className="flex items-center gap-4 flex-wrap shrink-0">
+        <button onClick={onEdit} data-testid={`series-edit-${s.id}`} className={`${ACTION} text-(--text) hover:text-(--accent)`}>
           Editează
         </button>
         {published ? (
           <button onClick={onUnpublish} disabled={busy} data-testid={`series-unpublish-${s.id}`}
-            className={`${ACTION} text-[var(--warning)] hover:opacity-80`}>
+            className={`${ACTION} text-(--warning) hover:opacity-80`}>
             Retrage
           </button>
         ) : (
           <button onClick={onPublish} disabled={busy} data-testid={`series-publish-${s.id}`}
-            className={`${ACTION} text-[var(--success)] hover:opacity-80`}>
+            className={`${ACTION} text-(--success) hover:opacity-80`}>
             Publică
           </button>
         )}
         {published && (
           <a href={`/serie/${s.slug}`} target="_blank" rel="noopener noreferrer" data-testid={`series-view-${s.id}`}
-            className={`${ACTION} inline-flex items-center gap-1 text-[var(--muted)] hover:text-[var(--text)]`}>
+            className={`${ACTION} inline-flex items-center gap-1 text-(--muted) hover:text-(--text)`}>
             Vezi pagina <ExternalLink size={12} aria-hidden="true" />
           </a>
         )}
         <button onClick={onDelete} disabled={busy} data-testid={`series-delete-${s.id}`}
-          className={`${ACTION} text-[var(--muted)] hover:text-[var(--danger)]`}>
+          className={`${ACTION} text-(--muted) hover:text-(--danger)`}>
           Șterge
         </button>
       </div>

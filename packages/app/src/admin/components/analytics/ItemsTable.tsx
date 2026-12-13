@@ -16,29 +16,29 @@ export default function ItemsTable({ items, site, onSelectItem }: Props) {
 
   return (
     <section>
-      <h2 className="text-xs uppercase tracking-widest font-content text-[var(--muted)] mb-4">
+      <h2 className="text-xs uppercase tracking-widest font-content text-(--muted) mb-4">
         Clickuri per conținut
       </h2>
 
       {rows.length === 0 ? (
-        <p className="text-[var(--muted)] font-content text-sm">Niciun click înregistrat.</p>
+        <p className="text-(--muted) font-content text-sm">Niciun click înregistrat.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm font-content border-collapse" data-testid="items-table">
             <thead>
               <tr className="theme-divider">
-                <th className="text-left text-xs uppercase tracking-widest text-[var(--muted)] font-normal px-3 py-2">
+                <th className="text-left text-xs uppercase tracking-widest text-(--muted) font-normal px-3 py-2">
                   Titlu
                 </th>
-                <th className="text-right text-xs uppercase tracking-widest text-[var(--muted)] font-normal px-3 py-2 whitespace-nowrap">
+                <th className="text-right text-xs uppercase tracking-widest text-(--muted) font-normal px-3 py-2 whitespace-nowrap">
                   Website
                 </th>
                 {hasShortLinkData && (
-                  <th className="text-right text-xs uppercase tracking-widest text-[var(--muted)] font-normal px-3 py-2 whitespace-nowrap">
+                  <th className="text-right text-xs uppercase tracking-widest text-(--muted) font-normal px-3 py-2 whitespace-nowrap">
                     Link-uri scurte
                   </th>
                 )}
-                <th className="text-right text-xs uppercase tracking-widest text-[var(--muted)] font-normal px-3 py-2">
+                <th className="text-right text-xs uppercase tracking-widest text-(--muted) font-normal px-3 py-2">
                   Total
                 </th>
                 <th className="w-8" />
@@ -50,14 +50,14 @@ export default function ItemsTable({ items, site, onSelectItem }: Props) {
                 <tr
                   key={item.itemId}
                   onClick={() => onSelectItem(item.itemId!, item.title)}
-                  className="theme-divider hover:bg-[var(--surface)] cursor-pointer transition-colors"
+                  className="theme-divider hover:bg-(--surface) cursor-pointer transition-colors"
                 >
                   <td className="px-3 py-2">{item.title}</td>
-                  <td className="px-3 py-2 text-right tabular-nums text-[var(--muted)]">
+                  <td className="px-3 py-2 text-right tabular-nums text-(--muted)">
                     {item.websiteClicks.toLocaleString('ro-RO')}
                   </td>
                   {hasShortLinkData && (
-                    <td className="px-3 py-2 text-right tabular-nums text-[var(--muted)]">
+                    <td className="px-3 py-2 text-right tabular-nums text-(--muted)">
                       {item.shortLinkClicks > 0
                         ? item.shortLinkClicks.toLocaleString('ro-RO')
                         : '—'}
@@ -66,7 +66,7 @@ export default function ItemsTable({ items, site, onSelectItem }: Props) {
                   <td className="px-3 py-2 text-right tabular-nums font-medium">
                     {item.clicks.toLocaleString('ro-RO')}
                   </td>
-                  <td className="px-3 py-2 text-right text-[var(--muted)]">
+                  <td className="px-3 py-2 text-right text-(--muted)">
                     <button
                       data-testid="export-btn"
                       title="Descarcă CSV"
@@ -83,12 +83,12 @@ export default function ItemsTable({ items, site, onSelectItem }: Props) {
                           setExporting(null)
                         }
                       }}
-                      className="hover:text-[var(--text)] transition-colors disabled:opacity-40"
+                      className="hover:text-(--text) transition-colors disabled:opacity-40"
                     >
                       <Download size={14} />
                     </button>
                   </td>
-                  <td className="px-3 py-2 text-right text-[var(--muted)]">
+                  <td className="px-3 py-2 text-right text-(--muted)">
                     <ChevronRight size={14} />
                   </td>
                 </tr>

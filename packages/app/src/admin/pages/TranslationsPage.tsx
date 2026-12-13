@@ -116,7 +116,7 @@ export default function TranslationsPage() {
           <button
             onClick={() => setAddingLang(true)}
             className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                       hover:bg-[var(--surface-3)] hover:text-[var(--accent)] transition-colors"
+                       hover:bg-(--surface-3) hover:text-(--accent) transition-colors"
           >
             + Adaugă limbă
           </button>
@@ -130,13 +130,13 @@ export default function TranslationsPage() {
                 onChange={e => setNewCode(e.target.value)}
                 placeholder="Cod (ex: en)"
                 maxLength={5}
-                className="w-20 bg-[var(--field)] px-3 py-2 text-base font-content"
+                className="w-20 bg-(--field) px-3 py-2 text-base font-content"
               />
               <input
                 value={newName}
                 onChange={e => setNewName(e.target.value)}
                 placeholder="Denumire (ex: English)"
-                className="flex-1 bg-[var(--field)] px-3 py-2 text-base font-content"
+                className="flex-1 bg-(--field) px-3 py-2 text-base font-content"
               />
             </div>
             <div className="flex gap-3">
@@ -144,13 +144,13 @@ export default function TranslationsPage() {
                 onClick={() => createLangMut.mutate()}
                 disabled={!newCode.trim() || !newName.trim() || createLangMut.isPending}
                 className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                           hover:bg-[var(--surface-3)] transition-colors disabled:opacity-40"
+                           hover:bg-(--surface-3) transition-colors disabled:opacity-40"
               >
                 {createLangMut.isPending ? 'Se adaugă...' : 'Adaugă'}
               </button>
               <button
                 onClick={() => { setAddingLang(false); setNewCode(''); setNewName('') }}
-                className="px-4 py-2 text-xs tracking-widest uppercase font-content text-[var(--muted)]"
+                className="px-4 py-2 text-xs tracking-widest uppercase font-content text-(--muted)"
               >
                 Anulează
               </button>
@@ -159,7 +159,7 @@ export default function TranslationsPage() {
         )}
 
         {langLoading && (
-          <p className="text-[var(--muted)] font-content text-sm">Se încarcă...</p>
+          <p className="text-(--muted) font-content text-sm">Se încarcă...</p>
         )}
 
         <ul className="space-y-2">
@@ -168,23 +168,23 @@ export default function TranslationsPage() {
               key={lang.code}
               className="flex items-center gap-4 theme-card px-4 py-3"
             >
-              <span className="text-xs tracking-widest uppercase font-content text-[var(--muted)] w-10">
+              <span className="text-xs tracking-widest uppercase font-content text-(--muted) w-10">
                 {lang.code}
               </span>
               <span className="flex-1 text-sm font-content">
                 {lang.name}
                 {lang.isDefault && (
-                  <span className="ml-2 text-xs text-[var(--accent)]">(implicit)</span>
+                  <span className="ml-2 text-xs text-(--accent)">(implicit)</span>
                 )}
               </span>
               {!lang.isDefault && (
                 <>
-                  <label className="flex items-center gap-2 text-xs font-content text-[var(--muted)] cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs font-content text-(--muted) cursor-pointer">
                     <input
                       type="checkbox"
                       checked={lang.enabled}
                       onChange={() => toggleLangMut.mutate({ code: lang.code, enabled: !lang.enabled })}
-                      className="accent-[var(--accent)]"
+                      className="accent-(--accent)"
                     />
                     Activă
                   </label>
@@ -192,7 +192,7 @@ export default function TranslationsPage() {
                     onClick={() => {
                       if (confirm(`Ștergi limba "${lang.name}"?`)) deleteLangMut.mutate(lang.code)
                     }}
-                    className="text-xs font-content text-[var(--muted)] hover:text-[var(--danger)] transition-colors"
+                    className="text-xs font-content text-(--muted) hover:text-(--danger) transition-colors"
                   >
                     Șterge
                   </button>
@@ -213,7 +213,7 @@ export default function TranslationsPage() {
                 onClick={() => generateMut.mutate()}
                 disabled={generateMut.isPending}
                 className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                           hover:bg-[var(--surface-3)] hover:text-[var(--accent)] transition-colors disabled:opacity-40"
+                           hover:bg-(--surface-3) hover:text-(--accent) transition-colors disabled:opacity-40"
               >
                 {generateMut.isPending ? 'Se generează...' : 'Generează lipsă'}
               </button>
@@ -223,7 +223,7 @@ export default function TranslationsPage() {
                 onClick={() => saveMut.mutate()}
                 disabled={saveMut.isPending}
                 className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                           hover:bg-[var(--surface-3)] hover:text-[var(--accent)] transition-colors disabled:opacity-40"
+                           hover:bg-(--surface-3) hover:text-(--accent) transition-colors disabled:opacity-40"
               >
                 {saveMut.isPending ? 'Se salvează...' : 'Salvează'}
               </button>
@@ -232,11 +232,11 @@ export default function TranslationsPage() {
         </div>
 
         {trLoading && (
-          <p className="text-[var(--muted)] font-content text-sm">Se încarcă...</p>
+          <p className="text-(--muted) font-content text-sm">Se încarcă...</p>
         )}
 
         {nonDefaultLanguages.length === 0 && !langLoading && (
-          <p className="text-[var(--muted)] font-content text-sm">
+          <p className="text-(--muted) font-content text-sm">
             Adaugă o limbă suplimentară pentru a putea traduce interfața.
           </p>
         )}
@@ -245,24 +245,24 @@ export default function TranslationsPage() {
           <div className="space-y-4">
             {allKeys.map(key => (
               <div key={key} className="theme-card p-4 space-y-2">
-                <p className="text-xs tracking-widest uppercase font-content text-[var(--muted)]">
+                <p className="text-xs tracking-widest uppercase font-content text-(--muted)">
                   {key}
                 </p>
                 {KNOWN_KEYS[key] && (
-                  <p className="text-sm font-content text-[var(--muted)] italic">
+                  <p className="text-sm font-content text-(--muted) italic">
                     ro: {KNOWN_KEYS[key]}
                   </p>
                 )}
                 {nonDefaultLanguages.map(lang => (
                   <div key={lang.code} className="flex items-center gap-3">
-                    <span className="text-xs tracking-widest uppercase font-content text-[var(--muted)] w-10">
+                    <span className="text-xs tracking-widest uppercase font-content text-(--muted) w-10">
                       {lang.code}
                     </span>
                     <input
                       value={getValue(key, lang.code)}
                       onChange={e => setEdit(key, lang.code, e.target.value)}
                       placeholder={`Traducere ${lang.name}`}
-                      className="flex-1 bg-[var(--field)] px-3 py-2 text-base font-content"
+                      className="flex-1 bg-(--field) px-3 py-2 text-base font-content"
                     />
                   </div>
                 ))}

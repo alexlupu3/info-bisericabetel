@@ -125,7 +125,7 @@ export default function Dialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // `inert` is not a React 18 prop: set it by hand while the overlay is shown (in a layout
+  // `inert` is set by hand rather than as a prop while the overlay is shown (in a layout
   // effect, so it is lifted before the overlay's cleanup returns focus to the content).
   // The focused field is remembered before it goes inert and gets its focus back afterwards.
   const focusBeforeInert = useRef<HTMLElement | null>(null)
@@ -159,7 +159,7 @@ export default function Dialog({
       aria-label={ariaLabel}
       aria-describedby={description ? descId : undefined}
       className={`admin-dialog m-0 p-0 bg-transparent w-full h-full max-w-none max-h-none overflow-hidden
-        text-[var(--text)] open:flex ${isDrawer
+        text-(--text) open:flex ${isDrawer
           ? 'justify-end'
           : 'items-stretch justify-center md:items-center md:p-6'}`}
       onKeyDown={e => {
@@ -198,17 +198,17 @@ export default function Dialog({
         data-dialog-panel
         className={isDrawer
           ? 'admin-drawer-panel relative flex flex-col h-full w-[84%] max-w-[320px] theme-overlay'
-          : `admin-dialog-panel relative flex flex-col w-full h-[100dvh] theme-overlay
+          : `admin-dialog-panel relative flex flex-col w-full h-dvh theme-overlay
              md:h-auto md:max-h-[calc(100dvh-3rem)] ${PANEL_WIDTH[layout]}`}
       >
         <div ref={mainRef} className="flex flex-col flex-1 min-h-0">
           {header && (
-            <div className="flex items-start gap-3 px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] theme-divider flex-shrink-0">
+            <div className="flex items-start gap-3 px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] theme-divider shrink-0">
               <div className="flex-1 min-w-0">
                 <h2 id={titleId} className="text-sm font-bold uppercase tracking-widest">{title}</h2>
-                <span aria-hidden="true" className="block w-6 h-0.5 mt-2 bg-[var(--accent)]" />
+                <span aria-hidden="true" className="block w-6 h-0.5 mt-2 bg-(--accent)" />
                 {description && (
-                  <p id={descId} className="mt-2 text-xs font-content text-[var(--muted)] truncate">{description}</p>
+                  <p id={descId} className="mt-2 text-xs font-content text-(--muted) truncate">{description}</p>
                 )}
               </div>
               <button
@@ -218,14 +218,14 @@ export default function Dialog({
                 disabled={closeDisabled}
                 aria-label={closeLabel}
                 title={closeLabel}
-                className="flex-shrink-0 -mr-1 p-1 text-[var(--muted)] hover:text-[var(--text)] transition-colors disabled:opacity-40"
+                className="shrink-0 -mr-1 p-1 text-(--muted) hover:text-(--text) transition-colors disabled:opacity-40"
               >
                 <X size={18} />
               </button>
             </div>
           )}
           {!header && title && <h2 id={titleId} className="sr-only">{title}</h2>}
-          <div data-dialog-content tabIndex={-1} className="flex flex-col flex-1 min-h-0 focus:outline-none">
+          <div data-dialog-content tabIndex={-1} className="flex flex-col flex-1 min-h-0 focus:outline-hidden">
             {children}
           </div>
         </div>
@@ -248,7 +248,7 @@ export function DialogBody({ children, className = '' }: { children: ReactNode; 
 /** The fixed bottom bar of a dialog (sticky on the phone sheet). */
 export function DialogFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] theme-divider bg-[var(--surface-2)] flex-shrink-0">
+    <div className="flex flex-wrap items-center gap-3 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] theme-divider bg-(--surface-2) shrink-0">
       {children}
     </div>
   )

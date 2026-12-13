@@ -50,7 +50,7 @@ export default function AnalyticsPage() {
           <SiteFilter value={site} onChange={setSite} />
           <PeriodSelector value={startDate ? 'custom' : period} onChange={handlePeriodChange} />
           <div className="flex items-center gap-2">
-            <label className="text-xs uppercase tracking-widest text-[var(--muted)] font-content">
+            <label className="text-xs uppercase tracking-widest text-(--muted) font-content">
               De la
             </label>
             <input
@@ -59,7 +59,7 @@ export default function AnalyticsPage() {
               value={startDate}
               max={today}
               onChange={(e) => setStartDate(e.target.value)}
-              className="px-2 py-1.5 text-base font-content bg-[var(--field)] text-[var(--text)] focus:outline-none"
+              className="px-2 py-1.5 text-base font-content bg-(--field) text-(--text) focus:outline-hidden"
             />
             {startDate && (
               <button
@@ -69,7 +69,7 @@ export default function AnalyticsPage() {
                   queryClient.removeQueries({ queryKey: ['admin-analytics-sites-comparison'] })
                   setStartDate('')
                 }}
-                className="text-xs text-[var(--muted)] hover:text-[var(--text)] transition-colors"
+                className="text-xs text-(--muted) hover:text-(--text) transition-colors"
                 aria-label="Resetează data"
               >
                 ✕
@@ -80,8 +80,8 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Loading / Error for overview */}
-      {overview.isLoading && <p className="text-[var(--muted)] font-content text-sm">Se încarcă…</p>}
-      {overview.isError && <p className="text-[var(--danger)] font-content text-sm">Eroare la încărcare.</p>}
+      {overview.isLoading && <p className="text-(--muted) font-content text-sm">Se încarcă…</p>}
+      {overview.isError && <p className="text-(--danger) font-content text-sm">Eroare la încărcare.</p>}
 
       {overview.data && (
         <>
@@ -123,8 +123,8 @@ export default function AnalyticsPage() {
       )}
 
       {/* Items table */}
-      {items.isLoading && <p className="text-[var(--muted)] font-content text-sm">Se încarcă…</p>}
-      {items.isError && <p className="text-[var(--danger)] font-content text-sm">Eroare la încărcare.</p>}
+      {items.isLoading && <p className="text-(--muted) font-content text-sm">Se încarcă…</p>}
+      {items.isError && <p className="text-(--danger) font-content text-sm">Eroare la încărcare.</p>}
 
       {items.data && (
         <ItemsTable

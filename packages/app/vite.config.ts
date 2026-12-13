@@ -58,6 +58,11 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    // The lazy AdminApp chunk (editor, charts) is ~1.1 MB and loads only for editors, outside
+    // the precache; splitting it would push its vendor code into every visitor's precache.
+    chunkSizeWarningLimit: 1500,
+  },
   server: {
     // Everything the API serves outside the SPA.
     proxy: Object.fromEntries(

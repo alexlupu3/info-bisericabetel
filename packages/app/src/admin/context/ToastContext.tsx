@@ -29,7 +29,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <div
       data-testid="toast-container"
       aria-live="polite"
-      className="fixed z-[var(--z-toast)] flex flex-col items-end gap-2 pointer-events-none
+      className="fixed z-(--z-toast) flex flex-col items-end gap-2 pointer-events-none
                  left-4 right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))]
                  md:left-auto md:right-5 md:bottom-5"
     >
@@ -40,8 +40,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           role={t.type === 'error' ? 'alert' : 'status'}
           className={`pointer-events-auto max-w-full px-4 py-3 text-xs font-content tracking-wide theme-overlay animate-fade-in
             ${t.type === 'error'
-              ? 'text-[var(--danger)]'
-              : 'text-[var(--text)]'
+              ? 'text-(--danger)'
+              : 'text-(--text)'
             }`}>
           {t.message}
         </div>

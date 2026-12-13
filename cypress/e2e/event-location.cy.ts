@@ -92,10 +92,10 @@ describe('Admin — event location', () => {
     openCreateCard()
     cy.get('[data-testid="create-location-input"]').type('x'.repeat(51), { delay: 0 })
     cy.get('[data-testid="create-location-soft-hint"]').should('be.visible')
-    cy.get('[data-testid="create-location-counter"]').should('have.class', 'text-[var(--accent)]')
+    cy.get('[data-testid="create-location-counter"]').should('have.class', 'text-(--accent)')
     cy.get('[data-testid="create-location-input"]').type('{backspace}')
     cy.get('[data-testid="create-location-soft-hint"]').should('not.exist')
-    cy.get('[data-testid="create-location-counter"]').should('have.class', 'text-[var(--muted)]')
+    cy.get('[data-testid="create-location-counter"]').should('have.class', 'text-(--muted)')
   })
 
   it('sends null for whitespace and normalises inner whitespace', () => {

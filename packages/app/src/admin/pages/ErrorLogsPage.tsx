@@ -14,7 +14,7 @@ function formatDate(iso: string) {
 
 function ExpandableCell({ text, maxWidth = 200 }: { text: string; maxWidth?: number }) {
   const [expanded, setExpanded] = useState(false)
-  if (!text) return <span className="text-[var(--muted)]">—</span>
+  if (!text) return <span className="text-(--muted)">—</span>
 
   return (
     <span>
@@ -22,14 +22,14 @@ function ExpandableCell({ text, maxWidth = 200 }: { text: string; maxWidth?: num
         <span className="font-mono text-xs whitespace-pre-wrap break-all">{text}</span>
       ) : (
         <span
-          className="font-mono text-xs text-[var(--muted)] truncate inline-block align-bottom"
+          className="font-mono text-xs text-(--muted) truncate inline-block align-bottom"
           style={{ maxWidth }}>
           {text}
         </span>
       )}
       <button
         onClick={() => setExpanded(v => !v)}
-        className="ml-1 text-[10px] uppercase tracking-widest font-content text-[var(--accent)] hover:underline">
+        className="ml-1 text-[10px] uppercase tracking-widest font-content text-(--accent) hover:underline">
         {expanded ? 'Mai puțin' : 'Mai mult'}
       </button>
     </span>
@@ -39,7 +39,7 @@ function ExpandableCell({ text, maxWidth = 200 }: { text: string; maxWidth?: num
 function DeviceCell({ device }: { device: Record<string, unknown> }) {
   const [expanded, setExpanded] = useState(false)
   const ua = device.userAgent as string | undefined
-  if (!ua && Object.keys(device).length === 0) return <span className="text-[var(--muted)]">—</span>
+  if (!ua && Object.keys(device).length === 0) return <span className="text-(--muted)">—</span>
 
   return (
     <span>
@@ -48,13 +48,13 @@ function DeviceCell({ device }: { device: Record<string, unknown> }) {
           {JSON.stringify(device, null, 2)}
         </span>
       ) : (
-        <span className="font-mono text-xs text-[var(--muted)] truncate max-w-[160px] inline-block align-bottom">
+        <span className="font-mono text-xs text-(--muted) truncate max-w-[160px] inline-block align-bottom">
           {ua ?? JSON.stringify(device)}
         </span>
       )}
       <button
         onClick={() => setExpanded(v => !v)}
-        className="ml-1 text-[10px] uppercase tracking-widest font-content text-[var(--accent)] hover:underline">
+        className="ml-1 text-[10px] uppercase tracking-widest font-content text-(--accent) hover:underline">
         {expanded ? 'Mai puțin' : 'Mai mult'}
       </button>
     </span>
@@ -82,7 +82,7 @@ export default function ErrorLogsPage() {
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">Erori aplicație</h1>
-        <span className="text-xs font-content text-[var(--muted)] uppercase tracking-widest">
+        <span className="text-xs font-content text-(--muted) uppercase tracking-widest">
           Super-admin only
         </span>
       </div>
@@ -93,17 +93,17 @@ export default function ErrorLogsPage() {
           placeholder="Filtrează după site (slug)…"
           value={siteFilter}
           onChange={handleSiteFilter}
-          className=" bg-[var(--field)] text-base font-content px-3 py-1.5
-                     placeholder:text-[var(--muted)] focus:outline-none
+          className=" bg-(--field) text-base font-content px-3 py-1.5
+                     placeholder:text-(--muted) focus:outline-hidden
                      transition-colors w-64"
         />
       </div>
 
       {isLoading && (
-        <p className="text-[var(--muted)] font-content text-sm">Se încarcă…</p>
+        <p className="text-(--muted) font-content text-sm">Se încarcă…</p>
       )}
       {isError && (
-        <p className="text-[var(--danger)] font-content text-sm">Eroare la încărcarea jurnalului de erori.</p>
+        <p className="text-(--danger) font-content text-sm">Eroare la încărcarea jurnalului de erori.</p>
       )}
 
       {!isLoading && !isError && (
@@ -112,22 +112,22 @@ export default function ErrorLogsPage() {
             <table className="w-full text-sm font-content border-collapse" data-testid="error-logs-table">
               <thead>
                 <tr className="theme-divider">
-                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-[var(--muted)] font-normal whitespace-nowrap">
+                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-(--muted) font-normal whitespace-nowrap">
                     Data / Ora
                   </th>
-                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-[var(--muted)] font-normal">
+                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-(--muted) font-normal">
                     Site
                   </th>
-                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-[var(--muted)] font-normal">
+                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-(--muted) font-normal">
                     URL
                   </th>
-                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-[var(--muted)] font-normal">
+                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-(--muted) font-normal">
                     Mesaj
                   </th>
-                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-[var(--muted)] font-normal">
+                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-(--muted) font-normal">
                     Stack
                   </th>
-                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-[var(--muted)] font-normal">
+                  <th className="text-left px-3 py-2 text-xs uppercase tracking-widest text-(--muted) font-normal">
                     Dispozitiv
                   </th>
                 </tr>
@@ -135,7 +135,7 @@ export default function ErrorLogsPage() {
               <tbody>
                 {logs.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-3 py-6 text-center text-[var(--muted)]">
+                    <td colSpan={6} className="px-3 py-6 text-center text-(--muted)">
                       Nicio eroare înregistrată.
                     </td>
                   </tr>
@@ -144,11 +144,11 @@ export default function ErrorLogsPage() {
                   <tr
                     key={log.id}
                     data-testid={`error-log-row-${log.id}`}
-                    className="theme-divider hover:bg-[var(--surface)] transition-colors align-top">
-                    <td className="px-3 py-2 whitespace-nowrap text-xs text-[var(--muted)]">
+                    className="theme-divider hover:bg-(--surface) transition-colors align-top">
+                    <td className="px-3 py-2 whitespace-nowrap text-xs text-(--muted)">
                       {formatDate(log.occurredAt)}
                     </td>
-                    <td className="px-3 py-2 text-xs text-[var(--muted)]">
+                    <td className="px-3 py-2 text-xs text-(--muted)">
                       {log.siteSlug ?? '—'}
                     </td>
                     <td className="px-3 py-2 max-w-[180px]">
@@ -174,17 +174,17 @@ export default function ErrorLogsPage() {
               onClick={() => setOffset(o => Math.max(0, o - PAGE_SIZE))}
               disabled={offset === 0}
               className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                         hover:bg-[var(--surface-3)] transition-colors disabled:opacity-30">
+                         hover:bg-(--surface-3) transition-colors disabled:opacity-30">
               ← Anterior
             </button>
-            <span className="text-xs font-content text-[var(--muted)]">
+            <span className="text-xs font-content text-(--muted)">
               {offset + 1}–{offset + logs.length}
             </span>
             <button
               onClick={() => setOffset(o => o + PAGE_SIZE)}
               disabled={!hasMore}
               className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                         hover:bg-[var(--surface-3)] transition-colors disabled:opacity-30">
+                         hover:bg-(--surface-3) transition-colors disabled:opacity-30">
               Următor →
             </button>
           </div>

@@ -36,7 +36,7 @@ interface ModeRadiosProps {
 export function PreviewModeRadios({ name, value, onChange, disabled, testId }: ModeRadiosProps) {
   return (
     <fieldset data-testid={testId} disabled={disabled} className="disabled:opacity-60">
-      <legend className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">
+      <legend className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
         Previzualizare la partajare
       </legend>
       <div className="flex flex-wrap gap-x-5 gap-y-1">
@@ -48,13 +48,13 @@ export function PreviewModeRadios({ name, value, onChange, disabled, testId }: M
               value={mode}
               checked={value === mode}
               onChange={() => onChange(mode)}
-              className="accent-[var(--accent)]"
+              className="accent-(--accent)"
             />
             {PREVIEW_MODE_LABELS[mode]}
           </label>
         ))}
       </div>
-      <p className="mt-1 text-xs font-content text-[var(--muted)]">
+      <p className="mt-1 text-xs font-content text-(--muted)">
         Ce se afișează în WhatsApp, Messenger, Telegram etc. când linkul este trimis.
       </p>
     </fieldset>
@@ -106,13 +106,13 @@ export default function ShortLinkPreviewPanel({ itemId, link, shortUrl, language
   return (
     <div
       data-testid={`short-link-preview-${link.id}`}
-      className="theme-divider px-3 py-4 space-y-4 bg-[var(--surface)]"
+      className="theme-divider px-3 py-4 space-y-4 bg-(--surface)"
     >
       <div className="grid gap-4 sm:grid-cols-[minmax(0,20rem)_1fr]">
         {/* Share card, styled like a chat link bubble */}
         <div>
-          {isLoading && <p className="text-xs font-content text-[var(--muted)]">Se încarcă previzualizarea…</p>}
-          {isError && <p className="text-xs font-content text-[var(--muted)]">Previzualizarea nu a putut fi încărcată.</p>}
+          {isLoading && <p className="text-xs font-content text-(--muted)">Se încarcă previzualizarea…</p>}
+          {isError && <p className="text-xs font-content text-(--muted)">Previzualizarea nu a putut fi încărcată.</p>}
           {preview && (preview.willPreview ? (
             <div
               data-testid="short-link-share-card"
@@ -125,16 +125,16 @@ export default function ShortLinkPreviewPanel({ itemId, link, shortUrl, language
                 width={preview.imageWidth}
                 height={preview.imageHeight}
                 // The image at its own aspect, as the apps receive it (ADR-030); tall posters are capped.
-                className="block w-full h-auto max-h-[28rem] object-contain bg-[var(--surface-2)]"
+                className="block w-full h-auto max-h-112 object-contain bg-(--surface-2)"
               />
               <div className="theme-selected mx-2 my-2 pl-2 space-y-0.5">
                 <p className="text-sm font-content font-bold leading-snug line-clamp-2">{preview.title}</p>
                 {preview.description && (
-                  <p className="text-xs font-content text-[var(--muted)] leading-snug line-clamp-2">
+                  <p className="text-xs font-content text-(--muted) leading-snug line-clamp-2">
                     {preview.description}
                   </p>
                 )}
-                <p className="text-[10px] font-content uppercase tracking-widest text-[var(--muted)]">
+                <p className="text-[10px] font-content uppercase tracking-widest text-(--muted)">
                   {hostOf(preview.url)}
                 </p>
               </div>
@@ -142,7 +142,7 @@ export default function ShortLinkPreviewPanel({ itemId, link, shortUrl, language
           ) : (
             <div
               data-testid="short-link-preview-fallback"
-              className="theme-card px-3 py-3 text-xs font-content text-[var(--muted)]"
+              className="theme-card px-3 py-3 text-xs font-content text-(--muted)"
             >
               <p>Se va folosi previzualizarea paginii destinație</p>
               {preview.reason && <p className="mt-1 italic">— {REASON_LABELS[preview.reason]}</p>}
@@ -161,14 +161,14 @@ export default function ShortLinkPreviewPanel({ itemId, link, shortUrl, language
 
           {languages.length > 1 && (
             <div>
-              <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">
+              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
                 Limba previzualizării
               </label>
               <select
                 value={effectiveLocale}
                 onChange={e => setLocale(e.target.value)}
                 data-testid="short-link-preview-locale"
-                className="bg-[var(--field)] px-3 py-1.5 text-sm font-content"
+                className="bg-(--field) px-3 py-1.5 text-sm font-content"
               >
                 {languages.map(l => (
                   <option key={l.code} value={l.code}>{l.name} ({l.code.toUpperCase()})</option>
@@ -183,7 +183,7 @@ export default function ShortLinkPreviewPanel({ itemId, link, shortUrl, language
               target="_blank"
               rel="noopener noreferrer"
               data-testid={`short-link-preview-page-${link.id}`}
-              className="inline-flex items-center gap-1.5 hover:text-[var(--accent)] hover:underline"
+              className="inline-flex items-center gap-1.5 hover:text-(--accent) hover:underline"
             >
               <ExternalLink size={12} /> Deschide pagina de previzualizare
             </a>
@@ -192,7 +192,7 @@ export default function ShortLinkPreviewPanel({ itemId, link, shortUrl, language
               target="_blank"
               rel="noopener noreferrer"
               data-testid={`short-link-sharing-debugger-${link.id}`}
-              className="inline-flex items-center gap-1.5 hover:text-[var(--accent)] hover:underline"
+              className="inline-flex items-center gap-1.5 hover:text-(--accent) hover:underline"
             >
               <ExternalLink size={12} /> Verifică în Meta Sharing Debugger
             </a>
@@ -200,7 +200,7 @@ export default function ShortLinkPreviewPanel({ itemId, link, shortUrl, language
         </div>
       </div>
 
-      <p className="text-xs font-content text-[var(--muted)] leading-relaxed">
+      <p className="text-xs font-content text-(--muted) leading-relaxed">
         Aplicațiile păstrează previzualizările în cache. După ce schimbi imaginea sau titlul, folosește
         «Scrape Again» în Sharing Debugger sau trimite linkul cu <code>?lang=…</code> pentru a forța o nouă
         previzualizare.

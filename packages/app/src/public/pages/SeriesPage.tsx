@@ -86,9 +86,9 @@ export default function SeriesPage() {
         <div className="max-w-4xl mx-auto w-full px-5">
           {isLoading && (
             <div className="animate-pulse space-y-4" data-testid="series-loading">
-              <div className="aspect-[16/9] bg-[var(--surface)]" />
-              <div className="h-8 w-1/2 bg-[var(--surface)]" />
-              <div className="h-4 w-full bg-[var(--surface)]" />
+              <div className="aspect-video bg-(--surface)" />
+              <div className="h-8 w-1/2 bg-(--surface)" />
+              <div className="h-4 w-full bg-(--surface)" />
             </div>
           )}
 
@@ -97,12 +97,12 @@ export default function SeriesPage() {
               <div className="betel-item-reveal space-y-14">
                 <header className="betel-series-header" data-testid="series-header">
                   {series.coverImage && (
-                    <div className="theme-card aspect-[16/9] overflow-hidden mb-6 sm:mb-8" data-testid="series-cover">
+                    <div className="theme-card aspect-video overflow-hidden mb-6 sm:mb-8" data-testid="series-cover">
                       <FeedImage src={series.coverImage} alt="" width={1600} height={900} eager className="w-full h-full object-cover" />
                     </div>
                   )}
                   <h1 className="betel-title-bold text-3xl sm:text-4xl leading-[1.05]" data-testid="series-name">{series.name}</h1>
-                  <span className="block w-8 h-px bg-[var(--text)] mt-5 mb-5" aria-hidden="true" />
+                  <span className="block w-8 h-px bg-(--text) mt-5 mb-5" aria-hidden="true" />
                   {series.description.trim() && (
                     <div className="prose-betel max-w-2xl" data-testid="series-description">
                       <ReactMarkdown components={NO_H1}>{expandNewlines(series.description)}</ReactMarkdown>
@@ -134,8 +134,8 @@ export default function SeriesPage() {
 
                 {events.length === 0 && items.length === 0 && (
                   <div className="flex flex-col items-start gap-3" data-testid="series-empty">
-                    <span className="block w-6 h-px bg-[var(--muted)]" aria-hidden="true" />
-                    <p className="font-content text-sm text-[var(--muted)] leading-relaxed">
+                    <span className="block w-6 h-px bg-(--muted)" aria-hidden="true" />
+                    <p className="font-content text-sm text-(--muted) leading-relaxed">
                       {t(UI_KEYS.SERIES_EMPTY, UI_DEFAULTS[UI_KEYS.SERIES_EMPTY])}
                     </p>
                   </div>
@@ -146,8 +146,8 @@ export default function SeriesPage() {
 
           {isError && !series && (
             <div className="flex flex-col items-start gap-4" data-testid="series-not-found">
-              <span className="block w-6 h-px bg-[var(--muted)]" aria-hidden="true" />
-              <h1 className="font-content text-sm text-[var(--muted)] leading-relaxed">
+              <span className="block w-6 h-px bg-(--muted)" aria-hidden="true" />
+              <h1 className="font-content text-sm text-(--muted) leading-relaxed">
                 {notFound
                   ? t(UI_KEYS.SERIES_NOT_FOUND, UI_DEFAULTS[UI_KEYS.SERIES_NOT_FOUND])
                   : t(UI_KEYS.CONTENT_ERROR, UI_DEFAULTS[UI_KEYS.CONTENT_ERROR])}
@@ -170,7 +170,7 @@ function SeriesSection({ id, title, items }: { id: string; title: string; items:
   return (
     <section aria-labelledby={`${id}-heading`} data-testid={id}>
       <header className="flex items-center gap-3 mb-6">
-        <span className="block w-4 h-px flex-shrink-0 bg-[var(--text)]" aria-hidden="true" />
+        <span className="block w-4 h-px shrink-0 bg-(--text)" aria-hidden="true" />
         <h2 id={`${id}-heading`} className="betel-title-bold text-sm tracking-widest uppercase">{title}</h2>
       </header>
       <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
@@ -217,13 +217,13 @@ function BackLink({ href, label, testId }: { href: string; label: string; testId
     <Link
       to={href}
       data-testid={testId}
-      className="group inline-flex items-center gap-2 text-xs tracking-widest uppercase font-content text-[var(--muted)] hover:text-[var(--text)] transition-colors duration-150"
+      className="group inline-flex items-center gap-2 text-xs tracking-widest uppercase font-content text-(--muted) hover:text-(--text) transition-colors duration-150"
     >
       <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"
         className="transition-transform duration-200 group-hover:-translate-x-0.5">
         <path d="M7.5 2.5L4 6l3.5 3.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="underline-offset-4 group-hover:underline decoration-[var(--accent)]">{label}</span>
+      <span className="underline-offset-4 group-hover:underline decoration-(--accent)">{label}</span>
     </Link>
   )
 }

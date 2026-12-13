@@ -8,7 +8,7 @@ A content hub for Biserica Betel (a multi-site church). One public PWA serves al
 
 Stack: pnpm monorepo, Node 24 (see `.nvmrc`), TypeScript everywhere.
 - `packages/api` — Fastify 5 + Drizzle ORM + PostgreSQL (`@betel/api`)
-- `packages/app` — React 18 + Vite 6 + Tailwind PWA, public hub and admin in one build (`@betel/app`)
+- `packages/app` — React 19 + Vite 6 + Tailwind 4 PWA, public hub and admin in one build (`@betel/app`)
 - `packages/mcp` — stdio MCP server that talks to the HTTP API (`@betel/mcp`)
 - `packages/shared` — shared TypeScript types and pure runtime helpers (`@betel/shared`)
 

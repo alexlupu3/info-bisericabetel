@@ -37,7 +37,7 @@ export default function SeriesPicker({ value, series, onChange }: {
 
   return (
     <div data-testid="series-field">
-      <span className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-2">
+      <span className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-2">
         Serii <span className="normal-case">(cel mult {SERIES_PER_ITEM_MAX})</span>
       </span>
       <div ref={ref} className="relative flex flex-wrap items-center gap-2" aria-describedby={hintId}
@@ -51,12 +51,12 @@ export default function SeriesPicker({ value, series, onChange }: {
           const text = s ? label(s) : 'Serie necunoscută'
           return (
             <span key={id} data-testid={`series-chip-${id}`}
-              className="inline-flex items-center gap-1.5 pl-3 pr-1 py-1 bg-[var(--surface-2)] text-xs font-content">
+              className="inline-flex items-center gap-1.5 pl-3 pr-1 py-1 bg-(--surface-2) text-xs font-content">
               {text}
               <button type="button" onClick={() => onChange(value.filter(v => v !== id))}
                 data-testid={`series-chip-remove-${id}`}
                 aria-label={`Scoate din seria ${s?.name ?? ''}`.trim()}
-                className="p-0.5 text-[var(--muted)] hover:text-[var(--danger)] transition-colors">
+                className="p-0.5 text-(--muted) hover:text-(--danger) transition-colors">
                 <X size={12} aria-hidden="true" />
               </button>
             </span>
@@ -67,7 +67,7 @@ export default function SeriesPicker({ value, series, onChange }: {
             aria-expanded={open} aria-controls={open ? listId : undefined}
             data-testid="series-add-btn"
             className="inline-flex items-center gap-1 px-3 py-1 theme-secondary text-xs tracking-widest uppercase font-content
-                       hover:bg-[var(--surface-3)] hover:text-[var(--accent)] transition-colors">
+                       hover:bg-(--surface-3) hover:text-(--accent) transition-colors">
             <Plus size={12} aria-hidden="true" /> Adaugă serie
           </button>
         )}
@@ -75,21 +75,21 @@ export default function SeriesPicker({ value, series, onChange }: {
           <div id={listId} role="listbox" aria-label="Serii disponibile" data-testid="series-options"
             className="absolute left-0 top-full mt-1 z-50 min-w-[220px] max-h-64 overflow-auto theme-overlay py-1">
             {options.length === 0 ? (
-              <p className="px-4 py-2 text-xs font-content text-[var(--muted)]">
+              <p className="px-4 py-2 text-xs font-content text-(--muted)">
                 {series.length === 0 ? 'Nicio serie creată încă.' : 'Nicio altă serie.'}
               </p>
             ) : options.map(s => (
               <button key={s.id} type="button" role="option" aria-selected={false}
                 onClick={() => add(s.id)}
                 data-testid={`series-option-${s.id}`}
-                className="w-full text-left px-4 py-2 text-sm font-content hover:bg-[var(--surface-2)] transition-colors">
+                className="w-full text-left px-4 py-2 text-sm font-content hover:bg-(--surface-2) transition-colors">
                 {label(s)}
               </button>
             ))}
           </div>
         )}
       </div>
-      <p id={hintId} className="mt-1 text-xs text-[var(--muted)] font-content">
+      <p id={hintId} className="mt-1 text-xs text-(--muted) font-content">
         Elementul apare pe pagina fiecărei serii publicate, indiferent de locație.
         {full && <span data-testid="series-full-hint"> Ai ales numărul maxim de serii.</span>}
       </p>

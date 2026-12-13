@@ -66,9 +66,9 @@ export default function ItemPage() {
         <div className="max-w-xl mx-auto w-full px-5">
           {isLoading && (
             <div className="animate-pulse space-y-3" data-testid="item-loading">
-              <div className="aspect-[16/9] bg-[var(--surface)]" />
-              <div className="h-6 w-2/3 bg-[var(--surface)]" />
-              <div className="h-4 w-full bg-[var(--surface)]" />
+              <div className="aspect-video bg-(--surface)" />
+              <div className="h-6 w-2/3 bg-(--surface)" />
+              <div className="h-4 w-full bg-(--surface)" />
             </div>
           )}
 
@@ -80,8 +80,8 @@ export default function ItemPage() {
 
           {(isError || expired) && (
             <div className="flex flex-col items-start gap-4" data-testid="item-not-found">
-              <span className="block w-6 h-px bg-[var(--muted)]" aria-hidden="true" />
-              <p className="font-content text-sm text-[var(--muted)] leading-relaxed">
+              <span className="block w-6 h-px bg-(--muted)" aria-hidden="true" />
+              <p className="font-content text-sm text-(--muted) leading-relaxed">
                 {notFound
                   ? t(UI_KEYS.ITEM_NOT_FOUND, UI_DEFAULTS[UI_KEYS.ITEM_NOT_FOUND])
                   : t(UI_KEYS.CONTENT_ERROR, UI_DEFAULTS[UI_KEYS.CONTENT_ERROR])}
@@ -102,13 +102,13 @@ function BackLink({ href, label, testId }: { href: string; label: string; testId
     <Link
       to={href}
       data-testid={testId}
-      className="group inline-flex items-center gap-2 text-xs tracking-widest uppercase font-content text-[var(--muted)] hover:text-[var(--text)] transition-colors duration-150"
+      className="group inline-flex items-center gap-2 text-xs tracking-widest uppercase font-content text-(--muted) hover:text-(--text) transition-colors duration-150"
     >
       <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"
         className="transition-transform duration-200 group-hover:-translate-x-0.5">
         <path d="M7.5 2.5L4 6l3.5 3.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="underline-offset-4 group-hover:underline decoration-[var(--accent)]">{label}</span>
+      <span className="underline-offset-4 group-hover:underline decoration-(--accent)">{label}</span>
     </Link>
   )
 }

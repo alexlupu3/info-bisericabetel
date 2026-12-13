@@ -34,7 +34,7 @@ export default function UsersPage() {
           onClick={() => setCreating(true)}
           data-testid="create-user-btn"
           className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                     hover:bg-[var(--surface-3)] hover:text-[var(--accent)] transition-colors">
+                     hover:bg-(--surface-3) hover:text-(--accent) transition-colors">
           + Adaugă
         </button>
       </div>
@@ -48,26 +48,26 @@ export default function UsersPage() {
 
       {resetResult && (
         <div className="theme-card p-4 mb-6 space-y-4" data-testid="reset-password-display">
-          <p className="text-sm font-content text-[var(--success)]">Parola a fost resetată pentru <strong>{resetResult.email}</strong>.</p>
+          <p className="text-sm font-content text-(--success)">Parola a fost resetată pentru <strong>{resetResult.email}</strong>.</p>
           <div className="space-y-1">
-            <p className="text-xs font-content text-[var(--muted)] uppercase tracking-widest">Parolă temporară</p>
-            <p className="font-mono text-lg tracking-wider theme-card px-4 py-2 bg-[var(--surface)] select-all"
+            <p className="text-xs font-content text-(--muted) uppercase tracking-widest">Parolă temporară</p>
+            <p className="font-mono text-lg tracking-wider theme-card px-4 py-2 bg-(--surface) select-all"
                data-testid="reset-password-value">
               {resetResult.tempPassword}
             </p>
-            <p className="text-xs font-content text-[var(--muted)]">
+            <p className="text-xs font-content text-(--muted)">
               Transmite această parolă utilizatorului. Va fi obligat să o schimbe la următoarea conectare.
             </p>
           </div>
           <button onClick={() => setResetResult(null)}
             className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                       hover:bg-[var(--surface-3)] transition-colors">
+                       hover:bg-(--surface-3) transition-colors">
             Gata
           </button>
         </div>
       )}
 
-      {isLoading && <p className="text-[var(--muted)] font-content text-sm">Se încarcă…</p>}
+      {isLoading && <p className="text-(--muted) font-content text-sm">Se încarcă…</p>}
 
       <ul className="space-y-2" data-testid="users-list">
         {users.map(user => (
@@ -75,24 +75,24 @@ export default function UsersPage() {
               data-testid={`user-row-${user.id}`}
               className="flex items-center gap-4 theme-card px-4 py-3">
             <span className="flex-1 text-sm font-content">{user.email}</span>
-            <span className="text-xs tracking-widest uppercase font-content text-[var(--muted)] flex-shrink-0">
+            <span className="text-xs tracking-widest uppercase font-content text-(--muted) shrink-0">
               {user.role}
             </span>
             {user.mustChangePassword && (
-              <span className="text-xs font-content text-[var(--warning)] flex-shrink-0">parolă temp</span>
+              <span className="text-xs font-content text-(--warning) shrink-0">parolă temp</span>
             )}
             {user.role === 'admin' && (
               <button
                 onClick={() => { if (confirm(`Resetezi parola pentru ${user.email}?`)) resetMut.mutate({ id: user.id, email: user.email }) }}
                 disabled={resetMut.isPending}
                 data-testid={`reset-password-btn-${user.id}`}
-                className="text-xs font-content text-[var(--muted)] hover:text-[var(--warning)] transition-colors flex-shrink-0 disabled:opacity-40">
+                className="text-xs font-content text-(--muted) hover:text-(--warning) transition-colors shrink-0 disabled:opacity-40">
                 Resetează parola
               </button>
             )}
             <button
               onClick={() => { if (confirm(`Ștergi utilizatorul ${user.email}?`)) deleteMut.mutate(user.id) }}
-              className="text-xs font-content text-[var(--muted)] hover:text-[var(--danger)] transition-colors flex-shrink-0">
+              className="text-xs font-content text-(--muted) hover:text-(--danger) transition-colors shrink-0">
               Șterge
             </button>
           </li>
@@ -123,20 +123,20 @@ function CreateUserForm({ onClose, onCreated }: { onClose: () => void; onCreated
   if (tempPassword) {
     return (
       <div className="theme-card p-4 mb-6 space-y-4" data-testid="temp-password-display">
-        <p className="text-sm font-content text-[var(--success)]">Utilizator creat cu succes.</p>
+        <p className="text-sm font-content text-(--success)">Utilizator creat cu succes.</p>
         <div className="space-y-1">
-          <p className="text-xs font-content text-[var(--muted)] uppercase tracking-widest">Parolă temporară</p>
-          <p className="font-mono text-lg tracking-wider theme-card px-4 py-2 bg-[var(--surface)] select-all"
+          <p className="text-xs font-content text-(--muted) uppercase tracking-widest">Parolă temporară</p>
+          <p className="font-mono text-lg tracking-wider theme-card px-4 py-2 bg-(--surface) select-all"
              data-testid="temp-password-value">
             {tempPassword}
           </p>
-          <p className="text-xs font-content text-[var(--muted)]">
+          <p className="text-xs font-content text-(--muted)">
             Transmite această parolă utilizatorului. Va fi obligat să o schimbe la prima conectare.
           </p>
         </div>
         <button onClick={onCreated}
           className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                     hover:bg-[var(--surface-3)] transition-colors">
+                     hover:bg-(--surface-3) transition-colors">
           Gata
         </button>
       </div>
@@ -145,27 +145,27 @@ function CreateUserForm({ onClose, onCreated }: { onClose: () => void; onCreated
 
   return (
     <div className="theme-card p-4 mb-6 space-y-3" data-testid="create-user-form">
-      {error && <p className="text-[var(--danger)] text-sm font-content" data-testid="create-user-error">{error}</p>}
+      {error && <p className="text-(--danger) text-sm font-content" data-testid="create-user-error">{error}</p>}
       <input
         value={email} onChange={e => setEmail(e.target.value)}
         placeholder="Email"
         type="email"
         data-testid="create-user-email"
-        className="w-full bg-[var(--field)] px-3 py-2 text-base font-content" />
+        className="w-full bg-(--field) px-3 py-2 text-base font-content" />
       <select value={role} onChange={e => setRole(e.target.value)}
         data-testid="create-user-role"
-        className="bg-[var(--field)] px-3 py-2 text-base font-content">
+        className="bg-(--field) px-3 py-2 text-base font-content">
         {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
       </select>
       <div className="flex gap-3">
         <button onClick={submit} disabled={busy || !email}
           data-testid="create-user-submit"
           className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
-                     hover:bg-[var(--surface-3)] transition-colors disabled:opacity-40">
+                     hover:bg-(--surface-3) transition-colors disabled:opacity-40">
           {busy ? 'Se creează…' : 'Creează'}
         </button>
         <button onClick={onClose}
-          className="px-4 py-2 text-xs tracking-widest uppercase font-content text-[var(--muted)]">
+          className="px-4 py-2 text-xs tracking-widest uppercase font-content text-(--muted)">
           Anulează
         </button>
       </div>

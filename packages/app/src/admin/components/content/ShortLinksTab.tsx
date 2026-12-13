@@ -86,22 +86,22 @@ export default function ShortLinksTab({ itemId, itemData, availableSites }: Prop
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-content text-[var(--muted)] uppercase tracking-widest">
+        <p className="text-xs font-content text-(--muted) uppercase tracking-widest">
           {links.length === 0 ? 'Niciun link scurt' : `${links.length} link${links.length !== 1 ? '-uri scurte' : ' scurt'}`}
         </p>
         <button
           onClick={() => setCreating(v => !v)}
           className="px-3 py-1.5 theme-secondary text-xs tracking-widest uppercase font-content
-                     hover:bg-[var(--surface-3)] hover:text-[var(--accent)] transition-colors"
+                     hover:bg-(--surface-3) hover:text-(--accent) transition-colors"
         >
           + Link nou
         </button>
       </div>
 
       {creating && (
-        <div className="theme-card p-3 space-y-3 bg-[var(--surface)]">
+        <div className="theme-card p-3 space-y-3 bg-(--surface)">
           <div>
-            <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">
+            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
               Etichetă *
             </label>
             <input
@@ -111,20 +111,20 @@ export default function ShortLinksTab({ itemId, itemData, availableSites }: Prop
               autoFocus
               data-testid="short-link-label-input"
               onKeyDown={e => { if (e.key === 'Enter' && label.trim()) submitCreate() }}
-              className="w-full bg-[var(--field)] px-3 py-2 text-base font-content"
+              className="w-full bg-(--field) px-3 py-2 text-base font-content"
             />
           </div>
 
           {sitesWithOverrides.length > 0 && (
             <div>
-              <label className="block text-xs tracking-widest uppercase text-[var(--muted)] font-content mb-1">
+              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
                 Link destinație (opțional)
               </label>
               <select
                 value={siteSlug ?? ''}
                 onChange={e => setSiteSlug(e.target.value || null)}
                 data-testid="short-link-site-select"
-                className="w-full bg-[var(--field)] px-3 py-2 text-base font-content"
+                className="w-full bg-(--field) px-3 py-2 text-base font-content"
               >
                 <option value="">Link implicit</option>
                 {sitesWithOverrides.map(s => (
@@ -149,13 +149,13 @@ export default function ShortLinksTab({ itemId, itemData, availableSites }: Prop
               disabled={!label.trim() || createMut.isPending}
               data-testid="short-link-create-btn"
               className="px-3 py-1.5 theme-secondary text-xs tracking-widest uppercase font-content
-                         hover:bg-[var(--surface-3)] transition-colors disabled:opacity-40"
+                         hover:bg-(--surface-3) transition-colors disabled:opacity-40"
             >
               {createMut.isPending ? 'Se creează…' : 'Creează'}
             </button>
             <button
               onClick={() => { setCreating(false); setLabel(''); setSiteSlug(null); setPreviewMode('content') }}
-              className="px-3 py-1.5 text-xs tracking-widest uppercase font-content text-[var(--muted)]"
+              className="px-3 py-1.5 text-xs tracking-widest uppercase font-content text-(--muted)"
             >
               Anulează
             </button>
@@ -163,7 +163,7 @@ export default function ShortLinksTab({ itemId, itemData, availableSites }: Prop
         </div>
       )}
 
-      {isLoading && <p className="text-xs font-content text-[var(--muted)]">Se încarcă…</p>}
+      {isLoading && <p className="text-xs font-content text-(--muted)">Se încarcă…</p>}
 
       {links.length > 0 && (
         <div className="space-y-2">
@@ -180,24 +180,24 @@ export default function ShortLinksTab({ itemId, itemData, availableSites }: Prop
                 data-testid={`short-link-row-${link.id}`}
               >
                 <div className="flex items-center gap-3 px-3 py-2">
-                  <Link size={13} className="flex-shrink-0 text-[var(--muted)]" />
+                  <Link size={13} className="shrink-0 text-(--muted)" />
                   <div className="flex-1 min-w-0">
                     <p className="font-medium truncate">{link.label}</p>
-                    <p className="text-xs text-[var(--muted)] truncate">
+                    <p className="text-xs text-(--muted) truncate">
                       {url}{siteName ? ` · ${siteName}` : ''}{link.previewMode === 'destination' ? ' · destinație' : ''}
                     </p>
                   </div>
-                  <span className="flex-shrink-0 text-xs text-[var(--muted)] tabular-nums">
+                  <span className="shrink-0 text-xs text-(--muted) tabular-nums">
                     {link.clickCount.toLocaleString('ro-RO')} click{link.clickCount !== 1 ? '-uri' : ''}
                   </span>
                   <button
                     onClick={() => setExpandedId(expanded ? null : link.id)}
                     aria-expanded={expanded}
                     data-testid={`short-link-preview-toggle-${link.id}`}
-                    className={`flex-shrink-0 inline-flex items-center gap-1 px-2 py-1 text-[10px] tracking-widest uppercase
+                    className={`shrink-0 inline-flex items-center gap-1 px-2 py-1 text-[10px] tracking-widest uppercase
                                 transition-colors ${expanded
-                                  ? 'theme-selected text-[var(--accent)]'
-                                  : 'theme-secondary text-[var(--muted)] hover:text-[var(--text)]'}`}
+                                  ? 'theme-selected text-(--accent)'
+                                  : 'theme-secondary text-(--muted) hover:text-(--text)'}`}
                   >
                     Previzualizare
                     <ChevronDown size={11} className={`transition-transform ${expanded ? 'rotate-180' : ''}`} />
@@ -206,7 +206,7 @@ export default function ShortLinksTab({ itemId, itemData, availableSites }: Prop
                     onClick={() => copyLink(url)}
                     title="Copiază link"
                     aria-label="Copiază link"
-                    className="flex-shrink-0 text-[var(--muted)] hover:text-[var(--text)] transition-colors p-1"
+                    className="shrink-0 text-(--muted) hover:text-(--text) transition-colors p-1"
                   >
                     <Copy size={13} />
                   </button>
@@ -219,8 +219,8 @@ export default function ShortLinksTab({ itemId, itemData, availableSites }: Prop
                         title={name}
                         aria-label={name}
                         data-testid={`short-link-copy-${l.code}-${link.id}`}
-                        className="flex-shrink-0 text-[10px] tracking-widest uppercase text-[var(--muted)]
-                                   hover:text-[var(--text)] transition-colors p-1"
+                        className="shrink-0 text-[10px] tracking-widest uppercase text-(--muted)
+                                   hover:text-(--text) transition-colors p-1"
                       >
                         {l.code}
                       </button>
@@ -233,7 +233,7 @@ export default function ShortLinksTab({ itemId, itemData, availableSites }: Prop
                     title="Șterge link"
                     aria-label="Șterge link"
                     data-testid={`short-link-delete-${link.id}`}
-                    className="flex-shrink-0 text-[var(--muted)] hover:text-[var(--danger)] transition-colors p-1"
+                    className="shrink-0 text-(--muted) hover:text-(--danger) transition-colors p-1"
                   >
                     <Trash2 size={13} />
                   </button>
