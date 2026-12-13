@@ -1,15 +1,15 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, type CSSProperties } from 'react'
+import { accentShadeVars } from '@betel/shared'
 import { useSites } from '../context/SitesContext'
 import { useLanguage } from '../context/LanguageContext'
 import { UI_DEFAULTS, UI_KEYS } from '../i18n/keys'
 
 interface Props {
   activeSite: string | null
-  accent: string
   onSelect: (slug: string | null) => void
 }
 
-export default function SiteSwitcher({ activeSite, accent, onSelect }: Props) {
+export default function SiteSwitcher({ activeSite, onSelect }: Props) {
   const sites = useSites()
   const { t } = useLanguage()
   const [open, setOpen] = useState(false)
@@ -56,7 +56,7 @@ export default function SiteSwitcher({ activeSite, accent, onSelect }: Props) {
           <SiteOption
             label={t(UI_KEYS.SITES_ALL, UI_DEFAULTS[UI_KEYS.SITES_ALL])}
             active={activeSite === null}
-            accent="var(--muted)"
+            accent={null}
             onClick={() => handleSelect(null)}
             testId="site-tab-all"
           />
@@ -100,7 +100,8 @@ function SiteOption({
 }: {
   label: string
   active: boolean
-  accent: string
+  /** The site's accent (its ink shade marks the active option); null for "all sites" (muted). */
+  accent: string | null
   onClick: () => void
   testId: string
 }) {
@@ -117,8 +118,11 @@ function SiteOption({
     >
       <span className="flex items-center gap-2">
         <span
-          className="w-1.5 h-1.5 rounded-full shrink-0"
-          style={{ backgroundColor: active ? accent : 'transparent', boxShadow: active ? `inset 3px 0 0 ${accent}` : undefined }}
+          className={[
+            'w-1.5 h-1.5 rounded-full shrink-0',
+            !active ? 'bg-transparent' : accent ? 'accent-scope bg-(--accent-ink)' : 'bg-(--muted)',
+          ].join(' ')}
+          style={active && accent ? (accentShadeVars(accent) as CSSProperties) : undefined}
         />
         {label}
       </span>

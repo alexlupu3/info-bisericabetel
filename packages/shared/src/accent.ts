@@ -1,12 +1,12 @@
 // Readable variants of a site accent (FR-132, ADR-033).
 //
 // A site accent (`sites.accent`) is brand data and can be any colour, so it often fails
-// WCAG contrast when used as text or as a focus ring (yellow on a light page, dark red on
-// a dark one). The raw accent stays for decorative sprinkles (hairlines, bars, dots); text
-// uses the "ink" variant (≥ 4.5:1) and focus rings / state indicators the "ring" variant
-// (≥ 3:1). Each is the accent mixed toward black (light theme) or white (dark theme) by
-// the smallest step that clears the target against every surface of that theme, so an
-// accent that already passes is returned unchanged.
+// WCAG contrast on the page (yellow on a light page, dark red on a dark one). Every element
+// that takes a site colour — text, hairlines, bars, dots, focus rings — uses one "ink"
+// variant per theme (≥ 4.5:1), so a site reads as a single colour. It is the accent mixed
+// toward black (light theme) or white (dark theme) by the smallest step that clears the
+// target against every surface of that theme, so an accent that already passes is
+// returned unchanged.
 
 /** Surface colours a site accent can sit on; must match the tokens in `packages/app/src/index.css`. */
 export const THEME_SURFACES = {
@@ -15,19 +15,14 @@ export const THEME_SURFACES = {
 } as const
 
 /** The custom properties `accentShadeVars` sets. */
-export const ACCENT_SHADE_VAR_NAMES = [
-  '--accent-ink-light', '--accent-ink-dark', '--accent-ring-light', '--accent-ring-dark',
-] as const
+export const ACCENT_SHADE_VAR_NAMES = ['--accent-ink-light', '--accent-ink-dark'] as const
 export type AccentShadeVarName = typeof ACCENT_SHADE_VAR_NAMES[number]
 
 export const ACCENT_INK_CONTRAST = 4.5
-export const ACCENT_RING_CONTRAST = 3
 
 export interface AccentShades {
   inkLight: string
   inkDark: string
-  ringLight: string
-  ringDark: string
 }
 
 type Rgb = [number, number, number]
@@ -75,23 +70,21 @@ function shade(rgb: Rgb, toward: number, surfaces: readonly string[], target: nu
   return toHex([toward, toward, toward])
 }
 
-/** Readable ink and ring variants of an accent for both themes; null when it is not a hex colour. */
+/** The readable ink variant of an accent for both themes; null when it is not a hex colour. */
 export function accentShades(accent: string): AccentShades | null {
   const rgb = parseHex(accent)
   if (!rgb) return null
   return {
     inkLight: shade(rgb, 0, THEME_SURFACES.light, ACCENT_INK_CONTRAST),
     inkDark: shade(rgb, 255, THEME_SURFACES.dark, ACCENT_INK_CONTRAST),
-    ringLight: shade(rgb, 0, THEME_SURFACES.light, ACCENT_RING_CONTRAST),
-    ringDark: shade(rgb, 255, THEME_SURFACES.dark, ACCENT_RING_CONTRAST),
   }
 }
 
 /**
  * CSS custom properties carrying an accent's readable variants. Put them on an element with
- * the `accent-scope` class (or on `<html>`), which resolves `--accent-ink` / `--accent-ring`
- * for the active theme. Not a hex colour (e.g. `currentColor`): every property is `initial`,
- * so nothing is inherited from an outer accent and both fall back to `--text`.
+ * the `accent-scope` class (or on `<html>`), which resolves `--accent-ink` (and its focus
+ * alias `--accent-ring`) for the active theme. Not a hex colour (e.g. `currentColor`): every
+ * property is `initial`, so nothing is inherited from an outer accent and both fall back to `--text`.
  */
 export function accentShadeVars(accent: string): Record<AccentShadeVarName, string> {
   const s = accentShades(accent)
@@ -99,8 +92,6 @@ export function accentShadeVars(accent: string): Record<AccentShadeVarName, stri
   return {
     '--accent-ink-light': s.inkLight,
     '--accent-ink-dark': s.inkDark,
-    '--accent-ring-light': s.ringLight,
-    '--accent-ring-dark': s.ringDark,
   }
 }
 

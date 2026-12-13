@@ -86,7 +86,8 @@ function labelSite(item: FeedItem, ctx: RenderContext): PublicSite | null {
 function siteLabelHtml(site: PublicSite | null, inCollar = false): string {
   if (!site) return ''
   const cls = inCollar ? 'betel-collar-site' : 'flex flex-wrap gap-x-2 gap-y-0.5 -mt-1 mb-3'
-  return `<div class="${cls}" data-testid="site-label"><span class="accent-scope text-sm font-bold font-content text-(--accent-ink)" style="${escapeHtml(accentShadeStyle(site.accent))}">${escapeHtml(site.name)}</span></div>`
+  return `<div class="${cls}" data-testid="site-label"><span class="betel-site-signature accent-scope text-(--accent-ink)" style="${escapeHtml(accentShadeStyle(site.accent))}">`
+    + `<span class="betel-title-bold">Betel</span><span class="sr-only"> </span><span class="betel-title-condensed">${escapeHtml(site.name)}</span></span></div>`
 }
 
 interface RenderedSeries { slug: string; name: string }
@@ -120,8 +121,8 @@ function seriesLine(series: RenderedSeries[], opts: { inCollar?: boolean; classN
 function mediaCollar(series: RenderedSeries[], site: PublicSite | null, back = false): string {
   if (series.length === 0 && !site) return ''
   const kind = series.length && site ? 'both' : series.length ? 'series' : 'site'
-  const accent = site ? ` style="--collar-accent:${escapeHtml(site.accent)}"` : ''
-  return `<div class="betel-collar${site ? ' betel-collar-accented' : ''}" data-testid="media-collar" data-collar="${kind}"${accent}>`
+  const accent = site ? ` style="${escapeHtml(accentShadeStyle(site.accent))}"` : ''
+  return `<div class="betel-collar${site ? ' betel-collar-accented accent-scope' : ''}" data-testid="media-collar" data-collar="${kind}"${accent}>`
     + seriesLine(series, { inCollar: true, back })
     + siteLabelHtml(site, true)
     + `</div>`
@@ -280,7 +281,7 @@ function renderGroup(groupId: string, title: string, items: FeedItem[], preview:
   })
   const showAll = UI_DEFAULTS['section.showAll'].replaceAll('{count}', String(count))
   return `<section aria-labelledby="${escapeHtml(ids.heading)}" id="${escapeHtml(groupSlug(title))}"${collapsible ? ' data-preview="hand"' : ''} class="relative">`
-    + `<header class="flex items-center gap-3 mb-6"><span class="block w-4 h-px shrink-0" style="background-color:${escapeHtml(ctx.accent)}" aria-hidden="true"></span>`
+    + `<header class="flex items-center gap-3 mb-6"><span class="accent-scope block w-4 h-px shrink-0 bg-(--accent-ink)" style="${escapeHtml(accentShadeStyle(ctx.accent))}" aria-hidden="true"></span>`
     + `<h2 id="${escapeHtml(ids.heading)}" class="betel-title-bold text-sm tracking-widest uppercase">${escapeHtml(title)} <span class="betel-group-count">· ${count}</span></h2>`
     + (collapsible ? `<span class="betel-deck-count sm:hidden" aria-hidden="true" data-testid="deck-count">1 / ${count}</span>` : '')
     + `</header>`
@@ -313,7 +314,9 @@ function renderHero(model: PageModel): string {
   const website = safeUrl(model.config.orgWebsite)
   return `<header class="theme-divider"><div class="max-w-4xl mx-auto w-full px-5 pt-10 pb-8 text-center">`
     + `<img src="/icons/favicon-dark.svg" alt="" width="54" height="64" class="mb-4 betel-logo">`
-    + `<h1 class="text-4xl leading-none"><span class="betel-title-bold">${escapeHtml(bold)}</span><span class="betel-title-condensed">${escapeHtml(light)}</span></h1>`
+    + `<h1 class="text-4xl leading-none"><span class="betel-title-bold">${escapeHtml(bold)}</span>${site
+      ? `<span class="betel-title-condensed accent-scope text-(--accent-ink)" style="${escapeHtml(accentShadeStyle(site.accent))}">${escapeHtml(light)}</span>`
+      : `<span class="betel-title-condensed">${escapeHtml(light)}</span>`}</h1>`
     + `<p class="mt-3 font-content text-sm text-(--muted) leading-relaxed">${escapeHtml(UI_DEFAULTS['hero.subtitle'])}</p>`
     + (website
       ? `<a href="${escapeHtml(website)}" class="mt-1 inline-block font-content text-xs text-(--muted)">${escapeHtml(website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`

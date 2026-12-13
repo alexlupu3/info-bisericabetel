@@ -277,29 +277,30 @@
     color-scheme: dark;
   }
 
-  /* ── Readable accent variants (ADR-033, FR-132) ──────────────
-   A site accent is brand data and often fails contrast as text or as a focus
-   ring. The app and the server snapshot set --accent-{ink,ring}-{light,dark}
-   (accentShadeVars in @betel/shared) on <html> or on an .accent-scope element;
-   these rules pick the active theme's pair. Text uses --accent-ink (≥ 4.5:1),
-   focus rings and state indicators --accent-ring (≥ 3:1). Without a site
-   accent both fall back to --text. Raw --accent stays for decorative sprinkles. */
+  /* ── Readable site accent (ADR-033, ADR-034, FR-132) ─────────
+   A site accent is brand data and often fails contrast on the page. The app and
+   the server snapshot set --accent-ink-{light,dark} (accentShadeVars in
+   @betel/shared) on <html> or on an .accent-scope element; these rules pick the
+   active theme's shade. Every element that takes a site colour — text,
+   hairlines, bars, dots, focus rings — uses that one shade (≥ 4.5:1), so a site
+   reads as a single colour. --accent-ring is the same value, named for focus
+   and state indicators. Without a site accent both fall back to --text. */
   :root,
   .accent-scope {
     --accent-ink: var(--accent-ink-light, var(--text));
-    --accent-ring: var(--accent-ring-light, var(--text));
+    --accent-ring: var(--accent-ink-light, var(--text));
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme='light']),
     :root:not([data-theme='light']) .accent-scope {
       --accent-ink: var(--accent-ink-dark, var(--text));
-      --accent-ring: var(--accent-ring-dark, var(--text));
+      --accent-ring: var(--accent-ink-dark, var(--text));
     }
   }
   [data-theme='dark'],
   [data-theme='dark'] .accent-scope {
     --accent-ink: var(--accent-ink-dark, var(--text));
-    --accent-ring: var(--accent-ring-dark, var(--text));
+    --accent-ring: var(--accent-ink-dark, var(--text));
   }
   /* The admin accent is a fixed token that already meets 4.5:1 in both themes. */
   :root.admin-theme,
@@ -472,6 +473,13 @@
     letter-spacing: 0.04em;
   }
 
+  /* The signature at label size: an item's site ("BETEL" + site name) on its card. */
+  .betel-site-signature {
+    font-size: 0.9375rem;
+    line-height: 1.5rem;
+    text-transform: uppercase;
+  }
+
   /* ── Prose (markdown content) ───────────────────────────────── */
   .prose-betel {
     font-family: Lato, sans-serif;
@@ -560,7 +568,7 @@
   }
 
   .prose-betel blockquote {
-    box-shadow: inset 3px 0 0 var(--accent);
+    box-shadow: inset 3px 0 0 var(--accent-ink);
     padding-left: 0.9em;
     color: var(--muted);
     font-style: italic;
@@ -1188,10 +1196,11 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 }
 .betel-collar-series { margin: 0; min-width: 0; flex: 0 1 auto; }
 .betel-collar-site { flex: none; line-height: 1.5rem; }
-/* The site's accent: an 8px bar on the collar's left edge (an inset shadow, so the frame
-   stays borderless, ADR-028); the content moves right by the same amount. */
+/* The site's accent (its ink shade, set by .accent-scope on the collar): an 8px bar on the
+   collar's left edge (an inset shadow, so the frame stays borderless, ADR-028); the content
+   moves right by the same amount. */
 .betel-collar-accented {
-  box-shadow: inset 8px 0 0 var(--collar-accent);
+  box-shadow: inset 8px 0 0 var(--accent-ink);
   padding-left: calc(0.875rem + 8px);
 }
 

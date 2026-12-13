@@ -49,7 +49,7 @@ export default function HomePage() {
       {/* ── Site switcher ─────────────────────────────────────── */}
       <nav className="theme-divider" aria-label={t(UI_KEYS.NAV_SITES, UI_DEFAULTS[UI_KEYS.NAV_SITES])}>
         <div className="max-w-4xl mx-auto w-full">
-          <SiteSwitcher activeSite={activeSite} accent={accent} onSelect={selectSite} />
+          <SiteSwitcher activeSite={activeSite} onSelect={selectSite} />
         </div>
       </nav>
 
@@ -61,7 +61,7 @@ export default function HomePage() {
           {!isLoading && !isError && data && (() => {
             const visibleItems = filterCurrent(data.items)
             return visibleItems.length === 0
-              ? <EmptyState accent={accent} siteName={site?.name ?? null} />
+              ? <EmptyState siteName={site?.name ?? null} />
               : <Feed items={visibleItems} accent={accent} activeSite={activeSite} showSiteLabel={activeSite === null} onAnnounce={setAnnouncement} />
           })()}
         </div>
@@ -152,11 +152,11 @@ function ErrorState() {
   )
 }
 
-function EmptyState({ accent, siteName }: { accent: string; siteName: string | null }) {
+function EmptyState({ siteName }: { siteName: string | null }) {
   const { t } = useLanguage()
   return (
     <div className="flex flex-col items-start gap-3" data-testid="content-empty">
-      <span className="block w-6 h-px" style={{ backgroundColor: accent }} aria-hidden="true" />
+      <span className="block w-6 h-px bg-(--accent-ink)" aria-hidden="true" />
       <p className="font-content text-sm text-(--muted) leading-relaxed">
         {siteName
           ? t(UI_KEYS.CONTENT_EMPTY_WITH_SITE, UI_DEFAULTS[UI_KEYS.CONTENT_EMPTY_WITH_SITE], { siteName })

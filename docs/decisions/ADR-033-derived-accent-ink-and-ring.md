@@ -1,6 +1,6 @@
 # ADR-033: Derived accent ink and ring shades for text and focus
 
-- **Status:** Accepted
+- **Status:** Accepted; the separate ring shade and the raw-accent decoration rule are superseded by [ADR-034](ADR-034-one-accent-shade-per-theme.md)
 - **Date:** 2026-12-13
 - **Related:** [ADR-028](ADR-028-borderless-surfaces-and-shadows.md), [ADR-022](ADR-022-server-side-head-injection-and-content-snapshot.md), [ADR-030](ADR-030-share-image-as-is-and-light-brand.md)
 - **Implements:** FR-132

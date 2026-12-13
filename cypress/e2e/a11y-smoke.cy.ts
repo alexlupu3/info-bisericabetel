@@ -49,7 +49,7 @@ describe('Site accents stay readable (ADR-033)', () => {
   for (const theme of ['light', 'dark'] as const) {
     it(`every site label clears 4.5:1 in ${theme} mode`, () => {
       visitPublic('/', theme)
-      cy.get('[data-testid="site-label"] span').should('have.length', SITES.sites.length).each($span => {
+      cy.get('[data-testid="site-label"] .betel-site-signature').should('have.length', SITES.sites.length).each($span => {
         const color = hex(getComputedStyle($span[0]).color)
         const ratio = contrastRatio(color, backgroundOf($span[0]))
         expect(ratio, `${$span.text()} ${color}`).to.be.at.least(4.5)
@@ -59,8 +59,33 @@ describe('Site accents stay readable (ADR-033)', () => {
 
   it('the light-mode Est label is the derived ink shade, not the raw yellow', () => {
     visitPublic('/', 'light')
-    cy.contains('[data-testid="site-label"] span', 'Est').should($span => {
+    cy.contains('[data-testid="site-label"] .betel-site-signature', 'Est').should($span => {
       expect(hex(getComputedStyle($span[0]).color)).to.eq('#7a6400')
+    })
+  })
+
+  it('a site page paints every site-coloured element in one colour (ADR-034)', () => {
+    visitPublic('/est', 'light', [])   // empty: the empty-state hairline is the ornament
+    cy.get('[data-testid="content-empty"]').should('be.visible')
+    cy.get('h1 .betel-title-condensed').should($name => {
+      const ink = hex(getComputedStyle($name[0]).color)
+      expect(ink).to.eq('#7a6400')
+      const html = getComputedStyle(document.documentElement)
+      expect(html.getPropertyValue('--accent-ring').trim(), 'focus ring').to.eq(html.getPropertyValue('--accent-ink').trim())
+      const hairline = $name[0].ownerDocument.querySelector('[data-testid="content-empty"] > span')!
+      expect(hex(getComputedStyle(hairline).backgroundColor), 'hairline').to.eq(ink)
+      const switcher = $name[0].ownerDocument.querySelector('[data-testid="site-switcher-trigger"] span')!
+      expect(hex(getComputedStyle(switcher).color), 'switcher').to.eq(ink)
+    })
+  })
+
+  it('the hub label reads "Betel <site>" in the site ink, the bold and condensed parts alike', () => {
+    visitPublic('/', 'light')
+    cy.contains('[data-testid="site-label"]', 'Est').should('have.text', 'Betel Est').find('span').should($parts => {
+      const bold = $parts.filter('.betel-title-bold')[0]
+      const name = $parts.filter('.betel-title-condensed')[0]
+      expect(hex(getComputedStyle(bold).color)).to.eq('#7a6400')
+      expect(hex(getComputedStyle(name).color)).to.eq('#7a6400')
     })
   })
 
