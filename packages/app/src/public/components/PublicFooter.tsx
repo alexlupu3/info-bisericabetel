@@ -31,6 +31,7 @@ function ThemeToggle({ theme, onToggle }: { theme: 'light' | 'dark'; onToggle: (
   return (
     <button
       onClick={onToggle}
+      data-testid="theme-toggle"
       aria-label={theme === 'dark' ? t(UI_KEYS.THEME_LIGHT, UI_DEFAULTS[UI_KEYS.THEME_LIGHT]) : t(UI_KEYS.THEME_DARK, UI_DEFAULTS[UI_KEYS.THEME_DARK])}
       className="text-(--muted) hover:text-(--text) transition-colors duration-200"
     >

@@ -116,8 +116,8 @@ describe('Public controls are labelled and visible', () => {
       ] })
       cy.intercept('GET', '/api/translations*', { locale: 'ro', translations: {} })
       cy.visit('/', { onBeforeLoad(win) { win.localStorage.setItem('theme', theme) } })
-      for (const sel of ['[data-testid="language-switcher"]', 'footer button[aria-label]']) {
-        cy.get(sel).first().should($el => {
+      for (const sel of ['[data-testid="language-switcher"]', '[data-testid="theme-toggle"]']) {
+        cy.get(sel).should('have.length', 1).should($el => {
           const style = getComputedStyle($el[0])
           expect(style.opacity).to.eq('1')
           expect(contrastRatio(hex(style.color), backgroundOf($el[0]))).to.be.at.least(3)
@@ -146,5 +146,18 @@ describe('Admin publish switch', () => {
     cy.get('[data-testid="publish-toggle-p1"]')
       .should('have.attr', 'aria-checked', 'true')
       .and('have.attr', 'aria-label', 'Publicat: Seară de rugăciune')
+  })
+
+  // Review fix: a richtext may carry title "" — the switch must still be named by its text.
+  it('names the switch of an item with an empty title by its text', () => {
+    const item = { ...base, id: 'r1', type: 'richtext', state: 'draft', sites: [], data: { title: '', body: 'Program de vară' } }
+    cy.intercept('GET', '/api/auth/me', { id: 'u1', email: 'admin@betel.ro', role: 'admin', mustChangePassword: false }).as('me')
+    cy.intercept('GET', '/api/admin/content', { items: [item] })
+    cy.intercept('GET', '/api/admin/groups', { groups: [] })
+    cy.intercept('GET', '/api/sites', SITES)
+    cy.visit('/admin/', { onBeforeLoad(win) { win.localStorage.setItem('betel-admin-token', 'mock-token') } })
+    cy.wait('@me')
+    cy.get('[data-testid="publish-toggle-r1"]').should('have.attr', 'aria-label', 'Publicat: Program de vară')
+    cy.get('[data-testid="content-name-r1"]').should('have.text', 'Program de vară')
   })
 })
