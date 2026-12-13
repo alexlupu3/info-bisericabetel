@@ -43,7 +43,7 @@ export default function LoginPage() {
               onChange={e => setEmail(e.target.value)}
               data-testid="login-email"
               className="w-full bg-(--field) px-4 py-3
-                         text-base font-content text-(--text) focus:outline-hidden
+                         text-base font-content text-(--text)
                          "
             />
           </div>
@@ -56,7 +56,7 @@ export default function LoginPage() {
               onChange={e => setPassword(e.target.value)}
               data-testid="login-password"
               className="w-full bg-(--field) px-4 py-3
-                         text-base font-content text-(--text) focus:outline-hidden
+                         text-base font-content text-(--text)
                          "
             />
           </div>

@@ -55,19 +55,19 @@ export default function SetupPage({ onDone }: { onDone: () => void }) {
             placeholder="Email"
             data-testid="setup-email"
             className="w-full bg-(--field) px-4 py-3 text-base font-content
-                        outline-hidden transition-colors" />
+                        transition-colors" />
           <input
             type="password" value={password} onChange={e => setPassword(e.target.value)}
             placeholder="Parolă (min. 8 caractere)"
             data-testid="setup-password"
             className="w-full bg-(--field) px-4 py-3 text-base font-content
-                        outline-hidden transition-colors" />
+                        transition-colors" />
           <input
             type="password" value={confirm} onChange={e => setConfirm(e.target.value)}
             placeholder="Confirmă parola"
             data-testid="setup-confirm"
             className="w-full bg-(--field) px-4 py-3 text-base font-content
-                        outline-hidden transition-colors" />
+                        transition-colors" />
         </div>
 
         <button
