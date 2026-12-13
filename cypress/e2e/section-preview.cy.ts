@@ -554,6 +554,8 @@ describe('Section preview — phone pair of tiles', () => {
     li('A').find('a').should('not.have.attr', 'tabindex')
     cy.contains('button', 'Vezi toate').should('not.be.visible')
     section('evenimente').find('[data-testid="deck-count"]').should('not.be.visible')
+    // The date cover belongs to phone tiles only; a desktop card without image shows none.
+    li('B').find('[data-tile="cover"]').should('exist').and('not.be.visible')
   })
 
   it('switches layouts when crossing 640 px while collapsed (regression)', () => {

@@ -38,9 +38,11 @@
 
   /* v4 preflight hides [hidden] with !important, which only a rule in this layer can override.
      The tile date cover is rendered `hidden` (client and snapshot) and shown only in a hand
-     preview tile; its other styles are with the hand preview rules below. */
-  [data-preview='hand'] [data-preview-list] > li [data-tile='cover'][hidden] {
-    display: flex !important;
+     preview tile (phones only); its other styles are with the hand preview rules below. */
+  @media (max-width: 639px) {
+    [data-preview='hand'] [data-preview-list] > li [data-tile='cover'][hidden] {
+      display: flex !important;
+    }
   }
 }
 
