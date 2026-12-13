@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { useRootAccent } from '../hooks/useRootAccent'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
@@ -54,9 +55,7 @@ export default function SeriesPage() {
   const notFound = isError && error instanceof HttpError && error.status === 404
 
   // No single site: the page keeps the neutral brand colour.
-  useEffect(() => {
-    document.documentElement.style.setProperty('--accent', 'currentColor')
-  }, [])
+  useRootAccent('currentColor')
 
   useEffect(() => {
     if (series) trackSeriesVisit(series.slug, rememberedSite)
@@ -223,7 +222,7 @@ function BackLink({ href, label, testId }: { href: string; label: string; testId
         className="transition-transform duration-200 group-hover:-translate-x-0.5">
         <path d="M7.5 2.5L4 6l3.5 3.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="underline-offset-4 group-hover:underline decoration-(--accent)">{label}</span>
+      <span className="underline-offset-4 group-hover:underline decoration-(--accent-ring)">{label}</span>
     </Link>
   )
 }

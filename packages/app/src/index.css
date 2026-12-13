@@ -82,7 +82,7 @@
   .theme-selected {
     background: var(--surface-2);
     box-shadow:
-      inset 3px 0 0 var(--accent),
+      inset 3px 0 0 var(--accent-ring),
       var(--sheen),
       var(--shadow-1);
   }
@@ -199,7 +199,7 @@
    tokens and the background covers the whole scrollable page. Light and
    dark follow the same data-theme / system preference as the public hub. */
   :root.admin-theme {
-    --accent: #bf4800;
+    --accent: #b24300;
     --on-accent: #ffffff;
     --bg: #e6e6ea;
     --surface: #ffffff;
@@ -230,7 +230,7 @@
 
   @media (prefers-color-scheme: dark) {
     :root.admin-theme:not([data-theme='light']) {
-      --accent: #ff6200;
+      --accent: #ff7824;
       --on-accent: #000000;
       --bg: #070708;
       --surface: #1f1f23;
@@ -255,7 +255,7 @@
   }
 
   :root.admin-theme[data-theme='dark'] {
-    --accent: #ff6200;
+    --accent: #ff7824;
     --on-accent: #000000;
     --bg: #070708;
     --surface: #1f1f23;
@@ -275,6 +275,37 @@
     --warning: #facc15;
     --info: #60a5fa;
     color-scheme: dark;
+  }
+
+  /* ── Readable accent variants (ADR-033, FR-132) ──────────────
+   A site accent is brand data and often fails contrast as text or as a focus
+   ring. The app and the server snapshot set --accent-{ink,ring}-{light,dark}
+   (accentShadeVars in @betel/shared) on <html> or on an .accent-scope element;
+   these rules pick the active theme's pair. Text uses --accent-ink (≥ 4.5:1),
+   focus rings and state indicators --accent-ring (≥ 3:1). Without a site
+   accent both fall back to --text. Raw --accent stays for decorative sprinkles. */
+  :root,
+  .accent-scope {
+    --accent-ink: var(--accent-ink-light, var(--text));
+    --accent-ring: var(--accent-ring-light, var(--text));
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']),
+    :root:not([data-theme='light']) .accent-scope {
+      --accent-ink: var(--accent-ink-dark, var(--text));
+      --accent-ring: var(--accent-ring-dark, var(--text));
+    }
+  }
+  [data-theme='dark'],
+  [data-theme='dark'] .accent-scope {
+    --accent-ink: var(--accent-ink-dark, var(--text));
+    --accent-ring: var(--accent-ring-dark, var(--text));
+  }
+  /* The admin accent is a fixed token that already meets 4.5:1 in both themes. */
+  :root.admin-theme,
+  :root.admin-theme .accent-scope {
+    --accent-ink: var(--accent);
+    --accent-ring: var(--accent);
   }
 
   /* ── Admin overlays (spec 09) ─────────────────────────────────
@@ -504,11 +535,11 @@
   .prose-betel a {
     color: var(--text);
     text-decoration: underline;
-    text-decoration-color: var(--accent);
+    text-decoration-color: var(--accent-ring);
     text-underline-offset: 3px;
   }
   .prose-betel a:hover {
-    color: var(--accent);
+    color: var(--accent-ink);
   }
 
   .prose-betel ul,
@@ -645,7 +676,7 @@
       color 200ms ease;
   }
   .betel-hand-button:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-ring);
     outline-offset: 2px;
   }
   .betel-hand-button--solid {
@@ -1043,10 +1074,10 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, te
   background: var(--field);
 }
 input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):focus, textarea:focus {
-  box-shadow: inset 0 -2px 0 var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent-ring);
 }
 :root :is(a, button, input, select, textarea, summary, [tabindex], [role="button"], [contenteditable="true"]):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ring);
   outline-offset: 2px;
 }
 .theme-card.theme-selected { background: var(--surface-2); }
@@ -1058,7 +1089,7 @@ tbody tr:nth-child(odd), .prose-betel tbody tr:nth-child(odd) { background: var(
   .theme-secondary:hover, .betel-hand-button:not(.betel-hand-button--solid):hover { background: var(--surface-3); }
   .betel-hand-button--solid:hover { box-shadow: var(--sheen), var(--shadow-3); }
   .theme-card.theme-selected:where(a:hover *, button:hover, [role="button"]:hover, [tabindex]:hover) {
-    box-shadow: inset 3px 0 0 var(--accent), var(--sheen), var(--shadow-2);
+    box-shadow: inset 3px 0 0 var(--accent-ring), var(--sheen), var(--shadow-2);
   }
   .theme-card:where(a:hover *, button:hover, [role="button"]:hover, [tabindex]:hover) {
     background: var(--surface-2);
@@ -1126,7 +1157,7 @@ input[type="color"]::-moz-color-swatch { border: 0; }
   transition: transform 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
 }
 .betel-card-link:has(.betel-stretched-link:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ring);
   outline-offset: 2px;
 }
 .betel-media-link { transition: transform 200ms ease; }
@@ -1136,7 +1167,7 @@ input[type="color"]::-moz-color-swatch { border: 0; }
     background: var(--surface-2);
     box-shadow: var(--sheen), var(--shadow-2);
   }
-  .betel-card-link:has(.betel-stretched-link:hover) .betel-card-arrow { color: var(--accent); }
+  .betel-card-link:has(.betel-stretched-link:hover) .betel-card-arrow { color: var(--accent-ring); }
   .betel-media-link:has(.betel-poster-link:hover) { transform: translateY(-2px); }
 }
 
@@ -1190,7 +1221,7 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 /* ── Markdown editor (admin) ────────────────────────────────── */
 /* The editable area behaves like a text input: accent bottom line on focus, no outline. */
 :root .markdown-editor-content:focus-visible { outline: none; }
-.markdown-editor-content:focus { box-shadow: inset 0 -2px 0 var(--accent); }
+.markdown-editor-content:focus { box-shadow: inset 0 -2px 0 var(--accent-ring); }
 .markdown-editor-content { color: var(--text); font-size: 0.9375rem; }
 .markdown-editor-content .is-empty[data-placeholder]:not([data-placeholder=""])::before {
   content: attr(data-placeholder);
