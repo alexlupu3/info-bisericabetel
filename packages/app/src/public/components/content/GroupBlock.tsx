@@ -58,7 +58,7 @@ export default function GroupBlock({ groupId, title, items, accent, activeSite =
       className="relative"
     >
       <header className="flex items-center gap-3 mb-6">
-        <span className="block w-4 h-px shrink-0" style={{ backgroundColor: accent }} aria-hidden="true" />
+        <span className="block w-4 h-px shrink-0 bg-(--accent-ink)" aria-hidden="true" />
         <h2 id={ids.heading} ref={deck.headingRef} className="betel-title-bold text-sm tracking-widest uppercase">
           {title} <span className="betel-group-count">· {count}</span>
         </h2>

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { siteAddressLine, type Site } from '@betel/shared'
+import type { CSSProperties } from 'react'
+import { accentShadeVars, siteAddressLine, type Site } from '@betel/shared'
 
 function telHref(telephone: string): string {
   return `tel:${telephone.replace(/[^\d+]/g, '')}`
@@ -22,7 +23,7 @@ export default function SiteAddressList({ sites }: { sites: Site[] }) {
         const address = siteAddressLine(site)
         return (
           <li key={site.slug} className="flex flex-wrap items-center gap-x-2 gap-y-0.5" data-testid={`site-address-${site.slug}`}>
-            <span className="block w-2 h-px shrink-0" style={{ backgroundColor: site.accent }} aria-hidden="true" />
+            <span className="accent-scope block w-2 h-px shrink-0 bg-(--accent-ink)" style={accentShadeVars(site.accent) as CSSProperties} aria-hidden="true" />
             <Link to={`/${site.slug}`} className="font-bold text-(--text) hover:underline underline-offset-2">
               {site.name}
             </Link>

@@ -221,10 +221,10 @@ describe('Series — page', () => {
     })
 
     // Site label: the single resolvable site (exclusive, or one sites[] entry), else none.
-    cy.get('article[data-item-id="e1"] [data-testid="site-label"]').should('have.text', 'Centru')
-    cy.get('article[data-item-id="e2"] [data-testid="site-label"]').should('have.text', 'Vest')
+    cy.get('article[data-item-id="e1"] [data-testid="site-label"]').should('have.text', 'Betel Centru')
+    cy.get('article[data-item-id="e2"] [data-testid="site-label"]').should('have.text', 'Betel Vest')
     cy.get('article[data-item-id="e3"] [data-testid="site-label"]').should('not.exist')
-    cy.get('article[data-item-id="i1"] [data-testid="media-collar"] [data-testid="site-label"]').should('have.text', 'Centru')
+    cy.get('article[data-item-id="i1"] [data-testid="media-collar"] [data-testid="site-label"]').should('have.text', 'Betel Centru')
 
     // The current series is left out; another one still shows.
     cy.get('article[data-item-id="e1"] [data-tile="series"]').should('not.exist')
@@ -313,7 +313,7 @@ describe('Series — poster and video collar', () => {
     cy.get('article[data-item-id="p1"] > a [data-testid="media-collar"]').should('not.exist')
     cy.get('article[data-item-id="p1"] > [data-testid="media-collar"]').should('have.attr', 'data-collar', 'both').within(() => {
       cy.get('[data-tile="series"]').should('contain.text', 'Girls Gathering')
-      cy.get('[data-testid="site-label"]').should('have.text', 'Centru')
+      cy.get('[data-testid="site-label"]').should('have.text', 'Betel Centru')
     })
     // Collar right under the image, series left / site right on one line.
     cy.get('article[data-item-id="p1"]').then($article => {
@@ -353,7 +353,7 @@ describe('Series — poster and video collar', () => {
     cy.get('article[data-item-id="p3"] [data-testid="media-collar"]').should('have.attr', 'data-collar', 'site')
       .within(() => {
         cy.get('[data-tile="series"]').should('not.exist')
-        cy.get('[data-testid="site-label"]').should('have.text', 'Vest')
+        cy.get('[data-testid="site-label"]').should('have.text', 'Betel Vest')
       })
     cy.get('article[data-item-id="p4"]').should('not.have.class', 'theme-card')
       .find('[data-testid="media-collar"]').should('not.exist')
@@ -471,7 +471,7 @@ describe('Series — item page', () => {
     cy.get('article[data-item-id="it1"]').within(() => {
       cy.get('h2').should('have.text', 'Seara de rugăciune')
       cy.get('[data-tile="series"] a').should('have.attr', 'href', '/serie/girls-gathering')
-      cy.get('[data-testid="site-label"]').should('have.text', 'Vest')
+      cy.get('[data-testid="site-label"]').should('have.text', 'Betel Vest')
     })
   })
 })

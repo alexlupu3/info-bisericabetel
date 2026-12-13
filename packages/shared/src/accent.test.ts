@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
-  ACCENT_INK_CONTRAST, ACCENT_RING_CONTRAST, THEME_SURFACES,
+  ACCENT_INK_CONTRAST, THEME_SURFACES,
   accentShadeStyle, accentShadeVars, accentShades, contrastRatio, parseHex,
 } from './accent.js'
 
@@ -26,20 +26,17 @@ test('parseHex accepts #rgb and #rrggbb only', () => {
   assert.equal(parseHex('rgb(0,0,0)'), null)
 })
 
-test('seed accents get ink ≥ 4.5:1 and ring ≥ 3:1 on every surface of both themes', () => {
+test('seed accents get ink ≥ 4.5:1 on every surface of both themes', () => {
   for (const accent of SEED_ACCENTS) {
     const s = accentShades(accent)!
     assert.ok(worst(s.inkLight, 'light') >= ACCENT_INK_CONTRAST, `${accent} inkLight ${s.inkLight}`)
     assert.ok(worst(s.inkDark, 'dark') >= ACCENT_INK_CONTRAST, `${accent} inkDark ${s.inkDark}`)
-    assert.ok(worst(s.ringLight, 'light') >= ACCENT_RING_CONTRAST, `${accent} ringLight ${s.ringLight}`)
-    assert.ok(worst(s.ringDark, 'dark') >= ACCENT_RING_CONTRAST, `${accent} ringDark ${s.ringDark}`)
   }
 })
 
 test('an accent that already passes is returned unchanged', () => {
   const vest = accentShades('#a0384b')!   // dark red: fine on light surfaces
   assert.equal(vest.inkLight, '#a0384b')
-  assert.equal(vest.ringLight, '#a0384b')
   assert.notEqual(vest.inkDark, '#a0384b')
   const est = accentShades('#ffd000')!    // yellow: fine on dark surfaces
   assert.equal(est.inkDark, '#ffd000')
@@ -55,17 +52,15 @@ test('the shade keeps the hue direction: darker in light mode, lighter in dark m
 
 test('non-hex accents give no shades: every variable is initial, so CSS falls back to --text', () => {
   assert.equal(accentShades('currentColor'), null)
-  assert.deepEqual(Object.values(accentShadeVars('currentColor')), ['initial', 'initial', 'initial', 'initial'])
-  assert.deepEqual(Object.keys(accentShadeVars('#ff6200')).sort(), [
-    '--accent-ink-dark', '--accent-ink-light', '--accent-ring-dark', '--accent-ring-light',
-  ])
+  assert.deepEqual(Object.values(accentShadeVars('currentColor')), ['initial', 'initial'])
+  assert.deepEqual(Object.keys(accentShadeVars('#ff6200')).sort(), ['--accent-ink-dark', '--accent-ink-light'])
 })
 
 test('accentShadeStyle serialises the variables for a style attribute', () => {
   assert.equal(accentShadeStyle('#a0384b'),
-    '--accent-ink-light:#a0384b;--accent-ink-dark:#ca909a;--accent-ring-light:#a0384b;--accent-ring-dark:#b86a78')
+    '--accent-ink-light:#a0384b;--accent-ink-dark:#ca909a')
   assert.equal(accentShadeStyle('nope'),
-    '--accent-ink-light:initial;--accent-ink-dark:initial;--accent-ring-light:initial;--accent-ring-dark:initial')
+    '--accent-ink-light:initial;--accent-ink-dark:initial')
 })
 
 test('THEME_SURFACES matches the public theme tokens in index.css', () => {

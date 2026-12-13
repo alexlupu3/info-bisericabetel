@@ -27,13 +27,17 @@ interface Props {
   inCollar?: boolean
 }
 
-/** A bold label with the site name in its accent colour (the readable ink shade, ADR-033). */
+/**
+ * The site's name as the hero signs it: bold "BETEL" run into the site name in condensed
+ * italic, all in the site's accent (its readable ink shade, ADR-033). A visually hidden space
+ * keeps the two words apart for screen readers and copied text.
+ */
 export default function SiteLabel({ site, inCollar = false }: Props) {
   if (!site) return null
   return (
     <div className={inCollar ? 'betel-collar-site' : 'flex flex-wrap gap-x-2 gap-y-0.5 -mt-1 mb-3'} data-testid="site-label">
-      <span className="accent-scope text-sm font-bold font-content text-(--accent-ink)" style={accentShadeVars(site.accent) as CSSProperties}>
-        {site.name}
+      <span className="betel-site-signature accent-scope text-(--accent-ink)" style={accentShadeVars(site.accent) as CSSProperties}>
+        <span className="betel-title-bold">Betel</span><span className="sr-only"> </span><span className="betel-title-condensed">{site.name}</span>
       </span>
     </div>
   )
