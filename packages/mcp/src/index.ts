@@ -48,7 +48,8 @@ async function apiFetch(path: string, options: RequestInit = {}): Promise<Respon
   const doRequest = (tok: string) => fetchWithTimeout(`${apiUrl}${path}`, {
     ...options,
     headers: {
-      'Content-Type': 'application/json',
+      // Only with a body: Fastify answers 400 to an empty body declared as JSON (publish calls).
+      ...(options.body !== undefined && { 'Content-Type': 'application/json' }),
       ...options.headers,
       'Authorization': `Bearer ${tok}`,
     },
