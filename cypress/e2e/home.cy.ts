@@ -62,7 +62,7 @@ describe('Home page', () => {
     cy.get('[data-testid="site-tab-manastur"]').click()
     cy.url().should('include', '/manastur')
     cy.get('[data-testid="site-switcher-trigger"]').click()
-    cy.get('[data-testid="site-tab-manastur"]').should('have.attr', 'aria-pressed', 'true')
+    cy.get('[data-testid="site-tab-manastur"]').should('have.attr', 'aria-selected', 'true')
   })
 
   it('navigates back to all-sites when Toate is clicked', () => {
@@ -71,7 +71,7 @@ describe('Home page', () => {
     cy.get('[data-testid="site-tab-all"]').click()
     cy.url().should('eq', Cypress.config('baseUrl') + '/')
     cy.get('[data-testid="site-switcher-trigger"]').click()
-    cy.get('[data-testid="site-tab-all"]').should('have.attr', 'aria-pressed', 'true')
+    cy.get('[data-testid="site-tab-all"]').should('have.attr', 'aria-selected', 'true')
   })
 
   it('deep-links to Centru via URL (/centru)', () => {
