@@ -27,7 +27,13 @@ describe('Admin — publish toggle switch', () => {
 
     cy.get('[data-testid="publish-toggle-item-1"]').should($toggle => {
       // Regression: the track is a pill, like its round knob.
-      expect(parseFloat(getComputedStyle($toggle[0]).borderRadius)).to.be.at.least($toggle[0].offsetHeight / 2)
+      const style = getComputedStyle($toggle[0])
+      for (const corner of ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'] as const) {
+        // One value, or two when the horizontal and vertical radii differ.
+        for (const radius of style[corner].split(' ')) {
+          expect(parseFloat(radius), corner).to.be.at.least($toggle[0].offsetHeight / 2)
+        }
+      }
     })
     cy.get('[data-testid="publish-toggle-item-1"]').should('have.attr', 'aria-checked', 'false')
   })
