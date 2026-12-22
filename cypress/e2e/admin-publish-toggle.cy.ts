@@ -25,7 +25,10 @@ describe('Admin — publish toggle switch', () => {
     }
     setup([item])
 
-    cy.get('[data-testid="publish-toggle-item-1"]').should('exist')
+    cy.get('[data-testid="publish-toggle-item-1"]').should($toggle => {
+      // Regression: the track is a pill, like its round knob.
+      expect(parseFloat(getComputedStyle($toggle[0]).borderRadius)).to.be.at.least($toggle[0].offsetHeight / 2)
+    })
     cy.get('[data-testid="publish-toggle-item-1"]').should('have.attr', 'aria-checked', 'false')
   })
 

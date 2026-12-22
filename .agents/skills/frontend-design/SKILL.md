@@ -132,7 +132,7 @@ Betel motion is **subtle and editorial**, not playful-app UI.
 ### Buttons
 
 * High-contrast (white on black / black on white)
-* Sharp corners; preserve existing circles such as avatars and the phone FAB
+* Sharp corners; preserve existing circles such as avatars and the phone FAB. Switches are pill-shaped (`rounded-full` track and knob)
 * Hover: small accent hint (underline, surface step, icon)
 
 ### Cards

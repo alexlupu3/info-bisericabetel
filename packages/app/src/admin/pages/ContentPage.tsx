@@ -880,7 +880,7 @@ function SortableContentRow({ item, dragData, groupItems, availableSites = [], h
           data-testid={`publish-toggle-${item.id}`}
           onClick={onTogglePublish}
           title={published ? 'Publicat — apasă pentru a depublica' : 'Nepublicat — apasă pentru a publica'}
-          className={`relative inline-flex h-5 w-9 p-0.5 shrink-0 cursor-pointer transition-colors duration-200
+          className={`relative inline-flex h-5 w-9 p-0.5 shrink-0 rounded-full cursor-pointer transition-colors duration-200
             ${published ? 'bg-(--success)' : 'bg-(--surface-2) shadow-[inset_0_0_0_1px_var(--muted)]'}`}
         >
           <span

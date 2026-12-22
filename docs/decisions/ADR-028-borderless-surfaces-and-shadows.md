@@ -21,7 +21,7 @@ Both interfaces share the light/dark surface tokens in `packages/app/src/index.c
 - `--surface-2` with `--shadow-2` identifies raised/hovered surfaces; secondary buttons and selected rows use the surface step. Selection may also use a 3px inset accent bar.
 - `--surface-3` with `--sheen`, `--shadow-3` identifies dialogs, menus, popovers, toasts and drawers. Backdrops use `--scrim`.
 - Inputs use the recessed `--field` fill. Dividers become spacing or alternating surface bands. The former border token is removed; table collapse/spacing remains structural.
-- Corners stay sharp; existing circles remain. The SSR snapshot uses the same classes and stylesheet as React.
+- Corners stay sharp; existing circles remain, and switches are pill-shaped (track and knob, since 2026-12-22). The SSR snapshot uses the same classes and stylesheet as React.
 - Interactive elements retain a 2px accent focus-visible outline, offset by 2px. Text fields additionally show a 2px accent inset bottom line on focus. Labels/placeholders remain visible.
 - In forced colours, cards, controls, dialogs and menus regain a 1px `CanvasText` border because fills and shadows may disappear. Selected states also receive a system-colour outline.
 
