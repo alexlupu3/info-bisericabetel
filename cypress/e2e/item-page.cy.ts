@@ -46,7 +46,8 @@ describe('Item page /i/:itemId', () => {
     cy.intercept('GET', `/api/content/${datedCard.id}*`, { item: datedCard }).as('item')
     cy.intercept('GET', '/api/content?site=centru', { site: 'centru', items: [] }).as('centruContent')
     cy.visit(`/i/${datedCard.id}`)
-    cy.get('[data-testid="item-back-link"]').click()
+    // Until the item has loaded the link still points to the general hub.
+    cy.get('[data-testid="item-back-link"]').should('have.attr', 'href', '/centru').click()
     cy.location('pathname').should('eq', '/centru')
     cy.wait('@centruContent')
   })
