@@ -29,6 +29,7 @@ Deployed as a single container on CapRover (the API process also serves the buil
 | Admin pages / components / API client | `packages/app/src/admin/{pages,components,api}/` |
 | Admin menu (sidebar, phone drawer, route guard) | `packages/app/src/admin/navigation.ts` |
 | Admin dialog primitive / unsaved-changes guard | `packages/app/src/admin/components/ui/Dialog.tsx`, `packages/app/src/admin/context/UnsavedChangesContext.tsx` |
+| Shared UI wrappers over ui-sdk (menu, select) | `packages/app/src/ui/` |
 | Public pages / components / hooks | `packages/app/src/public/{pages,components,hooks,context}/` |
 | Public UI string keys | `packages/app/src/public/i18n/keys.ts` |
 | Global styles and theme tokens | `packages/app/src/index.css` |
@@ -84,6 +85,7 @@ Migration numbers (`NNNN`), ADR numbers and requirement IDs (`FR-NNN`) are only 
 - **Admin UI copy is Romanian.** **Public UI strings** never get hard-coded: add a key to `packages/app/src/public/i18n/keys.ts` and render via `t()` from `useLanguage()` (`public/context/LanguageContext.tsx`) (translations live in the `ui_translations` table).
 - Everything else in the repo — code, comments, docs, commit messages — is **English**.
 - **Sites are data.** Never hard-code site slugs, names or accent colours; read them from the `sites` table / API (`sites.accent` drives per-site colour).
+- **UI components:** use the wrappers in `packages/app/src/ui/` before writing a menu, list or other popup. Import `@ui-sdk/*` only there (ADR-035); its docs ship in `packages/app/node_modules/@ui-sdk/react/docs/`.
 - Shared request/response types go in `packages/shared`.
 
 ## Workflow
