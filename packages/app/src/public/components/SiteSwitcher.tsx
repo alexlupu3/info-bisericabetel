@@ -1,85 +1,71 @@
-import { useState, useRef, useEffect, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import { accentShadeVars } from '@betel/shared'
 import { useSites } from '../context/SitesContext'
 import { useLanguage } from '../context/LanguageContext'
 import { UI_DEFAULTS, UI_KEYS } from '../i18n/keys'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/Select'
 
 interface Props {
   activeSite: string | null
   onSelect: (slug: string | null) => void
 }
 
+/** Stands for "all sites" in the list, where null means "nothing chosen". Not a valid slug. */
+const ALL = '*'
+
 export default function SiteSwitcher({ activeSite, onSelect }: Props) {
   const sites = useSites()
   const { t } = useLanguage()
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
-
-  const activeLabel = activeSite
-    ? (sites.find(s => s.slug === activeSite)?.name ?? t(UI_KEYS.SITES_ALL, UI_DEFAULTS[UI_KEYS.SITES_ALL]))
-    : t(UI_KEYS.SITES_ALL, UI_DEFAULTS[UI_KEYS.SITES_ALL])
-
-  function handleSelect(slug: string | null) {
-    onSelect(slug)
-    setOpen(false)
-  }
+  const options: { value: string; label: string; accent: string | null }[] = [
+    { value: ALL, label: t(UI_KEYS.SITES_ALL, UI_DEFAULTS[UI_KEYS.SITES_ALL]), accent: null },
+    ...sites.map(s => ({ value: s.slug, label: s.name, accent: s.accent })),
+  ]
+  const value = sites.some(s => s.slug === activeSite) ? activeSite : ALL
 
   return (
-    <div ref={ref} className="relative px-5 py-3">
-      <button
-        data-testid="site-switcher-trigger"
-        onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-2 text-xs tracking-widest uppercase text-(--muted) hover:text-(--text) transition-colors duration-150"
-        aria-haspopup="listbox"
-        aria-expanded={open}
+    <div className="px-5 py-3">
+      <Select
+        items={options}
+        value={value}
+        onValueChange={(next: string | null) => { if (next) onSelect(next === ALL ? null : next) }}
       >
-        <span className={activeSite ? 'text-(--accent-ink)' : undefined}>{activeLabel}</span>
-        <ChevronDown open={open} />
-      </button>
-
-      {open && (
-        <div
-          role="listbox"
+        <SelectTrigger
+          data-testid="site-switcher-trigger"
           aria-label={t(UI_KEYS.SITES_SELECT_LABEL, UI_DEFAULTS[UI_KEYS.SITES_SELECT_LABEL])}
-          className="absolute top-full left-5 mt-1 z-50 theme-overlay py-1 min-w-44"
+          className="group flex items-center gap-2 text-xs tracking-widest uppercase text-(--muted) hover:text-(--text) transition-colors duration-150"
         >
-          <SiteOption
-            label={t(UI_KEYS.SITES_ALL, UI_DEFAULTS[UI_KEYS.SITES_ALL])}
-            active={activeSite === null}
-            accent={null}
-            onClick={() => handleSelect(null)}
-            testId="site-tab-all"
-          />
-          {sites.map(site => (
-            <SiteOption
-              key={site.slug}
-              label={site.name}
-              active={activeSite === site.slug}
-              accent={site.accent}
-              onClick={() => handleSelect(site.slug)}
-              testId={`site-tab-${site.slug}`}
-            />
+          <SelectValue className={value === ALL ? undefined : 'text-(--accent-ink)'} />
+          <ChevronDown />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map(o => (
+            <SelectItem key={o.value} value={o.value} data-testid={`site-tab-${o.value === ALL ? 'all' : o.value}`}>
+              <SiteDot accent={o.accent} />
+              {o.label}
+            </SelectItem>
           ))}
-        </div>
-      )}
+        </SelectContent>
+      </Select>
     </div>
   )
 }
 
-function ChevronDown({ open }: { open: boolean }) {
+/** Marks the chosen option in its site's ink shade (muted for "all sites"). */
+function SiteDot({ accent }: { accent: string | null }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`w-1.5 h-1.5 rounded-full shrink-0 invisible group-data-selected/option:visible ${accent ? 'accent-scope bg-(--accent-ink)' : 'bg-(--muted)'}`}
+      style={accent ? (accentShadeVars(accent) as CSSProperties) : undefined}
+    />
+  )
+}
+
+function ChevronDown() {
   return (
     <svg
-      className={`w-3 h-3 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+      className="w-3 h-3 transition-transform duration-150 group-data-open:rotate-180"
       viewBox="0 0 12 12"
       fill="none"
       stroke="currentColor"
@@ -88,44 +74,5 @@ function ChevronDown({ open }: { open: boolean }) {
     >
       <path d="M2 4l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
-  )
-}
-
-function SiteOption({
-  label,
-  active,
-  accent,
-  onClick,
-  testId,
-}: {
-  label: string
-  active: boolean
-  /** The site's accent (its ink shade marks the active option); null for "all sites" (muted). */
-  accent: string | null
-  onClick: () => void
-  testId: string
-}) {
-  return (
-    <button
-      data-testid={testId}
-      onClick={onClick}
-      aria-pressed={active}
-      className={[
-        'w-full text-left px-4 py-2 text-xs tracking-widest uppercase',
-        'transition-colors duration-150 ',
-        active ? 'theme-selected text-(--text)' : 'text-(--muted) hover:text-(--text)',
-      ].join(' ')}
-    >
-      <span className="flex items-center gap-2">
-        <span
-          className={[
-            'w-1.5 h-1.5 rounded-full shrink-0',
-            !active ? 'bg-transparent' : accent ? 'accent-scope bg-(--accent-ink)' : 'bg-(--muted)',
-          ].join(' ')}
-          style={active && accent ? (accentShadeVars(accent) as CSSProperties) : undefined}
-        />
-        {label}
-      </span>
-    </button>
   )
 }

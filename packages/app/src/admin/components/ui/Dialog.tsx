@@ -164,6 +164,9 @@ export default function Dialog({
           : 'items-stretch justify-center md:items-center md:p-6'}`}
       onKeyDown={e => {
         if (e.key !== 'Escape') return
+        // A ui-sdk popup inside (list, menu) that closed on this Escape has already handled it.
+        // Not every handled Escape counts: the Markdown editor prevents them all.
+        if (e.defaultPrevented && (e.target as HTMLElement).closest('[data-slot]')) return
         const el = ref.current!
         if (!isTopDialog(el)) return
         // Preventing the keydown stops the native `cancel`, so the dialog only closes

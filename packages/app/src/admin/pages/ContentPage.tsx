@@ -4,6 +4,7 @@ import ContentDialog from '../components/content/ContentDialog'
 import GroupDialog from '../components/content/GroupDialog'
 import { useDialogSearchParam, dialogKey } from '../hooks/useDialogSearchParam'
 import GroupPinToggle from '../components/content/GroupPinToggle'
+import { GroupMenu, ItemMenu } from '../components/content/RowMenus'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   DndContext,
@@ -779,7 +780,7 @@ function SortableGroupBlock({ entry, availableSites, isCollapsed, onToggleCollap
         >
           <Plus size={14} />
         </button>
-        <GroupContextMenu groupId={entry.id} onEdit={onEditGroup} onDelete={onDeleteGroup} />
+        <GroupMenu groupId={entry.id} title={entry.title} onEdit={onEditGroup} onDelete={onDeleteGroup} />
       </div>
 
       {!isCollapsed && (
@@ -807,141 +808,6 @@ function SortableGroupBlock({ entry, availableSites, isCollapsed, onToggleCollap
             )}
           </ul>
         </SortableContext>
-      )}
-    </div>
-  )
-}
-
-// ── Item context menu ──────────────────────────────────────────────────────────
-
-function ItemContextMenu({ itemId, onEdit, onDelete, onPublish, onArchive, onDuplicate, itemState }: {
-  itemId: string
-  onEdit: () => void
-  onDelete: () => void
-  onPublish: () => void
-  onArchive: () => void
-  onDuplicate: () => void
-  itemState: string
-}) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
-  }, [open])
-
-  return (
-    <div ref={ref} className="relative shrink-0">
-      <button
-        data-testid={`item-menu-trigger-${itemId}`}
-        onClick={() => setOpen(v => !v)}
-        className="text-(--muted) hover:text-(--text) transition-colors p-1"
-        aria-label="Opțiuni"
-      >
-        <Settings size={14} />
-      </button>
-      {open && (
-        <div className="absolute right-0 top-full mt-1 z-50 min-w-[120px] theme-overlay">
-          {itemState !== 'published' && (
-            <button
-              data-testid={`item-menu-publish-${itemId}`}
-              onClick={() => { setOpen(false); onPublish() }}
-              className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-(--bg) text-(--success) transition-colors"
-            >
-              Publică
-            </button>
-          )}
-          {itemState === 'published' && (
-            <button
-              data-testid={`item-menu-hide-${itemId}`}
-              onClick={() => { setOpen(false); onArchive() }}
-              className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-(--bg) text-(--warning) transition-colors"
-            >
-              Ascunde
-            </button>
-          )}
-          <button
-            data-testid={`item-menu-edit-${itemId}`}
-            onClick={() => { setOpen(false); onEdit() }}
-            className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-(--bg) text-(--text) transition-colors"
-          >
-            Editează
-          </button>
-          <button
-            data-testid={`item-menu-duplicate-${itemId}`}
-            onClick={() => { setOpen(false); onDuplicate() }}
-            className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-(--bg) text-(--text) transition-colors"
-          >
-            Duplică
-          </button>
-          <button
-            data-testid={`item-menu-delete-${itemId}`}
-            onClick={() => { setOpen(false); onDelete() }}
-            className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-(--bg) text-(--danger) transition-colors"
-          >
-            Șterge
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ── Group context menu ─────────────────────────────────────────────────────────
-
-function GroupContextMenu({ groupId, onEdit, onDelete }: {
-  groupId: string
-  onEdit: () => void
-  onDelete: () => void
-}) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
-  }, [open])
-
-  return (
-    <div ref={ref} className="relative shrink-0">
-      <button
-        data-testid={`group-menu-trigger-${groupId}`}
-        onClick={() => setOpen(v => !v)}
-        className="text-(--muted) hover:text-(--text) transition-colors p-1"
-        aria-label="Opțiuni grup"
-      >
-        <Settings size={14} />
-      </button>
-      {open && (
-        <div className="absolute right-0 top-full mt-1 z-50 min-w-[140px] theme-overlay">
-          <button
-            data-testid={`group-menu-edit-${groupId}`}
-            onClick={() => { setOpen(false); onEdit() }}
-            className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-(--bg) text-(--text) transition-colors"
-          >
-            Editează
-          </button>
-          <button
-            data-testid={`group-menu-delete-${groupId}`}
-            onClick={() => { setOpen(false); onDelete() }}
-            className="w-full text-left px-4 py-2 text-xs font-content tracking-widest uppercase hover:bg-(--bg) text-(--danger) transition-colors"
-          >
-            Șterge grup
-          </button>
-        </div>
       )}
     </div>
   )
@@ -1014,7 +880,7 @@ function SortableContentRow({ item, dragData, groupItems, availableSites = [], h
           data-testid={`publish-toggle-${item.id}`}
           onClick={onTogglePublish}
           title={published ? 'Publicat — apasă pentru a depublica' : 'Nepublicat — apasă pentru a publica'}
-          className={`relative inline-flex h-5 w-9 p-0.5 shrink-0 cursor-pointer transition-colors duration-200
+          className={`relative inline-flex h-5 w-9 p-0.5 shrink-0 rounded-full cursor-pointer transition-colors duration-200
             ${published ? 'bg-(--success)' : 'bg-(--surface-2) shadow-[inset_0_0_0_1px_var(--muted)]'}`}
         >
           <span
@@ -1025,8 +891,9 @@ function SortableContentRow({ item, dragData, groupItems, availableSites = [], h
       </div>
       {groupItems && <GroupPinToggle item={item} />}
       <div className="flex items-center gap-2 shrink-0">
-        <ItemContextMenu
+        <ItemMenu
           itemId={item.id}
+          title={rowName(item)}
           onEdit={onEdit}
           onDelete={onDelete}
           onPublish={onPublish}

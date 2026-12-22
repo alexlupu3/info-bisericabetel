@@ -122,10 +122,17 @@ Betel motion is **subtle and editorial**, not playful-app UI.
 
 # 7 Components (implementation rules)
 
+### Menus, lists and other popups
+
+* Use the wrappers in `packages/app/src/ui/` (`Menu`, `Select`). Never hand-write `role="menu"`, `role="listbox"`, outside-click or Escape handling
+* If a component is missing, add a wrapper there over ui-sdk ([ADR-035](../../../docs/decisions/ADR-035-ui-sdk-behaviour-layer.md)), styled with the tokens and state attributes (`data-highlighted`, `data-selected`)
+* Name every trigger; in a list, name it for its row
+* Keep native `<select>` in admin forms
+
 ### Buttons
 
 * High-contrast (white on black / black on white)
-* Sharp corners; preserve existing circles such as avatars and the phone FAB
+* Sharp corners; preserve existing circles such as avatars and the phone FAB. Switches are pill-shaped (`rounded-full` track and knob)
 * Hover: small accent hint (underline, surface step, icon)
 
 ### Cards

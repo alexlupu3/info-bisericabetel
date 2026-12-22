@@ -1,3 +1,4 @@
+@import '@ui-sdk/core/layer.css';
 @import 'tailwindcss';
 
 @source '../../api/src/services/seo/render-snapshot.ts';
@@ -1091,6 +1092,23 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):focus, text
 .theme-card.theme-selected { background: var(--surface-2); }
 .theme-overlay { background: var(--surface-3); }
 .theme-shadow-3 { box-shadow: var(--sheen), var(--shadow-3); }
+
+/* ── ui-sdk popups (src/ui/) ─────────────────────────────────── */
+/* The browser's popover defaults (border, padding, canvas colours) do not fit the borderless look. */
+.ui-popup {
+  border: 0;
+  padding: 0.25rem 0;
+  color: var(--text);
+  max-height: var(--available-height);
+  overflow-y: auto;
+}
+.ui-option { cursor: pointer; }
+.ui-option[data-highlighted] { background: var(--surface-2); }
+.ui-option[data-selected] { box-shadow: inset 3px 0 0 var(--accent-ring); }
+/* Options fill the popup edge to edge, so an outer ring would be clipped. */
+:root .ui-option:focus-visible { outline-offset: -2px; }
+/* The popup only holds focus until an option takes it; the options show where the user is. */
+:root .ui-popup:focus-visible { outline: none; }
 tbody tr:nth-child(odd), .prose-betel tbody tr:nth-child(odd) { background: var(--surface-2); }
 /* Hover feedback only where a pointer can really hover: on touch screens :hover sticks to the last tapped element. */
 @media (hover: hover) {
