@@ -142,7 +142,7 @@ There are no `pnpm deploy*` scripts. `pnpm deploy` is a pnpm built-in command an
 
 ## MCP
 
-The project offers two ways to manage content and read analytics from an MCP client. Both expose the same 15 tools, declared once in `packages/shared/src/mcp-tools.ts` ([ADR-024](docs/decisions/ADR-024-mcp-shared-tool-contract-and-service-layer.md)):
+The project offers two ways to manage content and read analytics from an MCP client. Both expose the same 21 tools, declared once in `packages/shared/src/mcp-tools.ts` ([ADR-024](docs/decisions/ADR-024-mcp-shared-tool-contract-and-service-layer.md)):
 
 | Tool | Description |
 |---|---|
@@ -150,7 +150,13 @@ The project offers two ways to manage content and read analytics from an MCP cli
 | `list_groups` | List content groups |
 | `list_media` | List images in the media library |
 | `upload_media` | Upload a base64 image; returns a relative `/uploads/<uuid>.webp` URL that can be passed as-is as a card `thumbnail` (see [integrations.md](docs/architecture/integrations.md#mcp-ai-agent-integration)) |
-| `list_series` | List series (published and draft) with their slugs, item counts and upcoming-event counts |
+| `list_series` | List series (published and draft) with their IDs, all fields and item counts |
+| `create_series` | Create a series (in draft state) |
+| `update_series` | Update fields of an existing series |
+| `publish_series` | Publish a series; the first publish locks its slug |
+| `unpublish_series` | Take a series back to draft |
+| `list_series_translations` | List a series' translations per language |
+| `update_series_translation` | Create or replace a series' translation in one language |
 | `list_cards` | List card content items (with their series) |
 | `create_card` | Create a card (in draft state), optionally assigned to up to two series |
 | `update_card` | Update fields of an existing card |

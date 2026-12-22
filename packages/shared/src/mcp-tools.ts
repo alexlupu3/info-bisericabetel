@@ -8,6 +8,7 @@
 
 import { z } from 'zod'
 import { CHURCH_TIME_ZONE, isClockTime } from './event-time.js'
+import { SERIES_CTA_MAX, SERIES_DESCRIPTION_MAX, SERIES_NAME_MAX, SERIES_SLUG_MAX, SERIES_SLUG_MIN } from './series.js'
 
 /** The default analytics zone, documented to agents. Equals CHURCH_TIME_ZONE (ADR-017). */
 export const DEFAULT_TIME_ZONE = CHURCH_TIME_ZONE
@@ -52,6 +53,12 @@ export const siteSlug = z.string().min(1).optional()
 // Series slugs on the card tools (spec 10 FR-127): the whole set, at most two, drafts allowed.
 const seriesSchema = z.array(z.string()).describe('Series slugs (from list_series, draft series included) this card belongs to; replaces the whole set. At most 2. Pass [] to remove every series; omit to keep the current set.')
 
+// Series fields (FR-134). Formats and limits are checked by services/series.ts, not by zod,
+// so both surfaces return the same messages as the admin REST API.
+const seriesSlugRule = `${SERIES_SLUG_MIN}–${SERIES_SLUG_MAX} characters: lowercase letters, digits and single hyphens`
+const seriesNameSchema = z.string().describe(`Series name in Romanian (max ${SERIES_NAME_MAX} characters)`)
+const seriesDescriptionSchema = z.string().describe(`Description in Romanian, shown on the series page — supports Markdown (max ${SERIES_DESCRIPTION_MAX} characters)`)
+
 const readOnly = { readOnlyHint: true } as const
 const write = { readOnlyHint: false } as const
 
@@ -69,9 +76,66 @@ export const toolContract = {
     annotations: readOnly,
   },
   list_series: {
-    description: 'List every series (ministries or recurring gatherings such as "Girls Gathering"), published and draft, with slug, name, state, itemCount (publicly visible items) and upcomingCount (of which upcoming events). Use slugs in the "series" field of create_card / update_card. Published series have a public page /serie/<slug>.',
+    description: 'List every series (ministries or recurring gatherings such as "Girls Gathering"), published and draft, with id, every editable field (slug, name, description, coverImage, link, ctaText), state, firstPublishedAt (the slug is locked once set), itemCount (publicly visible items), upcomingCount (of which upcoming events) and assignmentCount (every assigned item, hidden ones included). Use ids with update_series / publish_series and slugs in the "series" field of create_card / update_card. Published series have a public page /serie/<slug>.',
     input: {},
     annotations: readOnly,
+  },
+  create_series: {
+    description: 'Create a new series (starts as draft, not public until publish_series). Returns the created series with its ID. Attach cards to it with the "series" field of create_card / update_card.',
+    input: {
+      slug: z.string().describe(`URL slug of the public page /serie/<slug>: ${seriesSlugRule}. Must be unique; cannot change after the first publish.`),
+      name: seriesNameSchema,
+      description: seriesDescriptionSchema.optional(),
+      coverImage: z.string().optional().describe('Cover image URL from the media library (as returned by upload_media / list_media, e.g. /uploads/<id>.webp) or an absolute http(s) URL'),
+      link: z.string().optional().describe('Action URL (http or https) of the button on the series page'),
+      ctaText: z.string().optional().describe(`Button label in Romanian (max ${SERIES_CTA_MAX} characters); requires link`),
+    },
+    annotations: { readOnlyHint: false, idempotentHint: false },
+  },
+  update_series: {
+    description: 'Update fields on an existing series, draft or published. Only the provided fields are changed; changes to a published series are public immediately.',
+    input: {
+      id: z.string().uuid().describe('Series ID to update (from list_series)'),
+      slug: z.string().optional().describe(`New URL slug: ${seriesSlugRule}. Rejected once the series has been published, even if it is a draft again.`),
+      name: seriesNameSchema.optional(),
+      description: seriesDescriptionSchema.optional().describe(`New description in Romanian — supports Markdown (max ${SERIES_DESCRIPTION_MAX} characters); pass an empty string to clear`),
+      coverImage: z.string().nullable().optional().describe('New cover image (media library path /uploads/... or absolute http(s) URL), or null to clear'),
+      link: z.string().nullable().optional().describe('New action URL (http or https), or null to clear. Clearing it requires clearing ctaText too.'),
+      ctaText: z.string().nullable().optional().describe(`New button label (max ${SERIES_CTA_MAX} characters; requires link), or null to clear`),
+    },
+    annotations: { readOnlyHint: false, idempotentHint: true },
+  },
+  publish_series: {
+    description: 'Publish a series: its public page /serie/<slug> and feed go live and its name appears on its items. The first publish locks the slug permanently.',
+    input: {
+      id: z.string().uuid().describe('Series ID to publish (from list_series)'),
+    },
+    annotations: { readOnlyHint: false, idempotentHint: true },
+  },
+  unpublish_series: {
+    description: 'Take a series back to draft: its public page and feed return 404 and its name disappears from its items. Card assignments, translations and the locked slug are kept; publish_series brings it back.',
+    input: {
+      id: z.string().uuid().describe('Series ID to unpublish (from list_series)'),
+    },
+    annotations: { readOnlyHint: false, idempotentHint: true },
+  },
+  list_series_translations: {
+    description: 'List the stored translations of one series, per locale: name, description and ctaText. A null field falls back to the Romanian text (see list_series).',
+    input: {
+      id: z.string().uuid().describe('Series ID (from list_series)'),
+    },
+    annotations: readOnly,
+  },
+  update_series_translation: {
+    description: 'Create or replace the translation of a series in one language. Replaces all three fields, so read the current values with list_series_translations first and send back the ones to keep. Edit the Romanian text with update_series instead; when a Romanian field changes later, automatic translation (if enabled) overwrites that field here, so update the Romanian text first.',
+    input: {
+      id: z.string().uuid().describe('Series ID (from list_series)'),
+      locale: z.string().min(1).describe('Language code configured in the admin, e.g. "en"; not the Romanian default'),
+      name: z.string().nullable().describe(`Translated name (max ${SERIES_NAME_MAX} characters), or null to show the Romanian one`),
+      description: z.string().nullable().describe(`Translated description — supports Markdown (max ${SERIES_DESCRIPTION_MAX} characters), or null to show the Romanian one`),
+      ctaText: z.string().nullable().describe(`Translated button label (max ${SERIES_CTA_MAX} characters; requires the series to have a link), or null to show the Romanian one`),
+    },
+    annotations: { readOnlyHint: false, idempotentHint: true },
   },
   list_media: {
     description: 'List images in the media library. Use the returned URLs as thumbnail values when creating cards.',

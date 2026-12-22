@@ -1,8 +1,8 @@
 // MCP parity check (spec 05 §9, FR-084): connects to the stdio server (spawns the
 // bundled dist/index.js) and to the remote /mcp endpoint, then
 //   - always: diffs tools/list (name, description, inputSchema, annotations);
-//   - with --calls: calls the read-only analytics tools, list_short_links, list_series and
-//     list_cards (series slugs per card) with a fixed input set on both transports and
+//   - with --calls: calls the read-only analytics tools, list_short_links, list_series,
+//     list_series_translations and list_cards (series slugs per card) with a fixed input set on both transports and
 //     deep-compares the parsed JSON.
 // Exits 1 on the first difference. Write tools are never called.
 //
@@ -124,6 +124,8 @@ async function main() {
       ['list_series', {}],
       ['list_cards', {}],
     ]
+    const { series } = await call(remote, 'list_series', {}) as { series?: { id: string }[] }
+    if (series?.[0]) cases.push(['list_series_translations', { id: series[0].id }])
     if (itemId) {
       cases.push(
         ['get_item_stats', { itemId }],

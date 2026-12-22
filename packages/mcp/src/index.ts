@@ -2,7 +2,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { toolContract, toolNames, type ToolHandlers, type ToolResult } from '@betel/shared/mcp-tools'
-import { SERIES_ERRORS, validateItemSeriesIds } from '@betel/shared'
+import { SERIES_ERRORS, validateItemSeriesIds, type AdminSeries } from '@betel/shared'
 
 const apiUrl = (process.env.BETEL_API_URL || 'http://localhost:3100/api').replace(/\/$/, '')
 const email = process.env.BETEL_EMAIL
@@ -128,13 +128,11 @@ async function passThrough(res: Response): Promise<ToolResult> {
 // The remote surface resolves slugs in services/series.ts; here the authenticated admin
 // list does it, with the same error messages, before the content REST call gets seriesIds.
 
-type AdminSeriesRow = { id: string; slug: string; name: string; state: string; itemCount: number; upcomingCount: number }
-
-async function fetchAdminSeries(): Promise<{ ok: true; series: AdminSeriesRow[] } | { ok: false; result: ToolResult }> {
+async function fetchAdminSeries(): Promise<{ ok: true; series: AdminSeries[] } | { ok: false; result: ToolResult }> {
   const res = await apiFetch('/admin/series')
   const { ok, data } = await jsonResponse(res)
   if (!ok) return { ok: false, result: errorText('Error', data) }
-  return { ok: true, series: ((data as { series?: AdminSeriesRow[] }).series ?? []) }
+  return { ok: true, series: ((data as { series?: AdminSeries[] }).series ?? []) }
 }
 
 /** Slugs → ids: duplicates collapse; more than two or an unknown slug is an error (FR-118). */
@@ -165,14 +163,29 @@ const handlers: ToolHandlers = {
     return text(JSON.stringify(data, null, 2))
   },
 
-  list_series: async () => {
-    const listed = await fetchAdminSeries()
-    if (!listed.ok) return listed.result
-    const series = listed.series.map(s => ({
-      slug: s.slug, name: s.name, state: s.state, itemCount: s.itemCount, upcomingCount: s.upcomingCount,
-    }))
-    return text(JSON.stringify({ series }, null, 2))
-  },
+  // Series tools (FR-127, FR-134): REST pass-throughs, so output and errors match the remote surface.
+  list_series: async () => passThrough(await apiFetch('/admin/series')),
+
+  create_series: async (args) =>
+    passThrough(await apiFetch('/admin/series', { method: 'POST', body: JSON.stringify(args) })),
+
+  update_series: async ({ id, ...fields }) =>
+    passThrough(await apiFetch(`/admin/series/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(fields) })),
+
+  publish_series: async ({ id }) =>
+    passThrough(await apiFetch(`/admin/series/${encodeURIComponent(id)}/publish`, { method: 'POST' })),
+
+  unpublish_series: async ({ id }) =>
+    passThrough(await apiFetch(`/admin/series/${encodeURIComponent(id)}/unpublish`, { method: 'POST' })),
+
+  list_series_translations: async ({ id }) =>
+    passThrough(await apiFetch(`/admin/series/${encodeURIComponent(id)}/translations`)),
+
+  update_series_translation: async ({ id, locale, ...fields }) =>
+    passThrough(await apiFetch(`/admin/series/${encodeURIComponent(id)}/translations/${encodeURIComponent(locale)}`, {
+      method: 'PUT',
+      body: JSON.stringify(fields),
+    })),
 
   list_media: async () => {
     const res = await apiFetch('/admin/media')

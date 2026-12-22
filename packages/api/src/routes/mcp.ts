@@ -18,7 +18,10 @@ import { MCP_SESSION_LIMITS, SessionRegistry } from '../services/mcp-sessions.js
 import { invalidContentData } from '../services/content-validation.js'
 import { applyLocation } from '../services/event-location.js'
 import { dropTranslatedLocation } from '../services/content-translations.js'
-import { listAdminSeries, resolveSeriesSlugs, seriesByItem, setItemSeries } from '../services/series.js'
+import {
+  createSeries, listAdminSeries, listSeriesTranslations, publishSeries, resolveSeriesSlugs, seriesByItem,
+  setItemSeries, unpublishSeries, updateSeries, upsertSeriesTranslation, type SeriesActor,
+} from '../services/series.js'
 import { toolContract, toolNames, type ToolHandlers, type ToolResult } from '@betel/shared/mcp-tools'
 
 const UPLOADS_DIR = process.env.UPLOADS_DIR || join(process.cwd(), '..', 'uploads')
@@ -30,6 +33,7 @@ const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 const MCP_BODY_LIMIT = 8 * 1024 * 1024
 
 const MCP_ACTOR = 'mcp@betel'
+const SERIES_ACTOR: SeriesActor = { userEmail: MCP_ACTOR, via: 'mcp' }
 
 // Idle/age-expiring, size-capped session registry (FR-084 hardening, ADR-015).
 const sessions = new SessionRegistry<StreamableHTTPServerTransport>(MCP_SESSION_LIMITS)
@@ -68,12 +72,15 @@ function buildMcpServer(): McpServer {
         .orderBy(asc(groups.orderPosition)),
     ),
 
-    // ── list_series (spec 10 FR-127) ────────────────────────────
-    list_series: async () => viaService(async () => ({
-      series: (await listAdminSeries()).map(s => ({
-        slug: s.slug, name: s.name, state: s.state, itemCount: s.itemCount, upcomingCount: s.upcomingCount,
-      })),
-    })),
+    // ── Series (FR-127, FR-134): adapters over services/series.ts ──
+    list_series: async () => viaService(async () => ({ series: await listAdminSeries() })),
+    create_series: async (args) => viaService(() => createSeries(args, SERIES_ACTOR)),
+    update_series: async ({ id, ...fields }) => viaService(() => updateSeries(id, fields, SERIES_ACTOR)),
+    publish_series: async ({ id }) => viaService(() => publishSeries(id, SERIES_ACTOR)),
+    unpublish_series: async ({ id }) => viaService(() => unpublishSeries(id, SERIES_ACTOR)),
+    list_series_translations: async ({ id }) => viaService(async () => ({ translations: await listSeriesTranslations(id) })),
+    update_series_translation: async ({ id, locale, ...fields }) =>
+      viaService(() => upsertSeriesTranslation(id, locale, fields, SERIES_ACTOR)),
 
     // ── list_media ──────────────────────────────────────────────
     list_media: async () => ok(await db.select().from(media)),
