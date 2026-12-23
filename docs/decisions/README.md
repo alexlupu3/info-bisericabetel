@@ -80,3 +80,4 @@ Metadata is a bullet list directly under the title. Do not use YAML front matter
 | [ADR-033](ADR-033-derived-accent-ink-and-ring.md) | Accent text and focus colours are derived from `sites.accent` (`--accent-ink`, `--accent-ring`) to meet contrast | Accepted (ring shade and raw-accent decoration superseded by ADR-034) |
 | [ADR-034](ADR-034-one-accent-shade-per-theme.md) | Every site-coloured element (text, hairlines, bars, dots, focus rings) uses one derived ink shade per theme | Accepted |
 | [ADR-035](ADR-035-ui-sdk-behaviour-layer.md) | ui-sdk provides popup behaviour in both apps, behind styled wrappers in `packages/app/src/ui/` | Accepted |
+| [ADR-036](ADR-036-series-page-theme.md) | Series page theme: a validated colour pair per mode, applied to the page and not to cards | Accepted |

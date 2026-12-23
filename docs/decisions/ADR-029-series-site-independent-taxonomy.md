@@ -34,3 +34,6 @@ Two existing concepts sit nearby, and neither fits:
 - BR-006 becomes "hidden from church-wide and other-site listings" instead of an absolute rule. Reviewers must keep the exception limited to `listSeriesContent`.
 - A natural base for later features: audiences as a layer over series, per-series push subscriptions, hub filtering.
 - Follow-ups not scheduled: short links to a series page, series analytics in the dashboard, past events on a series page.
+
+## Update History / Amendments
+- 2026-12-23: a series page can also show featured items that do not belong to the series (FR-143 – FR-144, BR-071, BR-072). They live in their own table, `series_featured_items`, not as a flag on `content_series`, which would have put them into every query that means "belongs to this series" (item labels, feeds, counts, the two-series limit). Featured site-exclusive items widen the BR-006 exception: choosing the item is the editor's explicit decision, and its site is named. Membership is unchanged. Page colours: [ADR-036](ADR-036-series-page-theme.md).

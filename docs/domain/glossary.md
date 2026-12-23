@@ -23,3 +23,4 @@ Define business and ministry terms exactly once and reuse them consistently.
 | Preview mode | Per-short-link setting: `content` (preview built from the content item) or `destination` (crawler is redirected and previews the destination) | Default `content`; FR-088 |
 | Distribution channel | An admin-assigned label on a short link identifying how or where the link was shared (e.g. "QR cod intrare", "WhatsApp Manastur") | Used to distinguish traffic sources for the same content item in analytics |
 | Serie (Series) | A named ministry or recurring gathering (e.g. Mom to Mom) that content items are labelled with; it has a public page `/serie/:slug` listing its upcoming events and its other current items. Not a Group (layout on the hub) and not a Site (location) | FR-116 – FR-129 |
+| Featured item ("Recomandat") | A content item shown on a series page without belonging to the series, listed under "Recomandate". Not a member: see BR-072 | BR-071, FR-143 – FR-144 |

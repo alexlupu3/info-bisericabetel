@@ -263,7 +263,7 @@ Member-facing flows come first, followed by admin flows.
 - Steps:
   - On the hub, a card reads "O seară de închinare" with "Girls Gathering" right under the title; a poster or video has a narrow band attached to the bottom of the media with the series name on the left and, in the all-sites view, the site name on the right
   - Tapping the series name opens `/serie/girls-gathering`; tapping anywhere else on the card still opens the card's own link
-  - The page has no hero: a slim back link, then the cover image, the name, the description and an optional button (e.g. "Intră în grupul de WhatsApp"), then "Urmează" with the upcoming events in chronological order, then "Mai multe din serie" with the other items (posters, texts, videos) in hub order, and the church brand as a sign-off above the footer; each item names its site in the site's accent colour when exactly one site applies, including site-exclusive items
+  - The page has no hero: a slim back link, then the cover image, the name, the description and an optional button (e.g. "Intră în grupul de WhatsApp"), then "Urmează" with the upcoming events in chronological order, then "Recomandate" with items the editor picked from outside the series (e.g. a church-wide conference), then "Mai multe din serie" with the other items (posters, texts, videos) in hub order, and the church brand as a sign-off above the footer; a series with its own colours shows them on the page in the visitor's light or dark mode, while the cards look as on the hub; each item names its site in the site's accent colour when exactly one site applies, including site-exclusive items
   - "Înapoi la pagina principală" returns to the hub in the visitor's remembered site view
   - A link shared on WhatsApp previews the series' cover, name and description
 - Success state: the visitor sees everything current in the ministry without knowing which site hosts each event
@@ -277,5 +277,7 @@ Member-facing flows come first, followed by admin flows.
   - In the content form of a card, text, poster or video, the "Serii" field adds up to two series as chips; the item then appears on each published series' page, whatever its site
   - "Publică" makes the page public; from then on the slug cannot be edited (an info icon replaces "Editează": "Link-ul seriei nu mai poate fi modificat după prima publicare.")
   - The language switcher in the dialog edits the translated name, description and button text; AI translation fills them in the background when configured
-- Success state: the series page lists the assigned items and the items name the series
+  - Optionally, "Culori proprii": pick a background and a text colour under "Mod luminos"; the "Mod întunecat" pair is proposed and can be changed. A failing colour shows the reason and "Folosește cea mai apropiată culoare"; turning the switch off returns the page to the default look
+  - Optionally, under "Recomandate": search by title and press "Adaugă" to feature items from outside the series; an event leaves the page by itself once it has ended, an item without a date stays until removed
+- Success state: the series page lists the assigned and featured items, and the assigned items name the series
 - Failure or edge states: a draft series is marked "ciornă" in the picker and shows nowhere publicly; a third series cannot be chosen; the slug is taken or malformed → the slug input opens with the message; "Șterge" asks "Seria va fi ștearsă. Cele N elemente asociate rămân neschimbate." and removes only the series and its assignments (BR-069)

@@ -36,10 +36,10 @@ One section per domain entity: purpose, key attributes, relationships, lifecycle
 
 ### Series
 - Purpose: label content items that belong to the same ministry or recurring gathering (e.g. Mom to Mom, Girls Gathering) and give it a public home page
-- Key attributes: slug (unique, fixed after first publish), name, description (Markdown), cover image, optional link + CTA text, state (`draft` | `published`), `first_published_at`
-- Relationships: many-to-many with Content Item via `content_series`; translations in `series_translations`; no site relationship (BR-065)
-- Lifecycle: created as draft by any admin on `/admin/series`; published/unpublished; hard-deleted (assignments cascade, items untouched — BR-069). Migration `0017_series.sql`
-- Validation rules: FR-117 and `packages/shared/src/series.ts` (`validateSeriesFields`, `validateItemSeriesIds`)
+- Key attributes: slug (unique, fixed after first publish), name, description (Markdown), cover image (with `cover_width`, `cover_height`, `cover_transparent`, read from an uploaded file), optional theme (`theme_light_background`, `theme_light_text`, `theme_dark_background`, `theme_dark_text`; all four or none, BR-070), optional link + CTA text, state (`draft` | `published`), `first_published_at`
+- Relationships: many-to-many with Content Item via `content_series` (membership) and, separately, via `series_featured_items` (featured items, at most 12, BR-071; rows are removed with either side); translations in `series_translations`; no site relationship (BR-065)
+- Lifecycle: created as draft by any admin on `/admin/series`; published/unpublished; hard-deleted (assignments cascade, items untouched — BR-069). Migrations `0017_series.sql`, `0019_series_look_and_featured.sql`
+- Validation rules: FR-117 and `packages/shared/src/series.ts` (`validateSeriesFields`, `validateItemSeriesIds`), FR-140 and `packages/shared/src/series-theme.ts`, FR-143
 - Notes: only published series are public (BR-067). Translatable fields (`name`, `description`, `cta_text`) live in `series_translations` (one row per series and locale, field-wise Romanian fallback, FR-119). Behaviour: [content-model.md](content-model.md) → Series.
 
 ### AnalyticsEvent

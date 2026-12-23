@@ -26,6 +26,8 @@ Purpose: track unresolved questions that block product or technical decisions, p
 - The switch and tooltips, the public design and the admin list and forms (FR-136 – FR-138) are not yet checked on a real phone, in Safari or with VoiceOver; drag and drop on the new rows is not yet checked by hand. Status: TO DO.
 - Mobile LCP is 3.4–3.6 s against the 2.5 s budget (FR-073) after compression. Not yet tried: loading less JavaScript before the first paint, and `registerSW.js` no longer blocking rendering. Status: TO DO.
 - The collapsed sidebar rail still uses the hand-made `RailTooltip`, not `src/ui/Tooltip` (ADR-035). Status: TO DO.
+- Series look and featured content (FR-139 – FR-144) is not yet checked on a real iPhone in Safari (scrolling past the edge, a tall cover), with VoiceOver or in Windows forced colours. Status: TO DO.
+- Before releasing FR-139: look at every current series cover on staging, since images chosen for the old 16:9 crop now show in full. Status: TO DO.
 - Orphaned `/admin/groups` route: `packages/app/src/admin/AdminApp.tsx` still registers `groups` → `GroupsPage` (`packages/app/src/admin/pages/GroupsPage.tsx`), although group management moved to the Content page (ADR-002) and the route is not linked from the navigation. Decision: remove the route and `GroupsPage`. Status: TO DO (not an open question any more).
 - Short-link previews (FR-085–FR-089) are implemented but not yet checked on the real platforms (Meta Sharing Debugger, WhatsApp, Telegram). Status: TO DO.
 - Archived-item filter (FR-016) and site creation (FR-019) are specified but not implemented; see `docs/product/requirements.md`.
