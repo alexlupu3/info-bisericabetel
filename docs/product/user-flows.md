@@ -52,8 +52,8 @@ Member-facing flows come first, followed by admin flows.
 - Steps:
   - The super-admin opens the Users page in the admin tool
   - Each `admin`-role user row displays a "Resetează parola" button (super-admin accounts have no such button)
-  - The super-admin clicks the button — a `window.confirm` prompt asks for confirmation
-  - On confirmation the API generates a temporary password, sets `must_change_password = true`, and returns the plaintext once
+  - The super-admin clicks the button. With email on, a dialog offers "Trimite link de resetare" (the admin continues with Flow 25; the old password works until they choose a new one) or "Generează parolă temporară"; with email off, a `window.confirm` prompt asks for confirmation of the second
+  - For a temporary password, the API generates a temporary password, sets `must_change_password = true`, and returns the plaintext once
   - The admin UI displays the temporary password in a panel (same pattern as new user creation)
   - The super-admin copies the temporary password and communicates it to the affected admin via an out-of-band channel (e.g. direct message)
   - The reset ends the affected admin's existing sessions (they are asked to sign in again once their 15-minute access token expires)
@@ -281,3 +281,19 @@ Member-facing flows come first, followed by admin flows.
   - Optionally, under "Recomandate": search by title and press "Adaugă" to feature items from outside the series; an event leaves the page by itself once it has ended, an item without a date stays until removed
 - Success state: the series page lists the assigned and featured items, and the assigned items name the series
 - Failure or edge states: a draft series is marked "ciornă" in the picker and shows nowhere publicly; a third series cannot be chosen; the slug is taken or malformed → the slug input opens with the message; "Șterge" asks "Seria va fi ștearsă. Cele N elemente asociate rămân neschimbate." and removes only the series and its assignments (BR-069)
+
+### Flow 24 (Super-Admin) — Inviting an admin
+- Trigger: a new person needs access, and email is on (`/admin/email`)
+- Steps:
+  - On "Utilizatori", "+ Adaugă": enter the email and role, press "Trimite invitația"; the new row shows "invitație trimisă"
+  - The person opens the link from the email, sees their address, chooses a password and signs in
+- Success state: the badge is gone, and nobody else has seen the password
+- Failure or edge states: sending fails → the account stays and the reason is shown; "Retrimite invitația" sends a fresh link and "Generează parolă temporară" works without email. The link expires after 7 days. The address already has an account → "Există deja un utilizator cu această adresă."
+
+### Flow 25 (Admin) — Forgotten password
+- Trigger: an admin or super-admin cannot sign in, and email is on
+- Steps:
+  - On the login page, "Ai uitat parola?", then enter the email; the answer is the same whether or not the account exists
+  - Open the link from the email within an hour, choose a new password and sign in with it
+- Success state: the new password works, and every device that was signed in is signed out (within 15 minutes)
+- Failure or edge states: the link is used, expired, or the page was reloaded → the page says so before anything is typed and offers a new one. Someone else is signed in in this browser → the link still works, and they are signed out. Email is off → the link is not shown; an admin asks a super-admin for a temporary password (Flow 4)

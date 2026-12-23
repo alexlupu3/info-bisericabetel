@@ -42,7 +42,8 @@ All routes live under `/admin`. The ones marked ★ are visible to the **super-a
 | `/admin/media` | Media library: browse uploads, see where each is used, delete unused ones. |
 | `/admin/analytics` | Analytics dashboard. |
 | `/admin/locations` ★ | Manage church sites. |
-| `/admin/users` ★ | Manage admin accounts and reset passwords. |
+| `/admin/users` ★ | Manage admin accounts: invite by email or temporary password, reset passwords (FR-148). |
+| `/admin/forgot-password`, `/admin/set-password` | Ask for a reset link; choose a password from a reset or invitation link (FR-147). |
 | `/admin/email` ★ | Email service: API key, sender, test, on/off, recent messages (FR-145, [ADR-037](docs/decisions/ADR-037-email-through-a-provider-interface.md)). |
 | `/admin/logs` ★ | Audit log. |
 | `/admin/error-logs` ★ | Captured frontend errors. |

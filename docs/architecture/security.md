@@ -19,7 +19,7 @@ All REST paths below include the `/api` prefix under which every API route is re
 - **Roles:** `admin` and `super-admin` (stored in `users.role`; note the hyphen). Checks are per-route `preHandler`s after `app.authenticate` verifies the JWT.
 - **admin or super-admin:** content (`/api/admin/content/*`), groups, media, short links (including `PATCH …/short-links/:shortLinkId` and `GET …/short-links/:shortLinkId/preview`), series (`/api/admin/series/*`, open to every admin role, FR-116) and the `seriesIds` field of content writes, analytics, and read-only listings of languages (`GET /api/admin/languages`) and UI translations (`GET /api/admin/translations`).
 - **super-admin only:**
-  - users: `/api/admin/users` list, create, delete, and `POST /api/admin/users/:id/reset-password`
+  - users: `/api/admin/users` list, create, delete, `POST /api/admin/users/:id/invite` and `POST /api/admin/users/:id/reset-password`
   - site edits: `PATCH /api/admin/sites/:slug`
   - language management: `POST/PATCH/DELETE /api/admin/languages[/:code]`
   - UI translation writes: `PUT /api/admin/translations`, `POST /api/admin/translations/generate`
@@ -27,7 +27,7 @@ All REST paths below include the `/api` prefix under which every API route is re
   - error logs: `/api/admin/error-logs`
   - SQL console: `POST /api/admin/sql` (see "SQL console" below)
 - **Admin menu:** the admin sidebar shows a menu page only to roles whose route guard renders it (`packages/app/src/admin/navigation.ts` drives both); routes outside the menu, such as the legacy unlinked `/admin/groups` (ADR-002), are not linked and keep their own guard. It is presentation only and never replaces the API's role checks; the API may allow more than a page exposes (e.g. `admin` may read languages and UI translations, while the Traduceri page is super-admin only).
-- **Public (no auth):** `GET /api/sites`, `GET /api/content`, `GET /api/series`, `GET /api/series/:slug`, `GET /api/languages`, `GET /api/translations`, `POST /api/events`, `POST /api/errors`, `POST /api/auth/login`, `POST /api/auth/refresh` and `POST /api/auth/logout` (the refresh cookie is the credential), `POST /api/setup`, `GET /s/:code`, `/uploads/*`, `/health`, `GET /robots.txt`, `GET /sitemap.xml`, `GET /feed.xml`, `GET /:siteSlug/feed.xml`, `GET /llms.txt` (published, non-expired items only, through the same `listPublicContent` gate as the hub; XML-escaped, no HTML), the server-rendered pages `GET /`, `GET /:siteSlug`, `GET /i/:itemId`, `GET /serie/:slug`, `GET /serie/:slug/feed.xml`, and `GET /api/content/:id` (visible items only — published and not expired, the same rule as `GET /api/content`; drafts and archived items return 404, deleted ones 410).
+- **Public (no auth):** `GET /api/sites`, `GET /api/content`, `GET /api/series`, `GET /api/series/:slug`, `GET /api/languages`, `GET /api/translations`, `POST /api/events`, `POST /api/errors`, `POST /api/auth/login`, `POST /api/auth/refresh` and `POST /api/auth/logout` (the refresh cookie is the credential), `GET /api/auth/options`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password` and `/check` (the emailed token is the credential), `POST /api/setup`, `GET /s/:code`, `/uploads/*`, `/health`, `GET /robots.txt`, `GET /sitemap.xml`, `GET /feed.xml`, `GET /:siteSlug/feed.xml`, `GET /llms.txt` (published, non-expired items only, through the same `listPublicContent` gate as the hub; XML-escaped, no HTML), the server-rendered pages `GET /`, `GET /:siteSlug`, `GET /i/:itemId`, `GET /serie/:slug`, `GET /serie/:slug/feed.xml`, and `GET /api/content/:id` (visible items only — published and not expired, the same rule as `GET /api/content`; drafts and archived items return 404, deleted ones 410).
 - **Series exposure:** the public series endpoints, the series page, its feed, the sitemap and `llms.txt` expose only published series and visible items (BR-067); draft series names never appear in public JSON, snapshots or feeds, and every item's public `series` list holds published slugs only. Site-exclusive items appear on a published series' page and feed with their site named, and on the page of a published series that features them (BR-006 exceptions); featured drafts and hidden items never appear publicly. Theme colours reach inline styles only after passing the `#rrggbb` check, with a database check as a second barrier, and the cover size reader opens only a plain file name directly under `/uploads/`. `POST /api/events` accepts `series_visit` only with `url` = `/serie/<valid-slug>`.
 
 ### Rate limiting
@@ -37,6 +37,8 @@ All REST paths below include the `/api` prefix under which every API route is re
 - `POST /api/auth/refresh`: 60 requests per minute per IP.
 - `POST /api/auth/login`: 30 requests per 15 minutes per IP, plus the failed-login limit below.
 - `POST /api/auth/change-password`: 10 requests per 15 minutes per IP.
+- `POST /api/auth/forgot-password`: 5 requests per 15 minutes per IP.
+- `POST /api/auth/reset-password` and `/check`: 10 requests per 15 minutes per IP each.
 - `POST /api/setup`: 5 requests per 15 minutes per IP.
 - `POST /api/admin/email/test`: 10 requests per hour per IP.
 - `POST /api/admin/sql`: 30 requests per minute (plugin default key, per IP).
@@ -74,7 +76,7 @@ All REST paths below include the `/api` prefix under which every API route is re
 
 `POST /api/admin/users/:id/reset-password` lets a super-admin reset the password of any `admin`-role account.
 
-**Authorization:** super-admin only. Super-admin accounts cannot be targeted: the endpoint returns HTTP 400 if the target's `role !== 'admin'`, which prevents one super-admin from taking over another.
+**Authorization:** super-admin only. Super-admin accounts cannot be targeted: the endpoint returns HTTP 400 if the target's `role !== 'admin'`, which prevents one super-admin from taking over another. The exception is an account whose invitation is still pending: nobody uses it yet, and it needs a way in when email fails (BR-074).
 
 **Password generation:** a 16-character hex temporary password (`randomBytes(8).toString('hex')`, the same method as user creation), hashed with bcryptjs (salt rounds 12). The plaintext is returned once (`{ tempPassword }`) for the super-admin to pass on out-of-band.
 
@@ -82,7 +84,7 @@ All REST paths below include the `/api` prefix under which every API route is re
 
 **Audit logging:** recorded with `action: 'reset_password'`, `entityType: 'user'`, `detail.targetEmail`.
 
-**No email sent:** the temporary password is shown in the admin UI only. Email delivery is planned (FR-030/FR-031, see `integrations.md`).
+**By email instead:** with `delivery: 'email'` the target gets a reset link (see "Account Links"); their password and sessions stay as they are until it is used. Temporary passwords are never emailed.
 
 ## SQL Console (Implemented, 2026-10-26, FR-049)
 
@@ -101,18 +103,18 @@ All REST paths below include the `/api` prefix under which every API route is re
 
 **Residual risks:** see the SQL console rows in "Known risks and incident concerns".
 
-## Password Reset Tokens (Planned, FR-031)
+## Account Links (Implemented, 2026-12-23, FR-147, FR-148)
 
-The detailed design is in [spec 16](../product/specs/16-account-emails.md) (sections 6.5 – 6.7); the table is `account_tokens`.
+Reset and invitation links share one mechanism, `packages/api/src/services/account-links.ts` and the table `account_tokens` (BR-073).
 
-When FR-031 (self-service password reset) is implemented, the following design must be followed:
-
-- Tokens must be short-lived. Recommended TTL: 1 hour.
-- Only a hash of the token (e.g. SHA-256) is stored in the database. The raw token is sent once by email and never stored in plaintext.
-- A token is single-use and must be invalidated immediately after a successful reset.
-- `POST /api/auth/forgot-password` must return a generic success message whether or not the email is registered, to avoid user enumeration.
-- `POST /api/auth/reset-password` must verify token existence, hash match and expiry before accepting a new password.
-- Both endpoints must be rate-limited.
+- **Token:** 32 random bytes; only the SHA-256 is stored. Valid 1 hour (reset) or 7 days (invitation).
+- **In the URL fragment** (`/admin/set-password#token=…`), which browsers do not send, so it stays out of the request log and the proxy's log. The page removes it from the address bar at once. It survives Brevo's link rewriting (checked 2026-12-23).
+- **Opening a link uses nothing up**, so mail scanners do not consume it; only submitting the form does.
+- **Use** is one transaction: delete the token, set the password, delete the user's other tokens and sessions. The delete decides between simultaneous uses, so only one succeeds.
+- **No account discovery:** `forgot-password` answers 202 before looking anything up. More than 3 reset emails an hour or 6 a day per account are silently not sent.
+- **Invited accounts** hold a random password nobody knows until the link is used.
+- **Audit:** `user.create`, `user.invite`, `user.password-reset-email` (sent by a super-admin) and `user.password-set` (link used).
+- **What remains:** whoever controls the Brevo account or an admin's mailbox can reset that admin's password. Protect both with two-factor login. Brevo stores the messages, links included; short expiry and single use limit what an old one is worth.
 
 ## Compliance and Risk
 
@@ -122,13 +124,13 @@ The system processes very little personal data (admin accounts, anonymous analyt
 ### Audit requirements
 FR-023 requires every content and configuration change to be logged (who, what, when). `logAudit` (`packages/api/src/db/audit.ts`) writes to `audit_log` and never throws, so an audit failure is silently dropped rather than failing the request. The log is viewable by super-admins at `/api/admin/logs`.
 
-Currently audited: `email.settings.update` and `email.test`; content create, update, publish, archive, delete, restore, permanent-delete and duplicate; content and group translation upsert and delete; `group.delete`; language create, update and delete; `translation.bulk-upsert`; `translation.ai-generate`; `reset_password`; `sql_query` and `sql_query_blocked` (SQL console); `short-link.create` and `short-link.delete` (all paths: admin UI, REST, MCP; `detail.via` is `admin` or `mcp`); `series.create`, `series.update`, `series.publish`, `series.unpublish`, `series.delete`, `series.translation.upsert` and `series.translation.delete`; and `media.upload` (remote MCP only). Writes through the remote MCP endpoint are attributed to `mcp@betel` with no user ID.
+Currently audited: `email.settings.update` and `email.test`; content create, update, publish, archive, delete, restore, permanent-delete and duplicate; content and group translation upsert and delete; `group.delete`; language create, update and delete; `translation.bulk-upsert`; `translation.ai-generate`; `reset_password`, `user.create`, `user.invite`, `user.password-reset-email` and `user.password-set`; `sql_query` and `sql_query_blocked` (SQL console); `short-link.create` and `short-link.delete` (all paths: admin UI, REST, MCP; `detail.via` is `admin` or `mcp`); `series.create`, `series.update`, `series.publish`, `series.unpublish`, `series.delete`, `series.translation.upsert` and `series.translation.delete`; and `media.upload` (remote MCP only). Writes through the remote MCP endpoint are attributed to `mcp@betel` with no user ID.
 
 Permanent delete purges an item's history by design: `DELETE /api/admin/content/:id/permanent` deletes every audit entry with that `entity_id` (and the item's analytics events) before writing a single `content.permanent-delete` entry, which records who removed the item and when. `audit_log` is therefore not append-only for permanently deleted items; this is intended (repository owner decision, 2026-10-17). See [content-model.md](../domain/content-model.md).
 
 The SQL console is the exception to the best-effort rule: `sql_query` is written before the query runs and fails closed (see "SQL console").
 
-**Not audited (gaps against FR-023):** group create, update and reorder; content reordering; admin user create and delete; site edits; media upload and delete through the admin UI.
+**Not audited (gaps against FR-023):** group create, update and reorder; content reordering; admin user delete; site edits; media upload and delete through the admin UI.
 
 ### Known risks and incident concerns
 | Risk | Impact | Mitigation / follow-up |
@@ -136,7 +138,7 @@ The SQL console is the exception to the best-effort rule: `sql_query` is written
 | CORS reflects any origin | Broader than needed; no direct admin exposure because auth is header-based | Restrict to the app's own origin, or disable CORS in production |
 | Access JWT in `localStorage` (15 min), no access-token denylist | A stolen access token, or a deleted user's, works for up to 15 minutes; XSS can read it | Short lifetime; sessions are revocable (refresh cookie is httpOnly, rotated, reuse-detected); keep XSS surface minimal |
 | `mustChangePassword` enforced only in the SPA | A user with a temporary password can call the API directly | Reject non-change-password requests in `authenticate` when the flag is set |
-| `POST /api/admin/users` accepts any `role` string, and `DELETE /api/admin/users/:id` has no self-delete or last-super-admin guard | Misconfigured roles; accidental lock-out | Validate role against `admin` / `super-admin`; add guards |
+| `DELETE /api/admin/users/:id` has no self-delete or last-super-admin guard | Accidental lock-out | Add guards |
 | `MCP_SECRET` is one shared, full-access, non-expiring token (compared in constant time; `POST /mcp` rate-limited to 120/min/IP) | Leaked secret grants card, series and media write access | Use a long random value, rotate on suspicion, and move to the planned API key layer |
 | `POST /api/setup` is unauthenticated until the first user exists | Takeover of a fresh deployment | Create the first super-admin immediately after the first deploy |
 | SQL console shares the app's connection pool and `session_user`; it drops to `betel_sql_console` with `SET LOCAL ROLE` | A filter bypass that switches role back (`set_config('role', ...)`, `SET ROLE`, `RESET`, `UPDATE pg_settings`) regains the app's rights | Filter blocks these; use a separate `LOGIN` role and pool (ADR-018 follow-up) |

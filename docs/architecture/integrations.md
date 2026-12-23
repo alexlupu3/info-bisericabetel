@@ -57,11 +57,12 @@ Read-only, public, unauthenticated; no outbound calls ([ADR-021](../decisions/AD
 - **Not tracked:** feed fetches are not recorded in `analytics_events`; the Fastify request log is the only record.
 
 ## Email (Brevo)
-Account emails go through [Brevo](https://www.brevo.com)'s HTTPS API ([ADR-037](../decisions/ADR-037-email-through-a-provider-interface.md)); the host restricts the SMTP ports. Set up on `/admin/email` (FR-145); today only the test message is sent, reset links and invitations follow (spec 16).
+Account emails go through [Brevo](https://www.brevo.com)'s HTTPS API ([ADR-037](../decisions/ADR-037-email-through-a-provider-interface.md)); the host restricts the SMTP ports. Set up on `/admin/email` (FR-145); it sends reset links, invitations (FR-147, FR-148) and the test message.
 
 - **Calls:** `POST /v3/smtp/email` to send and `GET /v3/senders/domains` to check the sender's domain; 10 s timeout, one retry when Brevo is busy or unreachable. Code: `packages/api/src/services/email/`.
 - **Key:** use one made only for this app. A key limited to sending works, but then the app cannot check the domain.
 - **Server IP:** when "Block unknown IP addresses" is on in the Brevo account (Security → Authorized IPs), the server's address must be on the list, even for a valid key.
+- **Links:** Brevo replaces them with its own tracking address, which, according to its community forum, only Enterprise accounts can turn off. The `#token=` part survives; the email also shows the real address as text.
 
 ## Future Considerations
 - **CDN (e.g. CloudFront):** possible future delivery path for images and static assets. Avoid hardcoding absolute asset URLs so a CDN migration stays easy.

@@ -16,7 +16,7 @@ Purpose: track unresolved questions that block product or technical decisions, p
 - Question: Which of the known security gaps should be fixed before more admins are onboarded?
   Owner: repository owner
   Status: OPEN
-  Context: `mustChangePassword` enforced only in the SPA (FR-021); audit coverage gaps against FR-023 (group create/update/reorder, content reordering, admin user create/delete, site edits, admin-UI media upload/delete). Details and mitigations: `docs/architecture/security.md` → "Known risks".
+  Context: `mustChangePassword` enforced only in the SPA (FR-021); audit coverage gaps against FR-023 (group create/update/reorder, content reordering, admin user delete, site edits, admin-UI media upload/delete). Details and mitigations: `docs/architecture/security.md` → "Known risks".
 
 ## Known Issues
 - None currently.
@@ -28,6 +28,7 @@ Purpose: track unresolved questions that block product or technical decisions, p
 - The collapsed sidebar rail still uses the hand-made `RailTooltip`, not `src/ui/Tooltip` (ADR-035). Status: TO DO.
 - Series look and featured content (FR-139 – FR-144) is not yet checked on a real iPhone in Safari (scrolling past the edge, a tall cover), with VoiceOver or in Windows forced colours. Status: TO DO.
 - Before releasing FR-139: look at every current series cover on staging, since images chosen for the old 16:9 crop now show in full. Status: TO DO.
+- Account emails (FR-145 – FR-148): not yet checked in Outlook and Apple Mail, for landing in spam, or on a real iPhone; Brevo's answer for a used-up quota is taken from its documentation. After the first deploy, check that the request log's `remoteAddress` shows visitor addresses (FR-149). Status: TO DO.
 - Orphaned `/admin/groups` route: `packages/app/src/admin/AdminApp.tsx` still registers `groups` → `GroupsPage` (`packages/app/src/admin/pages/GroupsPage.tsx`), although group management moved to the Content page (ADR-002) and the route is not linked from the navigation. Decision: remove the route and `GroupsPage`. Status: TO DO (not an open question any more).
 - Short-link previews (FR-085–FR-089) are implemented but not yet checked on the real platforms (Meta Sharing Debugger, WhatsApp, Telegram). Status: TO DO.
 - Archived-item filter (FR-016) and site creation (FR-019) are specified but not implemented; see `docs/product/requirements.md`.

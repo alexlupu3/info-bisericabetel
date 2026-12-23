@@ -47,6 +47,9 @@ This file is the single source for business rules that must stay true regardless
 - BR-070: A series theme is a background and a text colour for light mode and another pair for dark mode, all four or none. In each mode the text needs a contrast of at least 4.5:1 on its background, and the background at least 1.2:1 against that mode's card colour. The API enforces this, and a stored theme that fails is not shown.
 - BR-071: A series can feature up to 12 items, of any type, that are not its members. They show on its page while visible on the hub, from any site; an ended event drops off, an undated item stays until removed.
 - BR-072: Featuring is not membership. It does not change the item's series, feeds, structured data, counts or the two-series limit.
+- BR-073: Links to reset a password or accept an invitation work once, expire (1 hour, 7 days) and are stored only as a hash. Any password change cancels all of that user's links. A request from the public form does not cancel earlier links, or a stranger could keep breaking them; a resend by a super-admin does.
+- BR-074: Account management never depends on email. Whenever an email cannot be sent, a super-admin can still issue a temporary password.
+- BR-075: Account emails are compared without regard to case and stored in lower case. Older rows that differ only in case stay separate: the exact address is tried first, then ignoring case, and only if one account matches.
 
 ## Source
 - Stakeholder or document: initial product context provided by repository owner
@@ -71,3 +74,4 @@ This file is the single source for business rules that must stay true regardless
 - BR-060 added: 2026-11-04 (admin unsaved-input rule, FR-111, FR-113; BR-061 – BR-064 reserved, unused)
 - BR-065 – BR-069 added, BR-006, BR-025 and BR-052 amended: 2026-12-03 (series, FR-116 – FR-129, ADR-029, migration `0017_series.sql`)
 - BR-070 – BR-072 added, BR-006, BR-066 and BR-069 amended: 2026-12-23 (series look and featured content, FR-139 – FR-144, ADR-036, migration `0019_series_look_and_featured.sql`)
+- BR-073 – BR-075 added: 2026-12-23 (account emails, FR-145 – FR-149, ADR-037, migration `0020_account_emails.sql`)
