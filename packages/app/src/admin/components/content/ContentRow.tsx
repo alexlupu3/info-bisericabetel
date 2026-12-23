@@ -3,6 +3,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { GripVertical } from 'lucide-react'
 import { isItemPast } from '../../../content-expiry'
 import type { ContentItem, Site } from '../../api/client'
+import { Switch } from '../../../ui/Switch'
 import { stateLabel, typeLabel } from '../../labels'
 import ContentTypeIcon from './ContentTypeIcon'
 import GroupPinToggle from './GroupPinToggle'
@@ -64,23 +65,13 @@ export default function ContentRow({ item, dragData, groupItems, availableSites 
       <SiteCircles sites={item.sites} exclusiveSite={item.exclusiveSite} availableSites={availableSites} />
       <div className="flex items-center gap-2 shrink-0">
         <span data-testid={`content-state-${item.id}`} className={`hidden sm:inline text-xs font-content uppercase tracking-widest ${stateColor(item.state)}`}>{stateLabel(item.state)}</span>
-        {/* Stable name ("Publicat: …") with the state in aria-checked; the title only hints the action.
-            Both states clear 3:1 (FR-132): on = --success track, off = --muted edge and knob. */}
-        <button
-          role="switch"
-          aria-checked={published}
+        <Switch
+          checked={published}
+          onCheckedChange={onTogglePublish}
           aria-label={`Publicat: ${name}`}
           data-testid={`publish-toggle-${item.id}`}
-          onClick={onTogglePublish}
           title={published ? 'Publicat — apasă pentru a depublica' : 'Nepublicat — apasă pentru a publica'}
-          className={`relative inline-flex h-5 w-9 p-0.5 shrink-0 rounded-full cursor-pointer transition-colors duration-200
-            ${published ? 'bg-(--success)' : 'bg-(--surface-2) shadow-[inset_0_0_0_1px_var(--muted)]'}`}
-        >
-          <span
-            className={`inline-block h-4 w-4 transform rounded-full shadow transition-transform duration-200
-              ${published ? 'translate-x-4 bg-(--surface)' : 'translate-x-0 bg-(--muted)'}`}
-          />
-        </button>
+        />
       </div>
       {groupItems && <GroupPinToggle item={item} />}
       <div className="flex items-center gap-2 shrink-0">
