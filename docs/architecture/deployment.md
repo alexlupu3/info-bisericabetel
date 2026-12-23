@@ -40,7 +40,8 @@ See [ADR-006](../decisions/ADR-006-single-container-deployment.md) for the ratio
 4. **Persistent volume:** mount a persistent directory at the path used for `UPLOADS_DIR` (the image default is `/app/uploads`), so uploaded media survives redeploys.
 5. **HTTPS:** enable HTTPS and force-redirect in CapRover.
 6. **Public URL and search:** set `PUBLIC_BASE_URL` to the HTTPS origin, e.g. `https://info.bisericabetel.com` (startup fails without it; link previews depend on it — [configuration.md](configuration.md)). After the first deploy: verify the domain in Google Search Console (DNS TXT on `bisericabetel.com` as a Domain property — preferred — or set `GOOGLE_SITE_VERIFICATION`), submit `{PUBLIC_BASE_URL}/sitemap.xml`, add the hub URL to the church's Google Business Profile(s) and link it from the main website and social profiles. Check that `curl -A GPTBot {PUBLIC_BASE_URL}/` returns the content snapshot and paste `/`, `/{slug}` and `/i/{id}` into the Rich Results Test. Paste `{PUBLIC_BASE_URL}/feed.xml` into the W3C Feed Validator (`https://validator.w3.org/feed/`; recommendations about the `ev`/`betel` namespaces are acceptable) and check `curl -sI {PUBLIC_BASE_URL}/feed.xml` (200, `application/rss+xml`, `ETag`, `Cache-Control: public, max-age=300`).
-7. **First admin:** open `/admin/setup` once, or `POST /api/setup` with `{ "email", "password" }`. The endpoint creates the first super-admin only while the `users` table is empty, and returns 409 afterwards.
+7. **Proxy:** the default `TRUST_PROXY_HOPS=1` fits CapRover's nginx alone. If a CDN or Cloudflare's proxy is put in front, set it to `2`. Check that `remoteAddress` in the request log shows visitor addresses, not one internal address.
+8. **First admin:** open `/admin/setup` once, or `POST /api/setup` with `{ "email", "password" }`. The endpoint creates the first super-admin only while the `users` table is empty, and returns 409 afterwards.
 
 ### Health check
 

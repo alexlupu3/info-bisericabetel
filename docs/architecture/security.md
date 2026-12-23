@@ -9,8 +9,9 @@ All REST paths below include the `/api` prefix under which every API route is re
 - **Access token storage:** the admin SPA stores the access token in `localStorage` (`betel-admin-token`) and sends it as `Authorization: Bearer <token>`. Admin routes read only the bearer header, so CSRF does not apply to them. Any XSS in the app origin could read the access token (valid for at most 15 minutes) but not the refresh cookie, which is httpOnly.
 - **Admin sessions:** the refresh token is 32 random bytes (base64url, not a JWT) in the cookie `betel_refresh` (httpOnly, `SameSite=Strict`, `Path=/api/auth`, `Secure` when `PUBLIC_BASE_URL` is https). Only its SHA-256 hash is stored, in `admin_sessions` (migration `0018_admin_sessions.sql`). Idle expiry is 30 days (sliding), absolute maximum 90 days from login. `POST /api/auth/refresh` (60 requests per minute per IP) rotates the token and returns `{ token, user }` with the user re-read from the database, so role and `mustChangePassword` changes apply within 15 minutes; it answers 401 and clears the cookie when the session is invalid. The token just replaced stays acceptable for 60 s (concurrent tabs; access token only, no new cookie); every replaced token is kept hashed in `admin_session_used_tokens` (same migration) until the session ends, and presenting any of them again counts as reuse and deletes the session. `POST /api/auth/logout` revokes the cookie's session; the app signs out only once it succeeds. A wrong current password on `POST /api/auth/change-password` answers 400, so a 401 there always means an expired access token. Changing a password, and a super-admin password reset, revoke all of the user's sessions; deleting a user cascades. **Access tokens already issued stay valid until they expire (at most 15 minutes); there is no access-token denylist.** Expired sessions are purged on login. `POST /api/auth/login` accepts `session: false` to get an access token without a session (stdio MCP server, which logs in again on 401). Policy code: `packages/api/src/services/admin-session-policy.ts`, `admin-sessions.ts`.
 - **Password storage:** bcrypt hashes with salt rounds 12, for all write paths (setup, user creation, reset, change password).
-- **Forced password change:** new users and reset users get `must_change_password = true`. The admin SPA then routes the user only to the change-password screen. This is enforced **client-side only**: the API does not reject other requests from a user whose token has `mustChangePassword: true`. `POST /api/auth/change-password` requires the current password and a new password of at least 8 characters, and clears the flag.
-- **First-admin bootstrap:** `POST /api/setup` creates a `super-admin` (password of at least 8 characters) **only when the `users` table is empty**. Once any user exists it returns 409. It is unauthenticated by design. On a fresh deployment, whoever calls it first becomes super-admin, so run it immediately after the first deploy (or use the `seed-admin` script).
+- **Password rule:** at least 8 characters and at most 72 bytes, because bcrypt ignores the rest. One check, `passwordProblem()` in `packages/shared/src/password.ts`, for setup, change password and `seed-admin`, in the app and the API.
+- **Forced password change:** new users and reset users get `must_change_password = true`. The admin SPA then routes the user only to the change-password screen. This is enforced **client-side only**: the API does not reject other requests from a user whose token has `mustChangePassword: true`. `POST /api/auth/change-password` requires the current password and a new password that passes the password rule, and clears the flag.
+- **First-admin bootstrap:** `POST /api/setup` creates a `super-admin` (same password rule) **only when the `users` table is empty**. Once any user exists it returns 409. It is unauthenticated by design. On a fresh deployment, whoever calls it first becomes super-admin, so run it immediately after the first deploy (or use the `seed-admin` script).
 - **Remote MCP:** `/mcp` requires `Authorization: Bearer <MCP_SECRET>`. It is registered only when `MCP_SECRET` is set. Sessions live in memory and are bounded: closed after 30 minutes idle or 24 hours of age, at most 50 at a time (the least recently used is evicted). See [ADR-015](../decisions/ADR-015-remote-mcp-endpoint.md).
 - **Stdio MCP:** uses a normal admin account (`BETEL_EMAIL` / `BETEL_PASSWORD`) through the login endpoint (with `session: false`, so no refresh session; it logs in again on 401). See [ADR-012](../decisions/ADR-012-mcp-server.md).
 
@@ -34,11 +35,20 @@ All REST paths below include the `/api` prefix under which every API route is re
 - `POST /api/events`: 60 requests per minute per IP.
 - `POST /api/errors`: 20 requests per minute per IP.
 - `POST /api/auth/refresh`: 60 requests per minute per IP.
+- `POST /api/auth/login`: 30 requests per 15 minutes per IP, plus the failed-login limit below.
+- `POST /api/auth/change-password`: 10 requests per 15 minutes per IP.
+- `POST /api/setup`: 5 requests per 15 minutes per IP.
 - `POST /api/admin/sql`: 30 requests per minute (plugin default key, per IP).
 - `GET /feed.xml`, `GET /:siteSlug/feed.xml`, `GET /serie/:slug/feed.xml`, `GET /llms.txt`: 120 requests per minute per IP.
 - `POST /mcp`: 120 requests per minute per IP (checked before the secret, so guessing is throttled too).
 
-`POST /api/auth/login`, `POST /api/auth/logout` and `POST /api/setup` are **not** rate-limited.
+`POST /api/auth/logout` is **not** rate-limited.
+
+- **Failed logins:** 5 per 15 minutes for the same IP and email (compared without case). Attempts are counted before the password is checked, so parallel guesses cannot slip through, and a correct password clears the count. While blocked, even a correct password gets 429 and bcrypt does not run. The key includes the IP, so a stranger elsewhere cannot lock an admin out; guessing one account from many addresses is slowed, not stopped. Code: `packages/api/src/services/attempt-limiter.ts`.
+- **Visitor address:** behind a proxy, `req.ip` comes from `X-Forwarded-For`, counted from the right by `TRUST_PROXY_HOPS` ([configuration.md](configuration.md)), so an address the client sends itself is ignored. The request log's `remoteAddress` holds visitor addresses for the same reason.
+- **Answer:** every 429 has the body `{ error, retryAfterSeconds }` and a `Retry-After` header; the admin sign-in pages show the wait in Romanian. Code: `packages/api/src/services/request-limits.ts`.
+- **Equal timing:** login for an unknown email compares against a fixed dummy hash, so it takes as long as a wrong password.
+- Counters live in memory and reset on restart, which is acceptable for a single container.
 
 ### CORS
 `@fastify/cors` is registered with `{ origin: true }`, which reflects **any** request `Origin` back in `Access-Control-Allow-Origin` (credentials are not enabled). In production the SPA and API share one origin, so CORS is not needed at all. This configuration exists for local development convenience and is broader than necessary. Because admin requests authenticate with a bearer header rather than cookies, another site cannot ride an admin's session, but it can freely call the public endpoints from a browser. See [ADR-006](../decisions/ADR-006-single-container-deployment.md).
@@ -120,7 +130,6 @@ The SQL console is the exception to the best-effort rule: `sql_query` is written
 ### Known risks and incident concerns
 | Risk | Impact | Mitigation / follow-up |
 |---|---|---|
-| No rate limit on `POST /api/auth/login` | Online password guessing | Add a per-IP/per-email limit with `@fastify/rate-limit` |
 | CORS reflects any origin | Broader than needed; no direct admin exposure because auth is header-based | Restrict to the app's own origin, or disable CORS in production |
 | Access JWT in `localStorage` (15 min), no access-token denylist | A stolen access token, or a deleted user's, works for up to 15 minutes; XSS can read it | Short lifetime; sessions are revocable (refresh cookie is httpOnly, rotated, reuse-detected); keep XSS surface minimal |
 | `mustChangePassword` enforced only in the SPA | A user with a temporary password can call the API directly | Reject non-change-password requests in `authenticate` when the flag is set |

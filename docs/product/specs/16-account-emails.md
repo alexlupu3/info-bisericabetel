@@ -1,6 +1,6 @@
 # Spec 16 — Account emails and login protection
 
-**Status: ready to build; every product question is decided (section 11).** FR-145 – FR-149, BR-073 – BR-075, ADR-037. Replaces the planned FR-030 and FR-031.
+**Status: login protection (tasks A1 and A2, FR-149) shipped 2026-12-23. The email parts (B and C) are ready to build and start with task B0, which needs a Brevo API key; every product question is decided (section 11).** FR-145 – FR-149, BR-073 – BR-075, ADR-037. Replaces the planned FR-030 and FR-031.
 
 ## 1. Summary
 
@@ -30,6 +30,8 @@ Login protection does not need email and ships first.
 - Enforcing `mustChangePassword` in the API, CORS, and guards on deleting users. They stay in `security.md` → "Known risks".
 
 ## 3. Current state
+
+Written before login protection shipped: the rows on login limits, setup limits, visitor IP and password length are fixed. The case-sensitive email match remains (task C1).
 
 | Area | Today | Where |
 |---|---|---|
@@ -362,8 +364,8 @@ No DNS change is expected. The domain's own mail runs on Google, so leave its ex
 
 | # | Task | Depends on |
 |---|---|---|
-| A1 | `TRUST_PROXY_HOPS`, compose and config docs, proxy test | — |
-| A2 | `attempt-limiter`, endpoint limits, equal timing, shared password check, login page messages | A1 |
+| A1 (done) | `TRUST_PROXY_HOPS`, compose and config docs, proxy test | — |
+| A2 (done) | `attempt-limiter`, endpoint limits, equal timing, shared password check, login page messages | A1 |
 | B0 | Try Brevo with a real account: error responses, body types, link rewriting. Write the results into this spec | Key from the existing Brevo account |
 | B1 | Migration, schema, console rights, `secret-box` | — |
 | B2 | Brevo adapter, sending service, templates, log | B0, B1 |

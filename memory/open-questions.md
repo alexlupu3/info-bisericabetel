@@ -16,7 +16,7 @@ Purpose: track unresolved questions that block product or technical decisions, p
 - Question: Which of the known security gaps should be fixed before more admins are onboarded?
   Owner: repository owner
   Status: OPEN
-  Context: no rate limit on `POST /api/auth/login` and `POST /api/setup`; `mustChangePassword` enforced only in the SPA (FR-021); audit coverage gaps against FR-023 (group create/update/reorder, content reordering, admin user create/delete, site edits, admin-UI media upload/delete). Details and mitigations: `docs/architecture/security.md` → "Known risks".
+  Context: `mustChangePassword` enforced only in the SPA (FR-021); audit coverage gaps against FR-023 (group create/update/reorder, content reordering, admin user create/delete, site edits, admin-UI media upload/delete). Details and mitigations: `docs/architecture/security.md` → "Known risks".
 
 ## Known Issues
 - None currently.
