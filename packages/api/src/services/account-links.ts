@@ -2,11 +2,12 @@
 
 import bcrypt from 'bcryptjs'
 import type { AccountLinkPurpose } from '@betel/shared'
-import { and, eq, gt, lt, sql } from 'drizzle-orm'
+import { and, eq, gt, lt, sql, type SQL } from 'drizzle-orm'
 import { db } from '../db/client.js'
 import { accountTokens, adminSessions, emailLog, users } from '../db/schema.js'
 import { logAudit } from '../db/audit.js'
 import { generateToken, hashToken } from './admin-session-policy.js'
+import { lockUser, revokeSession } from './admin-sessions.js'
 import { sendEmail } from './email/index.js'
 import type { EmailProvider, SendResult } from './email/provider.js'
 import { inviteEmail, resetEmail } from './email/templates.js'
@@ -43,6 +44,8 @@ export async function sendAccountLink(
 ): Promise<SendResult> {
   const token = generateToken()
   await db.transaction(async tx => {
+    // In turn with password changes and other links for this user, or one could miss this link.
+    await lockUser(tx, user.id)
     if (replace) await tx.delete(accountTokens).where(eq(accountTokens.userId, user.id))
     await tx.delete(accountTokens).where(lt(accountTokens.expiresAt, new Date()))
     await tx.insert(accountTokens).values({
@@ -87,15 +90,21 @@ export async function checkAccountLink(token: string): Promise<{ email: string; 
   return row ?? null
 }
 
-/** Uses the link: sets the password and ends the user's sessions. False when it is no longer valid. */
-export async function useAccountLink(token: string, password: string): Promise<boolean> {
-  if (!(await checkAccountLink(token))) return false
+/**
+ * Uses the link: sets the password and ends the user's sessions, plus the one `presented` by the
+ * browser, whoever's it is. False when the link is no longer valid.
+ */
+export async function useAccountLink(token: string, password: string, presented?: string): Promise<boolean> {
+  const [link] = await db.select({ userId: accountTokens.userId }).from(accountTokens).where(valid(token))
+  if (!link) return false
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST)
   const user = await db.transaction(async tx => {
+    await lockUser(tx, link.userId)
     // The delete decides: of two simultaneous uses, only one gets the row.
     const [used] = await tx.delete(accountTokens).where(valid(token)).returning({ userId: accountTokens.userId, purpose: accountTokens.purpose })
     if (!used) return null
     const [user] = await storePassword(tx, used.userId, passwordHash, false)
+    if (presented) await revokeSession(presented, tx)
     return { ...user, purpose: used.purpose }
   })
   if (!user) return false
@@ -107,7 +116,7 @@ export async function useAccountLink(token: string, password: string): Promise<b
 
 type Executor = Pick<typeof db, 'update' | 'delete'>
 
-/** Every password change cancels the user's links and sessions (BR-073). */
+/** Every password change cancels the user's links and sessions (BR-073). Call `lockUser` first. */
 async function storePassword(tx: Executor, userId: string, passwordHash: string, mustChangePassword: boolean) {
   await tx.delete(accountTokens).where(eq(accountTokens.userId, userId))
   await tx.delete(adminSessions).where(eq(adminSessions.userId, userId))
@@ -115,7 +124,17 @@ async function storePassword(tx: Executor, userId: string, passwordHash: string,
     .where(eq(users.id, userId)).returning({ id: users.id, email: users.email })
 }
 
-export async function setPassword(userId: string, password: string, { mustChange }: { mustChange: boolean }): Promise<void> {
+/**
+ * Sets a password. `onlyIf` is what the caller checked about the user beforehand; it is checked
+ * again under the lock, and false is returned when it no longer holds.
+ */
+export async function setPassword(
+  userId: string, password: string, { mustChange, onlyIf }: { mustChange: boolean; onlyIf?: SQL },
+): Promise<boolean> {
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST)
-  await db.transaction(tx => storePassword(tx, userId, passwordHash, mustChange))
+  return db.transaction(async tx => {
+    if (!(await lockUser(tx, userId, onlyIf))) return false
+    await storePassword(tx, userId, passwordHash, mustChange)
+    return true
+  })
 }

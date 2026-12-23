@@ -110,7 +110,8 @@ Reset and invitation links share one mechanism, `packages/api/src/services/accou
 - **Token:** 32 random bytes; only the SHA-256 is stored. Valid 1 hour (reset) or 7 days (invitation).
 - **In the URL fragment** (`/admin/set-password#token=…`), which browsers do not send, so it stays out of the request log and the proxy's log. The page removes it from the address bar at once. It survives Brevo's link rewriting (checked 2026-12-23).
 - **Opening a link uses nothing up**, so mail scanners do not consume it; only submitting the form does.
-- **Use** is one transaction: delete the token, set the password, delete the user's other tokens and sessions. The delete decides between simultaneous uses, so only one succeeds.
+- **Use** is one transaction: delete the token, set the password, delete the user's other tokens and sessions. The delete decides between simultaneous uses, so only one succeeds. The browser's own session, whoever's it is, ends in the same transaction.
+- **One at a time per user:** sign-ins, password changes and new links lock the user's row first (`lockUser` in `admin-sessions.ts`). A sign-in checked against the old password therefore gets no session after a change, a link cannot slip past one, and simultaneous resends leave one working link.
 - **No account discovery:** `forgot-password` answers 202 before looking anything up. More than 3 reset emails an hour or 6 a day per account are silently not sent.
 - **Invited accounts** hold a random password nobody knows until the link is used.
 - **Audit:** `user.create`, `user.invite`, `user.password-reset-email` (sent by a super-admin) and `user.password-set` (link used).

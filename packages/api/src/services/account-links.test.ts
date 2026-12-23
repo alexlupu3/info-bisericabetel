@@ -101,3 +101,62 @@ test('emails match without regard to case, unless that is ambiguous', { skip }, 
   assert.equal(await links.findUserByEmail(`a-${id}@example.com`), undefined)
   assert.equal((await links.findUserByEmail(lower.email))?.id, lower.id)
 })
+
+test('a sign-in checked against the old password gets no session after a reset', { skip }, async () => {
+  const { sql } = await import('../db/client.js')
+  const { createSession } = await import('./admin-sessions.js')
+  const links = await import('./account-links.js')
+  const user = await addUser()
+  const verified = { id: user.id, passwordHash: 'old' }
+  assert.ok(await createSession(verified, undefined))
+  // Whichever comes first, nothing opened with the old password is left.
+  await Promise.all([links.setPassword(user.id, 'password-1', { mustChange: false }), ...Array.from({ length: 5 }, () => createSession(verified, undefined))])
+  assert.equal(await createSession(verified, undefined), null)
+  assert.equal((await sql`SELECT 1 FROM admin_sessions WHERE user_id = ${user.id}`).length, 0)
+})
+
+test('a password is not replaced when what was checked no longer holds', { skip }, async () => {
+  const { sql } = await import('../db/client.js')
+  const { eq } = await import('drizzle-orm')
+  const { users } = await import('../db/schema.js')
+  const links = await import('./account-links.js')
+  const user = await addUser()
+  assert.equal(await links.setPassword(user.id, 'password-1', { mustChange: true, onlyIf: eq(users.invitePending, true) }), false)
+  const [row] = await sql`SELECT password_hash FROM users WHERE id = ${user.id}`
+  assert.equal(row.password_hash, 'old')
+})
+
+test('resends at the same time leave one working link', { skip }, () => withEmail(async () => {
+  const links = await import('./account-links.js')
+  const user = await addUser(undefined, true)
+  await Promise.all(Array.from({ length: 5 }, () => links.sendAccountLink(user, 'invite', { replace: true }, provider)))
+  const working = await Promise.all(tokensFor(user.email).map(t => links.checkAccountLink(t)))
+  assert.equal(working.length, 5)
+  assert.equal(working.filter(Boolean).length, 1)
+}))
+
+test('using a link also ends the session the browser presents', { skip }, () => withEmail(async () => {
+  const { sql } = await import('../db/client.js')
+  const { createSession } = await import('./admin-sessions.js')
+  const links = await import('./account-links.js')
+  const [user, other] = [await addUser(), await addUser()]
+  const presented = await createSession({ id: other.id, passwordHash: 'old' }, undefined)
+  await links.sendAccountLink(user, 'reset', { replace: false }, provider)
+  assert.equal(await links.useAccountLink(tokensFor(user.email)[0], 'password-1', presented!.token), true)
+  assert.equal((await sql`SELECT 1 FROM admin_sessions WHERE user_id = ${other.id}`).length, 1) // the one from addUser
+}))
+
+test('login: an address too long for any account is refused and not remembered', { skip }, async () => {
+  const { default: Fastify } = await import('fastify')
+  const { authRoutes } = await import('../routes/auth.js')
+  const app = Fastify()
+  app.decorate('authenticate', async () => {})
+  await app.register(authRoutes)
+  const attempt = async (email: string) =>
+    (await app.inject({ method: 'POST', url: '/auth/login', payload: { email, password: 'wrong' } })).statusCode
+  const [long, normal] = [`${'a'.repeat(300)}@example.com`, 'nobody@example.com']
+  const statuses = async (email: string) => { const out = []; for (let i = 0; i < 6; i++) out.push(await attempt(email)); return out }
+  assert.deepEqual(await statuses(long), Array(6).fill(401)) // a counted one would end in 429
+  assert.deepEqual(await statuses(normal), [401, 401, 401, 401, 401, 429])
+  await app.close()
+})

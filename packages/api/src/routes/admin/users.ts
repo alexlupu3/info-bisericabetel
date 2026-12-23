@@ -2,7 +2,7 @@ import { randomBytes } from 'crypto'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import bcrypt from 'bcryptjs'
 import { isEmailAddress, type AccountDelivery, type AccountDeliveryResult } from '@betel/shared'
-import { eq, sql } from 'drizzle-orm'
+import { eq, or, sql } from 'drizzle-orm'
 import { db } from '../../db/client.js'
 import { users } from '../../db/schema.js'
 import { logAudit } from '../../db/audit.js'
@@ -113,7 +113,11 @@ export async function adminUsersRoutes(app: FastifyInstance) {
 
       const tempPassword = tempPasswordValue()
       // The old password is gone, so are the sessions opened with it and any earlier link.
-      await setPassword(target.id, tempPassword, { mustChange: true })
+      // Checked again when it is written: a super-admin may have accepted the invitation meanwhile.
+      const allowed = or(eq(users.role, 'admin'), eq(users.invitePending, true))
+      if (!(await setPassword(target.id, tempPassword, { mustChange: true, onlyIf: allowed }))) {
+        return reply.code(409).send({ error: 'this user has already chosen a password' })
+      }
       await audit(req, 'reset_password', target)
       return { tempPassword }
     }
