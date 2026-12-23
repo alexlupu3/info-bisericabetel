@@ -459,9 +459,9 @@ test('series page: cover proportions, frame and theme (spec 15)', () => {
   const theme = { light: { background: '#1b5e3c', text: '#f5e6c8' }, dark: { background: '#0b3d24', text: '#f5e6c8' } }
   const html = renderSnapshot(seriesModel([], [], [], { coverImage: '/uploads/a.webp', coverWidth: 1600, coverHeight: 200, coverTransparent: true, theme: { ...theme, dark: { background: '#2f6b4a', text: '#ffffff' } } }))
   assert.match(html, /^<div class="min-h-full flex flex-col" data-series-theme="" style="--series-bg-light:#1b5e3c;--series-bg-dark:#2f6b4a;/)
-  assert.match(html, /<div class="mb-6 sm:mb-8" style="aspect-ratio:1600 \/ 200;width:min\(100%, 1600px, calc\(max\(70svh, 20rem\) \* 8\)\)" data-testid="series-cover"><img src="\/uploads\/a.webp" alt="" width="1600" height="200"/)
+  assert.match(html, /<div class="mx-auto mb-6 sm:mb-8" style="aspect-ratio:1600 \/ 200;width:min\(100%, 1600px, calc\(max\(70svh, 20rem\) \* 8\)\)" data-testid="series-cover"><img src="\/uploads\/a.webp" alt="" width="1600" height="200"/)
   // An unknown size keeps the frame and has no box; a stored theme that fails BR-070 is ignored.
   const plain = renderSnapshot(seriesModel([], [], [], { coverImage: 'https://x.test/a.jpg', theme: { ...theme, light: { background: '#ffffff', text: '#000000' } } }))
-  assert.match(plain, /<div class="theme-card mb-6 sm:mb-8" data-testid="series-cover"><img src="https:\/\/x.test\/a.jpg" alt="" (?!width)/)
+  assert.match(plain, /<div class="theme-card mx-auto mb-6 sm:mb-8" data-testid="series-cover"><img src="https:\/\/x.test\/a.jpg" alt="" (?!width)/)
   assert.doesNotMatch(plain, /data-series-theme/)
 })

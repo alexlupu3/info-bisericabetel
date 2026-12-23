@@ -61,6 +61,19 @@ describe('Series cover (FR-139)', () => {
     box().then(r => { expect(r.width).to.be.closeTo(200, 1); expect(r.height).to.be.closeTo(100, 1) })
   })
 
+  it('is centred on the page, whatever its proportions', () => {
+    for (const width of [1280, 390]) {
+      cy.viewport(width, 800)
+      for (const [w, h] of [[900, 1600], [500, 500], [1600, 400], [200, 100]]) {
+        stubCover(w, h)
+        open(cover(w, h))
+        cy.document().then(doc => box().then(r => {
+          expect(r.left + r.width / 2, `${w}x${h} at ${width}`).to.be.closeTo(doc.documentElement.clientWidth / 2, 1)
+        }))
+      }
+    }
+  })
+
   it('its space is reserved before the image loads', () => {
     cy.intercept('GET', '/uploads/cover.webp', { statusCode: 404, body: '' })
     open(cover(1600, 400))

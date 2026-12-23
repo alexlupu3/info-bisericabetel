@@ -440,7 +440,7 @@ function seriesDescriptionHtml(markdown: string): string {
 /** Mirror of SeriesPage.tsx `SeriesCover` (FR-139): the whole image at its own proportions. */
 function seriesCoverHtml(series: PublicSeries, src: string, ctx: RenderContext): string {
   const box = seriesCoverBox(series.coverWidth, series.coverHeight)
-  return `<div class="${series.coverTransparent ? '' : 'theme-card '}mb-6 sm:mb-8"${box ? ` style="aspect-ratio:${box.aspectRatio};width:${box.width}"` : ''} data-testid="series-cover">`
+  return `<div class="${series.coverTransparent ? '' : 'theme-card '}mx-auto mb-6 sm:mb-8"${box ? ` style="aspect-ratio:${box.aspectRatio};width:${box.width}"` : ''} data-testid="series-cover">`
     + `<img src="${escapeHtml(src)}" alt=""${box ? ` width="${series.coverWidth}" height="${series.coverHeight}"` : ''} ${imageAttrs(ctx)} class="block w-full ${box ? 'h-full' : 'h-auto'}"></div>`
 }
 

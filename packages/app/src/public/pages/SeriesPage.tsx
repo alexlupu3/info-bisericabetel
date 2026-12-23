@@ -176,7 +176,7 @@ export default function SeriesPage() {
 function SeriesCover({ series, src }: { series: PublicSeries; src: string }) {
   const box = seriesCoverBox(series.coverWidth, series.coverHeight)
   return (
-    <div className={`${series.coverTransparent ? '' : 'theme-card '}mb-6 sm:mb-8`} style={box ?? undefined} data-testid="series-cover">
+    <div className={`${series.coverTransparent ? '' : 'theme-card '}mx-auto mb-6 sm:mb-8`} style={box ?? undefined} data-testid="series-cover">
       <FeedImage src={src} alt="" eager
         width={box ? series.coverWidth! : undefined} height={box ? series.coverHeight! : undefined}
         className={`block w-full ${box ? 'h-full' : 'h-auto'}`} />
