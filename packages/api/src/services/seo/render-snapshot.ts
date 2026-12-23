@@ -193,15 +193,13 @@ function renderItem(item: FeedItem, level: 2 | 3, ctx: RenderContext, opts: Tile
       const series = itemSeries(item, ctx)
       const shown = escapeHtml(shownTitle(title ?? '', series))
       const site = labelSite(item, ctx)
-      // Without an image: a rule in the page's accent, or the labelled site's own (as CardItem's `ownShade`).
-      const shade = thumb ? null : site?.accent ?? (ctx.activeSite ? ctx.accent : null)
       const classes = ['relative theme-card bg-(--surface) overflow-hidden', horizontal ? 'flex flex-col sm:flex-row sm:items-start' : '',
-        link ? 'betel-card-link' : '', thumb ? '' : 'betel-card-ruled', shade ? 'accent-scope' : ''].filter(Boolean).join(' ')
+        link ? 'betel-card-link' : ''].filter(Boolean).join(' ')
       const body = horizontal
         ? `p-5 flex flex-col justify-between flex-1 gap-3${arrow ? ' pb-8' : ''}`
         : `p-4${arrow ? ' pb-6' : ''}`
       const heading = link ? `<a ${linkAttrs(link, opts)} class="betel-stretched-link">${shown}</a>` : shown
-      return `<article data-item-id="${id}" class="${classes}"${shade ? ` style="${escapeHtml(accentShadeStyle(shade))}"` : ''}>`
+      return `<article data-item-id="${id}" class="${classes}">`
         + (thumb
           ? `<div class="relative aspect-video overflow-hidden bg-(--surface)${horizontal ? ' sm:w-1/2 shrink-0' : ''}"><img src="${escapeHtml(thumb)}" alt="" width="1600" height="900" ${imageAttrs(ctx)} class="w-full h-full object-cover">`
             + `</div>`

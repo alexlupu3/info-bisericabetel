@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import ReactMarkdown from 'react-markdown'
-import { accentShadeVars, itemWhen, readLocation, tileDate, tileTint } from '@betel/shared'
+import { itemWhen, readLocation, tileDate, tileTint } from '@betel/shared'
 import type { ContentItem } from '../../api/client'
 import SiteLabel, { useLabelSite, type SiteLabelRule } from './SiteLabel'
 import SeriesNames from './SeriesNames'
@@ -77,8 +77,6 @@ export default function CardItem({
   const tint = tile ? tileTint(item.sites, allSites) : null
   const title = displayTitle(d.title ?? '', series)
   const arrow = !!resolvedLink && !d.cta
-  // Without an image the card opens with a rule in the page's accent, or its labelled site's own.
-  const ownShade = !d.thumbnail && labelSite ? accentShadeVars(labelSite.accent) as CSSProperties : undefined
 
   // Reading order (spec 10, FR-122): title → series → location → date · time → site label →
   // description → CTA / link arrow. Keep in sync with render-snapshot.ts (ADR-022).
@@ -111,10 +109,7 @@ export default function CardItem({
         'relative theme-card bg-(--surface) overflow-hidden',
         horizontal ? 'flex flex-col sm:flex-row sm:items-start' : '',
         resolvedLink ? 'betel-card-link' : '',
-        d.thumbnail ? '' : 'betel-card-ruled',
-        ownShade ? 'accent-scope' : '',
       ].filter(Boolean).join(' ')}
-      style={ownShade}
     >
       {d.thumbnail && (
         <div className={`relative aspect-video overflow-hidden bg-(--surface)${horizontal ? ' sm:w-1/2 shrink-0' : ''}`}>

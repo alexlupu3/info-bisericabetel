@@ -23,7 +23,6 @@ Both interfaces share the light/dark surface tokens in `packages/app/src/index.c
 - Inputs use the recessed `--field` fill; admin fields also have a resting bottom line (`--field-edge`, since 2026-12-23). Dividers become spacing or alternating surface bands. The former border token is removed; table collapse/spacing remains structural.
 - Corners stay sharp; existing circles remain, and switches are pill-shaped (track and knob, since 2026-12-22). The SSR snapshot uses the same classes and stylesheet as React.
 - Interactive elements retain a 2px accent focus-visible outline, offset by 2px. Text fields additionally show a 2px accent inset bottom line on focus. Labels/placeholders remain visible.
-- A public card without an image carries a 3px inset accent rule on top (`.betel-card-ruled`, since 2026-12-23).
 - In forced colours, cards, controls, dialogs and menus regain a 1px `CanvasText` border because fills and shadows may disappear. Selected states also receive a system-colour outline.
 
 ## Consequences
@@ -35,4 +34,4 @@ Forced colours is a deliberate exception to the borderless theme. Browser regres
 ## Update History
 
 - 2026-12-13: Focus outlines, the focus line on text inputs and the selected-state bar now use the derived `--accent-ring` shade instead of the raw accent ([ADR-033](ADR-033-derived-accent-ink-and-ring.md)). The resting field-edge contrast trade-off above is unchanged.
-- 2026-12-23: Admin fields gained the resting `--field-edge` bottom line, replacing the accepted low-contrast trade-off there (see Consequences; FR-138). Public cards without an image gained the 3px accent top rule (FR-137).
+- 2026-12-23: Admin fields gained the resting `--field-edge` bottom line, replacing the accepted low-contrast trade-off there (see Consequences; FR-138). A 3px accent top rule on public cards without an image was tried the same day and rejected by the product owner: cards stay borderless, except the accent bar at the left of a video's or image's label.

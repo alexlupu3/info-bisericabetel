@@ -143,7 +143,7 @@ Betel motion is **subtle and editorial**, not playful-app UI.
 
 * Borderless blocks: `--surface` + `--sheen`, `--shadow-1`; hover uses `--surface-2` + `--shadow-2`
 * One accent element max (badge/line/icon)
-* Public card titles: 20px with an image, 24px without; without one, `.betel-card-ruled` adds a 3px inset top rule in `--accent-ink` (all-sites view: the shade of the site named on the card, else `--text`)
+* Public card titles: 20px with an image, 24px without. No border or coloured edge on cards: the only one allowed is the thick accent bar at the left of the label under a video or image (`.betel-collar-accented`)
 * Strong typography hierarchy inside
 
 ### Links
