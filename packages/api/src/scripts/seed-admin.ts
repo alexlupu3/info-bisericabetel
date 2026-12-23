@@ -26,7 +26,7 @@ async function main() {
 
   const hash = await bcrypt.hash(password, 12)
   const [user] = await db.insert(users).values({
-    email,
+    email: email.trim().toLowerCase(),
     passwordHash: hash,
     role: 'super-admin',
     mustChangePassword: false,

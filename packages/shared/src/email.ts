@@ -49,3 +49,16 @@ export interface EmailLogEntry {
 export function isEmailAddress(value: string): boolean {
   return value.length <= 254 && /^[^\s@<>"(),;:\\]+@[^\s@<>"(),;:\\]+\.[^\s@<>"(),;:\\.]+$/.test(value)
 }
+
+export type AccountLinkPurpose = 'reset' | 'invite'
+
+/** How a new or reset account gets its password; `temp_password` when left out. */
+export type AccountDelivery = 'email' | 'temp_password'
+
+/** Either the temporary password, or whether the email went out. */
+export interface AccountDeliveryResult {
+  tempPassword?: string
+  emailSent?: boolean
+  /** Why it did not. */
+  kind?: EmailErrorKind
+}

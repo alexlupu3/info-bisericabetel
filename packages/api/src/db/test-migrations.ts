@@ -12,3 +12,13 @@ export async function migrateTestDatabase(): Promise<void> {
     lock.release()
   }
 }
+
+/** For tests only: `email_settings` has one row, so the test files that change it take turns. */
+export async function lockEmailSettings(): Promise<() => Promise<void>> {
+  const lock = await sql.reserve()
+  await lock`SELECT pg_advisory_lock(2000)`
+  return async () => {
+    await lock`SELECT pg_advisory_unlock(2000)`
+    lock.release()
+  }
+}

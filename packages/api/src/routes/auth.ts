@@ -6,8 +6,10 @@ import { db } from '../db/client.js'
 import { users } from '../db/schema.js'
 import { ACCESS_TOKEN_TTL, REFRESH_COOKIE, REFRESH_COOKIE_PATH } from '../services/admin-session-policy.js'
 import {
-  createSession, purgeExpiredSessions, refreshSession, revokeSession, revokeUserSessions,
+  createSession, purgeExpiredSessions, refreshSession, revokeSession,
 } from '../services/admin-sessions.js'
+import { checkAccountLink, findUserByEmail, normalizeEmail, requestPasswordReset, setPassword, useAccountLink } from '../services/account-links.js'
+import { isEmailReady } from '../services/email/index.js'
 import { AttemptLimiter } from '../services/attempt-limiter.js'
 import { sendTooManyRequests } from '../services/request-limits.js'
 import { publicBaseUrl } from '../services/public-url.js'
@@ -57,11 +59,11 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.code(400).send({ error: 'email and password are required' })
     }
 
-    const attemptKey = `${req.ip} ${email.trim().toLowerCase()}`
+    const attemptKey = `${req.ip} ${normalizeEmail(email)}`
     const retryAfter = failedLogins.take(attemptKey)
     if (retryAfter > 0) return sendTooManyRequests(reply, retryAfter)
 
-    const [user] = await db.select().from(users).where(eq(users.email, email))
+    const user = await findUserByEmail(email)
     const valid = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH)
     if (!user || !valid) {
       return reply.code(401).send({ error: 'Invalid credentials' })
@@ -105,17 +107,52 @@ export async function authRoutes(app: FastifyInstance) {
       // 400, not 401: a 401 here means only an expired access token, which the app refreshes and retries.
       if (!valid) return reply.code(400).send({ error: 'Current password is incorrect' })
 
-      const hash = await bcrypt.hash(newPassword, 12)
-      await db.update(users)
-        .set({ passwordHash: hash, mustChangePassword: false, updatedAt: new Date() })
-        .where(eq(users.id, userId))
       // A new password signs out every device, this one included (the app logs out next).
-      await revokeUserSessions(userId)
+      await setPassword(userId, newPassword, { mustChange: false })
       clearRefreshCookie(reply)
 
       return { ok: true }
     }
   )
+
+  // Whether the login page can offer "forgot password".
+  app.get('/auth/options', async (_req, reply) => {
+    reply.header('Cache-Control', 'no-store')
+    return { passwordReset: await isEmailReady() }
+  })
+
+  // Always the same answer, sent before anything is looked up, so neither its content nor its
+  // timing tells whether the account exists (FR-147.2).
+  app.post<{ Body: { email?: unknown } }>('/auth/forgot-password', {
+    config: { rateLimit: { max: 5, timeWindow: '15 minutes' } },
+  }, async (req, reply) => {
+    const email = req.body?.email
+    if (typeof email === 'string' && email.length <= 254) {
+      reply.raw.once('finish', () => { void requestPasswordReset(email) })
+    }
+    return reply.code(202).send({ ok: true })
+  })
+
+  app.post<{ Body: { token?: unknown } }>('/auth/reset-password/check', {
+    config: { rateLimit: { max: 10, timeWindow: '15 minutes' } },
+  }, async (req, reply) => {
+    const token = req.body?.token
+    const link = typeof token === 'string' ? await checkAccountLink(token) : null
+    return link ?? reply.code(400).send({ error: 'invalid_token' })
+  })
+
+  app.post<{ Body: { token?: unknown; password?: unknown } }>('/auth/reset-password', {
+    config: { rateLimit: { max: 10, timeWindow: '15 minutes' } },
+  }, async (req, reply) => {
+    const { token, password } = req.body ?? {}
+    if (typeof password !== 'string' || passwordProblem(password)) return reply.code(400).send({ error: 'invalid_password' })
+    if (typeof token !== 'string' || !(await useAccountLink(token, password))) return reply.code(400).send({ error: 'invalid_token' })
+    // Whoever was signed in in this browser is signed out, too.
+    const presented = req.cookies[REFRESH_COOKIE]
+    if (presented) await revokeSession(presented)
+    clearRefreshCookie(reply)
+    return reply.code(204).send()
+  })
 
   // Exchanges the refresh cookie for a new access token, rotating the cookie.
   app.post('/auth/refresh', {

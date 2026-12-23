@@ -2,7 +2,7 @@
 import { and, eq, lt, or } from 'drizzle-orm'
 import { db } from '../db/client.js'
 import { adminSessions, adminSessionUsedTokens } from '../db/schema.js'
-import { decideRefresh, generateRefreshToken, hashRefreshToken, nextExpiry } from './admin-session-policy.js'
+import { decideRefresh, generateToken, hashToken, nextExpiry } from './admin-session-policy.js'
 
 export interface IssuedRefreshToken { token: string; expiresAt: Date }
 
@@ -12,11 +12,11 @@ export type RefreshResult =
   | { kind: 'invalid' }
 
 export async function createSession(userId: string, userAgent: string | undefined, now = new Date()): Promise<IssuedRefreshToken> {
-  const token = generateRefreshToken()
+  const token = generateToken()
   const expiresAt = nextExpiry(now, now)
   await db.insert(adminSessions).values({
     userId,
-    tokenHash: hashRefreshToken(token),
+    tokenHash: hashToken(token),
     userAgent: userAgent?.slice(0, 500) ?? null,
     createdAt: now,
     lastUsedAt: now,
@@ -44,7 +44,7 @@ async function findSession(hash: string) {
  * rotation replaced (outside the grace window) is reuse and revokes the whole session.
  */
 export async function refreshSession(token: string, now = new Date()): Promise<RefreshResult> {
-  const hash = hashRefreshToken(token)
+  const hash = hashToken(token)
   const found = await findSession(hash)
   if (!found) return { kind: 'invalid' }
   const { session, matched } = found
@@ -57,12 +57,12 @@ export async function refreshSession(token: string, now = new Date()): Promise<R
   }
   if (decision === 'grace') return { kind: 'grace', userId: session.userId }
 
-  const next = generateRefreshToken()
+  const next = generateToken()
   const expiresAt = nextExpiry(session.createdAt, now)
   const rotated = await db.transaction(async tx => {
     // Conditional on the old hash so two concurrent refreshes cannot both rotate.
     const [row] = await tx.update(adminSessions)
-      .set({ tokenHash: hashRefreshToken(next), previousTokenHash: hash, rotatedAt: now, lastUsedAt: now, expiresAt })
+      .set({ tokenHash: hashToken(next), previousTokenHash: hash, rotatedAt: now, lastUsedAt: now, expiresAt })
       .where(and(eq(adminSessions.id, session.id), eq(adminSessions.tokenHash, hash)))
       .returning({ id: adminSessions.id })
     if (row) {
@@ -77,7 +77,7 @@ export async function refreshSession(token: string, now = new Date()): Promise<R
 }
 
 export async function revokeSession(token: string): Promise<void> {
-  const hash = hashRefreshToken(token)
+  const hash = hashToken(token)
   await db.delete(adminSessions)
     .where(or(eq(adminSessions.tokenHash, hash), eq(adminSessions.previousTokenHash, hash)))
 }

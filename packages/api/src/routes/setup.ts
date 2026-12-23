@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import bcrypt from 'bcryptjs'
 import { PASSWORD_ERRORS, passwordProblem } from '@betel/shared'
+import { normalizeEmail } from '../services/account-links.js'
 import { db } from '../db/client.js'
 import { users } from '../db/schema.js'
 
@@ -12,7 +13,7 @@ export async function setupRoutes(app: FastifyInstance) {
   }, async (req, reply) => {
     const { email, password } = req.body ?? {}
 
-    if (!email || !password) {
+    if (!email || !password || typeof email !== 'string') {
       return reply.code(400).send({ error: 'email and password are required' })
     }
     const problem = passwordProblem(password)
@@ -25,7 +26,7 @@ export async function setupRoutes(app: FastifyInstance) {
 
     const hash = await bcrypt.hash(password, 12)
     const [user] = await db.insert(users).values({
-      email,
+      email: normalizeEmail(email),
       passwordHash: hash,
       role: 'super-admin',
       mustChangePassword: false,

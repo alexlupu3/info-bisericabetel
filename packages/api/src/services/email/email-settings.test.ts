@@ -18,7 +18,8 @@ before(async () => {
 })
 after(async () => { if (url) await (await import('../../db/client.js')).sql.end() })
 
-test('save, test, turn on; a changed sender or another encryption key turns it off', { skip }, async () => {
+test('save, test, turn on; a changed sender or another encryption key turns it off', { skip }, async t => {
+  t.after(await (await import('../../db/test-migrations.js')).lockEmailSettings())
   const { sql } = await import('../../db/client.js')
   const email = await import('./index.js')
   await sql`DELETE FROM email_settings`
