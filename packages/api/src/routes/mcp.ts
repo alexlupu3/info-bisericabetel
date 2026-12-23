@@ -20,7 +20,7 @@ import { applyLocation } from '../services/event-location.js'
 import { dropTranslatedLocation } from '../services/content-translations.js'
 import {
   createSeries, listAdminSeries, listSeriesTranslations, publishSeries, resolveSeriesSlugs, seriesByItem,
-  setItemSeries, unpublishSeries, updateSeries, upsertSeriesTranslation, type SeriesActor,
+  setItemSeries, unpublishSeries, updateSeries, updateSeriesTranslation, type SeriesActor,
 } from '../services/series.js'
 import { toolContract, toolNames, type ToolHandlers, type ToolResult } from '@betel/shared/mcp-tools'
 
@@ -80,7 +80,7 @@ function buildMcpServer(): McpServer {
     unpublish_series: async ({ id }) => viaService(() => unpublishSeries(id, SERIES_ACTOR)),
     list_series_translations: async ({ id }) => viaService(async () => ({ translations: await listSeriesTranslations(id) })),
     update_series_translation: async ({ id, locale, ...fields }) =>
-      viaService(() => upsertSeriesTranslation(id, locale, fields, SERIES_ACTOR)),
+      viaService(() => updateSeriesTranslation(id, locale, fields, SERIES_ACTOR)),
 
     // ── list_media ──────────────────────────────────────────────
     list_media: async () => ok(await db.select().from(media)),

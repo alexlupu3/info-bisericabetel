@@ -12,6 +12,7 @@ import {
   publishSeries,
   unpublishSeries,
   updateSeries,
+  updateSeriesTranslation,
   upsertSeriesTranslation,
   type SeriesActor,
 } from '../../services/series.js'
@@ -80,6 +81,12 @@ export async function adminSeriesRoutes(app: FastifyInstance) {
   app.put<LocaleParams>('/admin/series/:id/translations/:locale', { preHandler: auth }, async (req, reply) => {
     try {
       return await upsertSeriesTranslation(req.params.id, req.params.locale, req.body, actorOf(req))
+    } catch (e) { return sendServiceError(reply, e) }
+  })
+
+  app.patch<LocaleParams>('/admin/series/:id/translations/:locale', { preHandler: auth }, async (req, reply) => {
+    try {
+      return await updateSeriesTranslation(req.params.id, req.params.locale, req.body, actorOf(req))
     } catch (e) { return sendServiceError(reply, e) }
   })
 

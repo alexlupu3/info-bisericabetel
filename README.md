@@ -156,7 +156,7 @@ The project offers two ways to manage content and read analytics from an MCP cli
 | `publish_series` | Publish a series; the first publish locks its slug |
 | `unpublish_series` | Take a series back to draft |
 | `list_series_translations` | List a series' translations per language |
-| `update_series_translation` | Create or replace a series' translation in one language |
+| `update_series_translation` | Create or update a series' translation in one language |
 | `list_cards` | List card content items (with their series) |
 | `create_card` | Create a card (in draft state), optionally assigned to up to two series |
 | `update_card` | Update fields of an existing card |

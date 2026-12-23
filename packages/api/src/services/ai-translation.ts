@@ -3,8 +3,11 @@ import { db } from '../db/client.js'
 import { languages, contentTranslations, groupTranslations, uiTranslations, series, seriesTranslations } from '../db/schema.js'
 import { seoCache } from './seo/cache.js'
 import { createKeyedQueue } from './keyed-queue.js'
+import { createPendingEdits } from './pending-edits.js'
 
 const seriesTranslationQueue = createKeyedQueue()
+/** Hand edits of series translations, marked by services/series.ts under the series row lock. */
+export const seriesHandEdits = createPendingEdits()
 import { mergePartialTranslation, sanitizeTranslatedLocation } from './event-location.js'
 
 const OPEN_ROUTER_BASE = 'https://openrouter.ai/api/v1'
@@ -353,6 +356,7 @@ export type SeriesTranslatableKey = 'name' | 'description' | 'ctaText'
  * Locales that already have a row get only the changed fields (overwriting them, hand edits
  * included, as for content and groups); locales without a row get every field. Empty source
  * values are not sent: the translated column is set to null (Romanian fallback).
+ * Fields edited by hand after this call, while the job is still pending, are left alone.
  */
 export async function scheduleSeriesTranslation(
   seriesId: string,
@@ -361,6 +365,7 @@ export async function scheduleSeriesTranslation(
 ): Promise<void> {
   // One job at a time per series, in save order: an older job can never finish after a newer
   // one (even when the text goes A → B → A), nor overwrite a hand edit made after the newer one.
+  const pending = seriesHandEdits.begin(seriesId)
   void seriesTranslationQueue.run(seriesId, () => new Promise<void>(resolve => setImmediate(resolve)).then(async () => {
     try {
     const apiKey = buildApiKey()
@@ -432,7 +437,8 @@ export async function scheduleSeriesTranslation(
             .from(series).where(eq(series.id, seriesId)).for('update')
           if (!current) return
           const fresh = Object.fromEntries(Object.entries(values)
-            .filter(([k]) => (current[k as SeriesTranslatableKey] ?? null) === (source[k as SeriesTranslatableKey] ?? null)))
+            .filter(([k]) => (current[k as SeriesTranslatableKey] ?? null) === (source[k as SeriesTranslatableKey] ?? null)
+              && !pending.isEdited(code, k)))
           if (Object.keys(fresh).length === 0) return
           await tx.insert(seriesTranslations)
             .values({ seriesId, locale: code, ...fresh, updatedAt: new Date() })
@@ -449,5 +455,5 @@ export async function scheduleSeriesTranslation(
     } catch (err) {
       console.error(JSON.stringify({ service: 'ai-translation', event: 'unhandled_error', entityType: 'series', entityId: seriesId, error: String(err) }))
     }
-  }))
+  })).finally(() => pending.end())
 }

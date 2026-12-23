@@ -127,13 +127,13 @@ export const toolContract = {
     annotations: readOnly,
   },
   update_series_translation: {
-    description: 'Create or replace the translation of a series in one language. Replaces all three fields, so read the current values with list_series_translations first and send back the ones to keep. Edit the Romanian text with update_series instead; when a Romanian field changes later, automatic translation (if enabled) overwrites that field here, so update the Romanian text first.',
+    description: 'Create the translation of a series in one language, or update fields of it. Only the provided fields are changed (at least one). Edit the Romanian text with update_series instead; when a Romanian field changes later, automatic translation (if enabled) overwrites that field here, so update the Romanian text first.',
     input: {
       id: z.string().uuid().describe('Series ID (from list_series)'),
-      locale: z.string().min(1).describe('Language code configured in the admin, e.g. "en"; not the Romanian default'),
-      name: z.string().nullable().describe(`Translated name (max ${SERIES_NAME_MAX} characters), or null to show the Romanian one`),
-      description: z.string().nullable().describe(`Translated description — supports Markdown (max ${SERIES_DESCRIPTION_MAX} characters), or null to show the Romanian one`),
-      ctaText: z.string().nullable().describe(`Translated button label (max ${SERIES_CTA_MAX} characters; requires the series to have a link), or null to show the Romanian one`),
+      locale: z.string().min(1).refine(v => v !== '.' && v !== '..', 'invalid locale').describe('Language code configured in the admin, e.g. "en"; not the Romanian default'),
+      name: z.string().nullable().optional().describe(`Translated name (max ${SERIES_NAME_MAX} characters), or null to show the Romanian one`),
+      description: z.string().nullable().optional().describe(`Translated description — supports Markdown (max ${SERIES_DESCRIPTION_MAX} characters), or null to show the Romanian one`),
+      ctaText: z.string().nullable().optional().describe(`Translated button label (max ${SERIES_CTA_MAX} characters; requires the series to have a link, and is shown only when the Romanian ctaText is set too), or null to show the Romanian one`),
     },
     annotations: { readOnlyHint: false, idempotentHint: true },
   },

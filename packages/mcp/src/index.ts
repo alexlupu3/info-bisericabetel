@@ -183,7 +183,7 @@ const handlers: ToolHandlers = {
 
   update_series_translation: async ({ id, locale, ...fields }) =>
     passThrough(await apiFetch(`/admin/series/${encodeURIComponent(id)}/translations/${encodeURIComponent(locale)}`, {
-      method: 'PUT',
+      method: 'PATCH',
       body: JSON.stringify(fields),
     })),
 
