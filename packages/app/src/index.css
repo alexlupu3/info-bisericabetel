@@ -1312,6 +1312,15 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):focus, text
   max-height: var(--available-height);
   overflow-y: auto;
 }
+/* A short fade from the trigger's side. Closed content stays mounted until the exit ends. */
+@media (prefers-reduced-motion: no-preference) {
+  .ui-popup {
+    transform-origin: var(--transform-origin);
+    transition: opacity 150ms ease-out, scale 150ms ease-out;
+  }
+  .ui-popup:is([data-starting-style], [data-ending-style]) { opacity: 0; scale: 0.97; }
+  .ui-popup[data-ending-style] { transition-duration: 100ms; pointer-events: none; }
+}
 .ui-option { cursor: pointer; }
 .ui-option[data-highlighted] { background: var(--surface-2); }
 .ui-option[data-selected] { box-shadow: inset 3px 0 0 var(--accent-ring); }
