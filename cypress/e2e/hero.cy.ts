@@ -19,6 +19,7 @@ function visit(path: string, theme: 'light' | 'dark' = 'light') {
     win.localStorage.setItem('theme', theme)
   } })
   cy.get('[data-testid="content-empty"]').should('exist')
+  cy.get('footer li').should('exist')   // the sites load on their own request
 }
 
 /** The drawn letters (not just their box) stay on one line inside the page column. */

@@ -210,6 +210,11 @@ describe('Admin — Analytics dashboard', () => {
     it(`chart layers are theme tokens that stand out from the dialog in ${theme}`, () => {
       cy.wait(['@overview', '@items'])
       cy.document().then(doc => { doc.documentElement.dataset.theme = theme })
+      cy.get('[data-testid="item-open-item-1"]').click()
+      cy.get('[data-testid="item-daily-modal"] .recharts-area-curve').should($curves => {
+        const strokes = Array.from($curves, c => c.getAttribute('stroke'))
+        expect(strokes).to.deep.equal(['var(--chart-1)', 'var(--chart-2)'])
+      })
       cy.get('html').should($html => {
         const token = (name: string) => getComputedStyle($html[0]).getPropertyValue(name).trim()
         const colors = [1, 2, 3, 4, 5, 6, 7].map(n => token(`--chart-${n}`))
