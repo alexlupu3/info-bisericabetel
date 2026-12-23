@@ -293,6 +293,8 @@ function Toolbar({ editor }: { editor: Editor }) {
       bold: e.isActive('bold'),
       italic: e.isActive('italic'),
       level: (LEVELS.find(l => e.isActive('heading', { level: l })) ?? 0) as Level | 0,
+      // Nothing is marked then, or choosing "Text normal" would count as no change.
+      mixed: !e.isActive('heading') && !e.isActive('paragraph'),
       bullet: e.isActive('bulletList'),
       ordered: e.isActive('orderedList'),
       quote: e.isActive('blockquote'),
@@ -313,6 +315,7 @@ function Toolbar({ editor }: { editor: Editor }) {
       <HeadingMenu
         editor={editor}
         level={state.level}
+        mixed={state.mixed}
         onPick={level => (level ? chain().setHeading({ level }).run() : chain().setParagraph().run())}
       />
       <Separator />
@@ -345,7 +348,12 @@ const BLOCK_LABEL: Record<Level | 0, string> = {
 }
 
 /** Block style picker: normal text or one of the six heading levels, each previewed in its style. */
-function HeadingMenu({ editor, level, onPick }: { editor: Editor; level: Level | 0; onPick: (level: Level | 0) => void }) {
+function HeadingMenu({ editor, level, mixed, onPick }: {
+  editor: Editor; level: Level | 0
+  /** The selection holds more than one style. */
+  mixed: boolean
+  onPick: (level: Level | 0) => void
+}) {
   // After a choice the caret goes back to the text; after Esc, focus goes to the menu button.
   const picked = useRef(false)
   return (
@@ -361,7 +369,7 @@ function HeadingMenu({ editor, level, onPick }: { editor: Editor; level: Level |
       </Tooltip>
       <MenuContent wide align="start" aria-label="Stil paragraf"
         finalFocus={() => (picked.current ? editor.view.dom : null)}>
-        <MenuRadioGroup value={String(level)} onValueChange={value => onPick(Number(value) as Level | 0)}>
+        <MenuRadioGroup value={mixed ? '' : String(level)} onValueChange={value => onPick(Number(value) as Level | 0)}>
           {([0, ...LEVELS] as Array<Level | 0>).map(l => (
             <MenuRadioItem key={l} value={String(l)} data-testid={`markdown-heading-option-${l}`}>
               <span className={l ? `markdown-heading-preview markdown-heading-preview-${l}` : undefined}>{BLOCK_LABEL[l]}</span>

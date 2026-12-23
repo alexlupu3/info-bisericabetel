@@ -85,18 +85,23 @@ function Settings({ settings }: { settings: EmailSettings }) {
 
   const update = useMutation({
     mutationFn: api.email.update,
-    onSuccess: next => { qc.setQueryData(SETTINGS, next); setForm(formOf(next)); setError('') },
+    onSuccess: next => { qc.setQueryData(SETTINGS, next); setError('') },
   })
 
   const save = (e: FormEvent) => {
     e.preventDefault()
+    setError('')
     const [apiKey, fromName, fromEmail, replyTo] = [form.apiKey, form.fromName, form.fromEmail, form.replyTo].map(v => v.trim())
     if (!isEmailAddress(fromEmail)) { setError('Adresa expeditorului nu este validă.'); return }
     if (replyTo && !isEmailAddress(replyTo)) { setError('Adresa pentru răspunsuri nu este validă.'); return }
     const body: EmailSettingsInput = { fromName, fromEmail, replyTo: replyTo || null, ...(apiKey && { apiKey }) }
     const wasOn = settings.enabled
     update.mutate(body, {
-      onSuccess: next => toast(wasOn && !next.enabled ? 'Setări salvate. Trimiterea este oprită până la un nou test reușit.' : 'Setări salvate'),
+      onSuccess: next => {
+        // Only here: the switch and "Șterge cheia" keep what is typed but not saved.
+        setForm(formOf(next))
+        toast(wasOn && !next.enabled ? 'Setări salvate. Trimiterea este oprită până la un nou test reușit.' : 'Setări salvate')
+      },
       onError: err => setError(errorText(err)),
     })
   }
@@ -108,7 +113,7 @@ function Settings({ settings }: { settings: EmailSettings }) {
 
   const field = (key: keyof typeof form) => ({
     id: `email-${key}`, 'data-testid': `email-${key}`, value: form[key], className: FIELD, disabled: !settings.encryptionReady,
-    onChange: (e: { target: { value: string } }) => setForm(f => ({ ...f, [key]: e.target.value })),
+    onChange: (e: { target: { value: string } }) => { setError(''); setForm(f => ({ ...f, [key]: e.target.value })) },
   })
 
   return (<>

@@ -88,4 +88,13 @@ describe('Set password page', () => {
     byId('set-password-login').click()
     byId('login-form').should('be.visible')
   })
+
+  it('from an expired link, a new one can be asked for while someone else is signed in', () => {
+    signedOut()
+    cy.intercept('GET', '/api/auth/me', adminUser())
+    cy.intercept('POST', '/api/auth/reset-password/check', { statusCode: 400, body: { error: 'invalid_token' } })
+    cy.visit(LINK, { onBeforeLoad(win) { win.localStorage.setItem('betel-admin-token', ADMIN_TOKEN) } })
+    byId('set-password-request').click()
+    byId('forgot-form').should('be.visible')
+  })
 })

@@ -70,6 +70,19 @@ describe('Email page', () => {
     cy.location('pathname').should('eq', '/admin/users')
   })
 
+  it('turning email off keeps what is typed; an error goes away with the next edit', () => {
+    open({ ...TESTED, enabled: true })
+    byId('email-fromEmail').clear().type('noreply@')
+    cy.contains('button', 'Salvează').click()
+    cy.contains('Adresa expeditorului nu este validă.').should('be.visible')
+    byId('email-fromEmail').type('example.org')
+    cy.contains('Adresa expeditorului nu este validă.').should('not.exist')
+    byId('email-enabled').click()
+    cy.wait('@save').its('request.body').should('deep.equal', { enabled: false })
+    byId('email-enabled').should('have.attr', 'aria-checked', 'false')
+    byId('email-fromEmail').should('have.value', 'noreply@example.org')
+  })
+
   it('says what is missing when a key cannot be stored or read', () => {
     open({ ...EMPTY, encryptionReady: false })
     byId('email-no-encryption').should('contain', 'EMAIL_SETTINGS_KEY')
