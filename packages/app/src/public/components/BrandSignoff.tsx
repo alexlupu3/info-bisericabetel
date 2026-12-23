@@ -13,7 +13,7 @@ export default function BrandSignoff() {
   const website = seoNames().orgWebsite ?? 'https://bisericabetel.com'
   return (
     <div className="theme-divider" data-testid="brand-signoff">
-      <div className="max-w-4xl mx-auto w-full px-5 pt-12 pb-6 text-center">
+      <div className="max-w-4xl mx-auto w-full px-5 pt-12 pb-6">
         <img src="/icons/favicon-dark.svg" alt="" width={40} height={40} className="mb-3 betel-logo betel-logo-sm" />
         <p className="text-2xl leading-none">
           <span className="betel-title-bold">BISERICA</span><span className="betel-title-condensed">BETEL</span>

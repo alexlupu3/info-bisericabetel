@@ -79,6 +79,24 @@ describe('Public hero', () => {
     })
   }
 
+  for (const theme of ['light', 'dark'] as const) {
+    it(`the empty state and the footer clear 4.5:1, with 44 px footer buttons, in ${theme} mode`, () => {
+      visit('/centru', theme)
+      cy.get('[data-testid="content-empty"] p, footer p, footer li span:not([aria-hidden]), footer li a').should($all => {
+        expect($all.length).to.be.at.least(5)
+        for (const el of Array.from($all)) {
+          expect(getComputedStyle(el).opacity).to.eq('1')
+          const page = getComputedStyle(el.ownerDocument.body).backgroundColor
+          expect(contrastRatio(hex(getComputedStyle(el).color), hex(page)), el.textContent ?? '').to.be.at.least(4.5)
+        }
+      })
+      cy.get('footer button').should('have.length', 2).each($b => {
+        expect($b[0].getBoundingClientRect().height).to.be.at.least(44)
+        expect($b[0].getBoundingClientRect().width).to.be.at.least(44)
+      })
+    })
+  }
+
   it('the site switcher names the current site on a block at least 44 px tall', () => {
     for (const width of [320, 1280]) {
       cy.viewport(width, 800)
@@ -95,8 +113,8 @@ describe('Public hero', () => {
     }
   })
 
-  it('the server snapshot draws the hero at the same size, so nothing moves when the app starts', () => {
-    const boxes = (doc: Document) => ['header', 'header img', '.betel-switcher', 'h1', 'header p', '.betel-website-link'].map(sel => {
+  it('the server snapshot draws the hero, empty state and footer at the same size, so nothing moves when the app starts', () => {
+    const boxes = (doc: Document) => ['header', 'header img', '.betel-switcher', 'h1', 'header p', '.betel-website-link', 'main', 'main p', 'footer', 'footer li'].map(sel => {
       const r = doc.querySelector(sel)!.getBoundingClientRect()
       return `${sel} ${[r.x, r.y, r.width, r.height].map(n => Math.round(n)).join(' ')}`
     })

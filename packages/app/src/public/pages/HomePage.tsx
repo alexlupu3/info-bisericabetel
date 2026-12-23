@@ -150,13 +150,13 @@ function EmptyState({ siteName }: { siteName: string | null }) {
   const { t } = useLanguage()
   return (
     <div className="flex flex-col items-start gap-3" data-testid="content-empty">
-      <span className="block w-6 h-px bg-(--accent-ink)" aria-hidden="true" />
-      <p className="font-content text-sm text-(--muted) leading-relaxed">
+      <span className="block w-8 h-[3px] mb-2 bg-(--accent-ink)" aria-hidden="true" />
+      <p className="font-content text-lg text-(--text) leading-relaxed">
         {siteName
           ? t(UI_KEYS.CONTENT_EMPTY_WITH_SITE, UI_DEFAULTS[UI_KEYS.CONTENT_EMPTY_WITH_SITE], { siteName })
           : t(UI_KEYS.CONTENT_EMPTY_NO_SITE, UI_DEFAULTS[UI_KEYS.CONTENT_EMPTY_NO_SITE])}
       </p>
-      <p className="font-content text-xs text-(--muted) opacity-60">
+      <p className="font-content text-sm text-(--muted) leading-relaxed">
         {t(UI_KEYS.CONTENT_EMPTY_HINT, UI_DEFAULTS[UI_KEYS.CONTENT_EMPTY_HINT])}
       </p>
     </div>

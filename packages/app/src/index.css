@@ -542,6 +542,7 @@
   }
   .betel-logo-sm {
     height: 2.5rem;
+    margin-left: -0.34rem;
   }
 
   @media (prefers-color-scheme: dark) {

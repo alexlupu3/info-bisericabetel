@@ -12,11 +12,11 @@ export default function PublicFooter({ sites }: { sites: Site[] }) {
     <footer className="theme-divider">
       <div className="max-w-4xl mx-auto w-full px-5 py-6">
         <SiteAddressList sites={sites} />
-        <div className="flex items-center justify-between">
-          <p className="text-[10px] tracking-widest uppercase text-(--muted) font-content">
+        <div className="flex items-center justify-between gap-4 min-h-11">
+          <p className="text-balance text-[11px] tracking-wider uppercase text-(--muted) font-content">
             {`© ${new Date().getFullYear()} ${t(UI_KEYS.FOOTER_COPYRIGHT, UI_DEFAULTS[UI_KEYS.FOOTER_COPYRIGHT])}`}
           </p>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center -mr-3.5">
             <LanguageSwitcher />
             <ThemeToggle theme={theme} onToggle={toggle} />
           </div>
@@ -33,10 +33,10 @@ function ThemeToggle({ theme, onToggle }: { theme: 'light' | 'dark'; onToggle: (
       onClick={onToggle}
       data-testid="theme-toggle"
       aria-label={theme === 'dark' ? t(UI_KEYS.THEME_LIGHT, UI_DEFAULTS[UI_KEYS.THEME_LIGHT]) : t(UI_KEYS.THEME_DARK, UI_DEFAULTS[UI_KEYS.THEME_DARK])}
-      className="text-(--muted) hover:text-(--text) transition-colors duration-200"
+      className="inline-flex items-center justify-center min-w-11 min-h-11 text-(--muted) hover:text-(--text) transition-colors duration-200"
     >
       {theme === 'dark' ? (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="5" />
           <line x1="12" y1="1" x2="12" y2="3" />
           <line x1="12" y1="21" x2="12" y2="23" />
@@ -48,7 +48,7 @@ function ThemeToggle({ theme, onToggle }: { theme: 'light' | 'dark'; onToggle: (
           <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
         </svg>
       ) : (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
         </svg>
       )}

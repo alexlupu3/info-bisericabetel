@@ -306,7 +306,9 @@ function renderFeed(ctx: RenderContext): string {
     const text = model.site
       ? UI_DEFAULTS['content.empty.withSite'].replaceAll('{siteName}', model.site.name)
       : UI_DEFAULTS['content.empty.noSite']
-    return `<p class="font-content text-sm text-(--muted) leading-relaxed">${escapeHtml(text)}</p>`
+    return `<div class="flex flex-col items-start gap-3"><span class="accent-scope block w-8 h-[3px] mb-2 bg-(--accent-ink)" style="${escapeHtml(accentShadeStyle(ctx.accent))}" aria-hidden="true"></span>`
+      + `<p class="font-content text-lg text-(--text) leading-relaxed">${escapeHtml(text)}</p>`
+      + `<p class="font-content text-sm text-(--muted) leading-relaxed">${escapeHtml(UI_DEFAULTS['content.empty.hint'])}</p></div>`
   }
   const blocks = groupFeed(model.items).map((block, i, all) => {
     const apart = i > 0 && (block.kind === 'group' || all[i - 1].kind === 'group')
@@ -344,7 +346,7 @@ function websiteLink(model: PageModel, size: string): string {
 
 /** Mirror of BrandSignoff.tsx: the brand block above the footer on pages without the hero. */
 function renderBrandSignoff(model: PageModel): string {
-  return `<div class="theme-divider" data-testid="brand-signoff"><div class="max-w-4xl mx-auto w-full px-5 pt-12 pb-6 text-center">`
+  return `<div class="theme-divider" data-testid="brand-signoff"><div class="max-w-4xl mx-auto w-full px-5 pt-12 pb-6">`
     + `<img src="/icons/favicon-dark.svg" alt="" width="40" height="40" class="mb-3 betel-logo betel-logo-sm">`
     + `<p class="text-2xl leading-none"><span class="betel-title-bold">BISERICA</span><span class="betel-title-condensed">BETEL</span></p>`
     + `<p class="mt-2 font-content text-xs text-(--muted) leading-relaxed">${escapeHtml(UI_DEFAULTS['hero.subtitle'])}</p>`
@@ -388,22 +390,25 @@ function renderHeroNav(model: PageModel): string {
 /** One site's name + address line (+ phone and map links when known): the visible Church data. */
 export function renderSiteAddress(site: PublicSite): string {
   const address = siteAddressLine(site)
-  const parts = [`<a href="/${escapeHtml(site.slug)}" class="font-bold text-(--text)">${escapeHtml(site.name)}</a>`]
+  const parts = [
+    `<span class="accent-scope block w-3 h-0.5 shrink-0 bg-(--accent-ink)" style="${escapeHtml(accentShadeStyle(site.accent))}" aria-hidden="true"></span>`,
+    `<a href="/${escapeHtml(site.slug)}" class="font-bold text-(--text)">${escapeHtml(site.name)}</a>`,
+  ]
   if (address) parts.push(`<span>${escapeHtml(address)}</span>`)
   if (site.telephone?.trim()) {
     parts.push(`<a href="${escapeHtml(telHref(site.telephone))}">${escapeHtml(site.telephone.trim())}</a>`)
   }
   if (hasGeo(site)) parts.push(`<a href="${escapeHtml(siteMapUrl(site))}">Google Maps</a>`)
-  return `<li class="flex flex-wrap gap-x-2">${parts.join(' · ')}</li>`
+  return `<li class="flex flex-wrap items-center gap-x-2 gap-y-0.5">${parts.join(' ')}</li>`
 }
 
 function renderFooter(model: PageModel, footerSites: PublicSite[]): string {
   const year = new Date().getFullYear()
   return `<footer class="theme-divider"><div class="max-w-4xl mx-auto w-full px-5 py-6">`
     + (footerSites.length > 0
-      ? `<ul class="mb-4 space-y-1 text-[10px] tracking-widest uppercase text-(--muted) font-content">${footerSites.map(renderSiteAddress).join('')}</ul>`
+      ? `<ul class="mb-4 space-y-2 text-[11px] tracking-wider uppercase text-(--muted) font-content">${footerSites.map(renderSiteAddress).join('')}</ul>`
       : '')
-    + `<p class="text-[10px] tracking-widest uppercase text-(--muted) font-content">© ${year} ${escapeHtml(UI_DEFAULTS['footer.copyright'])}</p>`
+    + `<div class="flex items-center min-h-11"><p class="text-balance text-[11px] tracking-wider uppercase text-(--muted) font-content">© ${year} ${escapeHtml(UI_DEFAULTS['footer.copyright'])}</p></div>`
     + `</div></footer>`
 }
 
