@@ -25,12 +25,12 @@ ${after.map(t => p(escapeHtml(t))).join('\n')}
 }
 
 export const testEmail = (): EmailContent =>
-  render('Test: emailurile funcționează', ['Acesta este un email de test trimis din Betel Admin.'])
+  render('Test: emailurile funcționează', ['Acesta este un email de test trimis din Betel Info Hub.'])
 
 export const resetEmail = ({ email, url }: { email: string; url: string }): EmailContent =>
   render(
-    'Resetează parola pentru Betel Admin',
-    [`Am primit o cerere de resetare a parolei pentru contul ${email}. Alege o parolă nouă:`],
+    'Resetează parola pentru Betel Info Hub',
+    [`Am primit o cerere de resetare a parolei pentru contul de administrator Betel Info Hub cu adresa ${email}. Alege o parolă nouă:`],
     { label: 'Resetează parola', url },
     ['Linkul este valabil o oră și poate fi folosit o singură dată.',
       'Dacă nu ai cerut tu resetarea, ignoră acest email; parola ta rămâne neschimbată.'],
@@ -38,8 +38,9 @@ export const resetEmail = ({ email, url }: { email: string; url: string }): Emai
 
 export const inviteEmail = ({ email, url }: { email: string; url: string }): EmailContent =>
   render(
-    'Invitație în Betel Admin',
-    [`Ți-a fost creat un cont de administrator cu adresa ${email}. Alege-ți parola:`],
+    'Invitație: administrator Betel Info Hub',
+    ['Ai primit o invitație de a deveni administrator al Betel Info Hub.',
+      `Contul tău folosește adresa ${email}. Alege-ți parola pentru a-l activa:`],
     { label: 'Activează contul', url },
     ['Linkul este valabil 7 zile și poate fi folosit o singură dată.',
       'Dacă nu te așteptai la această invitație, ignoră acest email.'],

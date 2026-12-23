@@ -131,7 +131,7 @@ function Settings({ settings }: { settings: EmailSettings }) {
         <div className="space-y-4">
           <div>
             <FieldLabel htmlFor="email-fromName">Nume</FieldLabel>
-            <input {...field('fromName')} required maxLength={100} placeholder="ex. Betel Admin" />
+            <input {...field('fromName')} required maxLength={100} placeholder="ex. Betel Info Hub" />
           </div>
           <div>
             <FieldLabel htmlFor="email-fromEmail">Adresă</FieldLabel>
