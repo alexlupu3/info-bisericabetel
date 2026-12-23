@@ -6,6 +6,7 @@ import { Placeholder } from '@tiptap/extensions'
 import {
   Bold, Check, ChevronDown, Italic, Link2, List, ListOrdered, Quote, Redo2, Undo2, X,
 } from 'lucide-react'
+import { Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from '../../../ui/Menu'
 import { Tooltip } from '../../../ui/Tooltip'
 
 /**
@@ -310,6 +311,7 @@ function Toolbar({ editor }: { editor: Editor }) {
       <ToolButton label="Cursiv (Ctrl+I)" active={state.italic} onClick={() => chain().toggleItalic().run()}><Italic size={15} /></ToolButton>
       <Separator />
       <HeadingMenu
+        editor={editor}
         level={state.level}
         onPick={level => (level ? chain().setHeading({ level }).run() : chain().setParagraph().run())}
       />
@@ -343,55 +345,31 @@ const BLOCK_LABEL: Record<Level | 0, string> = {
 }
 
 /** Block style picker: normal text or one of the six heading levels, each previewed in its style. */
-function HeadingMenu({ level, onPick }: { level: Level | 0; onPick: (level: Level | 0) => void }) {
-  const [open, setOpen] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false) }
-    // Focus stays in the editor while the menu is open, so Esc is caught before it reaches
-    // the dialog (which would otherwise close).
-    const escape = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      e.preventDefault()
-      e.stopPropagation()
-      setOpen(false)
-    }
-    document.addEventListener('mousedown', close)
-    document.addEventListener('keydown', escape, true)
-    return () => {
-      document.removeEventListener('mousedown', close)
-      document.removeEventListener('keydown', escape, true)
-    }
-  }, [open])
-  const pick = (l: Level | 0) => { setOpen(false); onPick(l) }
+function HeadingMenu({ editor, level, onPick }: { editor: Editor; level: Level | 0; onPick: (level: Level | 0) => void }) {
+  // After a choice the caret goes back to the text; after Esc, focus goes to the menu button.
+  const picked = useRef(false)
   return (
-    <div ref={root} className="relative">
+    <Menu onOpenChange={(_open, { reason }) => { picked.current = reason === 'item-press' }}>
       <Tooltip label="Stil paragraf">
-        <button type="button" aria-haspopup="true" aria-expanded={open}
-          onMouseDown={e => e.preventDefault()}
-          onClick={() => setOpen(o => !o)}
-          data-testid="markdown-heading-menu"
-          className={`h-7 min-w-26 inline-flex items-center justify-between gap-1 px-2 text-xs font-content transition-colors ${
-            open || level ? 'bg-(--surface-3) text-(--text)' : 'text-(--muted) hover:text-(--text) hover:bg-(--surface-3)'}`}>
+        <MenuTrigger data-testid="markdown-heading-menu"
+          className={`h-7 min-w-26 inline-flex items-center justify-between gap-1 px-2 text-xs font-content transition-colors
+            aria-expanded:bg-(--surface-3) aria-expanded:text-(--text) ${
+            level ? 'bg-(--surface-3) text-(--text)' : 'text-(--muted) hover:text-(--text) hover:bg-(--surface-3)'}`}>
           {BLOCK_LABEL[level]}
           <ChevronDown size={13} aria-hidden="true" />
-        </button>
+        </MenuTrigger>
       </Tooltip>
-      {open && (
-        <div className="absolute left-0 top-full mt-1 z-20 w-48 py-1 bg-(--surface-3) theme-shadow-3" role="group" aria-label="Stil paragraf">
+      <MenuContent wide align="start" aria-label="Stil paragraf"
+        finalFocus={() => (picked.current ? editor.view.dom : null)}>
+        <MenuRadioGroup value={String(level)} onValueChange={value => onPick(Number(value) as Level | 0)}>
           {([0, ...LEVELS] as Array<Level | 0>).map(l => (
-            <button key={l} type="button" onMouseDown={e => e.preventDefault()} onClick={() => pick(l)}
-              aria-pressed={l === level}
-              data-testid={`markdown-heading-option-${l}`}
-              className={`markdown-heading-option block w-full text-left px-3 py-1.5 transition-colors hover:bg-(--surface-2) ${
-                l === level ? 'shadow-[inset_3px_0_0_var(--accent)] text-(--text)' : 'text-(--muted)'}`}>
-              <span className={l ? `markdown-heading-preview markdown-heading-preview-${l}` : 'font-content text-sm'}>{BLOCK_LABEL[l]}</span>
-            </button>
+            <MenuRadioItem key={l} value={String(l)} data-testid={`markdown-heading-option-${l}`}>
+              <span className={l ? `markdown-heading-preview markdown-heading-preview-${l}` : undefined}>{BLOCK_LABEL[l]}</span>
+            </MenuRadioItem>
           ))}
-        </div>
-      )}
-    </div>
+        </MenuRadioGroup>
+      </MenuContent>
+    </Menu>
   )
 }
 

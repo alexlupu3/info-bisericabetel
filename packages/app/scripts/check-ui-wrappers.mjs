@@ -13,10 +13,7 @@ const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const ROLES = 'menu|menuitem|listbox|option|switch|tooltip|combobox'
 
 /** Roles a file may still write. The check fails once an entry is no longer needed. */
-const EXCEPTIONS = [
-  // Remove when spec 11 ships: it moves the series list to the shared Menu.
-  { file: 'src/admin/components/series/SeriesPicker.tsx', roles: ['listbox', 'option'] },
-]
+const EXCEPTIONS = []
 
 const IMPORT = /['"]@ui-sdk\/[^'"]*['"]/g
 // role="menu", role={'menu'}, role={open ? 'menu' : undefined}, { role: 'menu' }

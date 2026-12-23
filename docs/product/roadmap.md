@@ -47,9 +47,9 @@ Nine specs (eight shipped) for parallel implementation; ownership, reserved IDs 
 - ~~**Section preview on phones**~~ **[done — 2026-11-04]** — long groups collapse into a swipeable deck of 2 preview tiles with "see all" and a floating "show less" on phones; item counts in group headings; admin pins choose the cards in front. Reworked 2026-11-05 after user testing (two-tile swipeable deck instead of a fanned hand of 3, per-group opt-out; 2026-11-06 swipe moves one card between two piles). FR-096–FR-104, FR-115, ADR-026, BR-055–BR-059, migrations `0015`, `0016`. Follow-ups not scheduled: MCP pinning, expand/collapse analytics.
 - ~~**Admin sidebar and content dialog**~~ **[done — 2026-11-04]** — grouped, role-aware sidebar (icon rail on desktop, FAB drawer on phones) replacing the top bar; item and group create/edit in accessible modal dialogs with leave-page protection. FR-105–FR-114, ADR-027, BR-060. Follow-ups not scheduled: remove the legacy `/admin/groups` route, replace `UnsavedChangesProvider` with `useBlocker` if the app moves to a data router.
 
-### Shared UI components and design pass [specified — 2026-12-23]
+### Shared UI components and design pass [done — 2026-12-23]
 Follows the ui-sdk foundation (ADR-035). Order and working rules in [`specs/README.md`](specs/README.md#ui-components-phase-specs-1114).
-- **Phase 3:** ~~shared switch and tooltip~~ **[done — 2026-12-23]** (FR-136, with a lint check against hand-written popups). The remaining hand-written popups (spec 11, FR-135) are still to do, after Phase 4.
+- ~~**Phase 3:** shared switch and tooltip, then the remaining hand-written popups~~ **[done — 2026-12-23]** — FR-136 (with a lint check against hand-written popups), FR-135.
 - ~~**Phase 4:** visual redesign of the public hub, then the admin~~ **[done — 2026-12-23]** — FR-137, FR-138.
 
 ### Series (Serii) [stages 1 + 2 done — 2026-12-03]

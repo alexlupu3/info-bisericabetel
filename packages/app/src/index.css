@@ -1323,7 +1323,8 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):focus, text
 }
 .ui-option { cursor: pointer; }
 .ui-option[data-highlighted] { background: var(--surface-2); }
-.ui-option[data-selected] { box-shadow: inset 3px 0 0 var(--accent-ring); }
+.ui-option[data-disabled] { cursor: default; color: var(--muted); }
+.ui-option:is([data-selected], [data-checked]) { box-shadow: inset 3px 0 0 var(--accent-ring); }
 /* Options fill the popup edge to edge, so an outer ring would be clipped. */
 :root .ui-option:focus-visible { outline-offset: -2px; }
 /* The popup only holds focus until an option takes it; the options show where the user is. */

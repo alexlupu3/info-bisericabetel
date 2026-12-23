@@ -1,7 +1,7 @@
 /// <reference types="cypress" />
 import { pressKey } from '../support/keyboard'
 
-// FR-133: menus and the site switcher work from the keyboard and give focus back.
+// FR-133, FR-135: menus and the site switcher work from the keyboard and give focus back.
 
 const SITES = [
   { slug: 'nord', name: 'Nord', accent: '#17d3c3' },
@@ -102,26 +102,133 @@ describe('Content page menus by keyboard', () => {
     byId('group-menu-trigger-g').should('have.focus')
   })
 
-  it('Escape handled by a ui-sdk control inside a dialog leaves the dialog open; the next one closes it', () => {
-    byId('item-menu-trigger-a').click()
-    byId('item-menu-edit-a').click()
-    // No dialog holds a ui-sdk popup yet, so a field stands in for one.
-    byId('create-title-input').should('have.focus').then($input => {
-      $input.attr('data-slot', 'select-content')
-      $input[0].addEventListener('keydown', e => e.preventDefault(), { once: true })
-    })
-    pressKey('Escape')
-    cy.wait(200)
-    cy.get('dialog[open]').should('exist')
-    pressKey('Escape')
-    cy.get('dialog[open]').should('not.exist')
-  })
-
   it('Escape in the Markdown editor closes the dialog', () => {
     byId('item-menu-trigger-a').click()
     byId('item-menu-edit-a').click()
     cy.get('dialog[open] .markdown-editor-content').first().click().should('have.focus')
     pressKey('Escape')
     cy.get('dialog[open]').should('not.exist')
+  })
+})
+
+describe('Menus inside a dialog by keyboard', () => {
+  const series = (id: string, name: string, state = 'published') => ({
+    id, slug: id, name, description: '', coverImage: null, link: null, ctaText: null, state,
+    firstPublishedAt: null, createdAt: '', updatedAt: '', itemCount: 0, upcomingCount: 0, assignmentCount: 0,
+  })
+  const item = {
+    id: 'a', type: 'card', state: 'draft', sites: [], exclusiveSite: null, orderPosition: 0,
+    groupId: null, groupTitle: null, pinnedInGroup: false, expiresAt: null, createdAt: '', updatedAt: '',
+    data: { title: 'Concert', description: 'Despre seara de colinde' }, seriesIds: [],
+  }
+  const openForm = (list: unknown[]) => {
+    cy.intercept('GET', '/api/auth/me', { id: 'u1', email: 'a@example.com', role: 'admin', mustChangePassword: false })
+    cy.intercept('GET', '/api/admin/content', { items: [item] })
+    cy.intercept('GET', '/api/admin/groups', { groups: [] })
+    cy.intercept('GET', '/api/admin/series', { series: list }).as('series')
+    cy.intercept('GET', '/api/sites', { sites: SITES })
+    cy.visit('/admin/', { onBeforeLoad(win) { win.localStorage.setItem('betel-admin-token', 'token') } })
+    byId('content-name-a').click()
+    cy.wait('@series')
+    byId('create-title-input').should('have.focus')
+  }
+  // Leaves no unsaved form behind: the browser's leave-page prompt would hang the next test.
+  const discard = () => {
+    pressKey('Escape')
+    byId('discard-confirm-discard').click()
+    cy.get('dialog[open]').should('not.exist')
+  }
+
+  it('series: Escape closes only the list; the next one closes the dialog', () => {
+    openForm([series('girls', 'Girls Gathering'), series('yp', 'Young Professionals', 'draft')])
+    byId('series-add-btn').should('have.attr', 'aria-haspopup', 'menu').focus()
+    pressKey('ArrowDown')
+    byId('series-option-girls').should('have.focus').and('have.attr', 'role', 'menuitem')
+    waitForList()
+    pressKey('End')
+    byId('series-option-yp').should('have.focus').and('have.text', 'Young Professionals (ciornă)')
+    pressKey('Escape')
+    byId('series-options').should('not.exist')
+    byId('series-add-btn').should('have.focus')
+    cy.get('dialog[open]').should('exist')
+    cy.get('[data-testid^="series-chip-"]').should('not.exist')
+    pressKey('Escape')
+    cy.get('dialog[open]').should('not.exist')
+  })
+
+  it('series: focus follows adding and removing', () => {
+    openForm([series('girls', 'Girls Gathering'), series('familii', 'Familii'), series('yp', 'Young Professionals')])
+    byId('series-add-btn').focus()
+    pressKey('Enter')
+    byId('series-option-girls').should('have.focus')
+    waitForList()
+    pressKey('Enter')
+    byId('series-chip-girls').should('exist')
+    byId('series-options').should('not.exist')
+    byId('series-add-btn').should('have.focus')
+
+    // The second series is the last one allowed: the add button goes away.
+    pressKey('Space')
+    byId('series-option-familii').should('have.focus')
+    waitForList()
+    pressKey('ArrowDown')
+    byId('series-option-yp').should('have.focus')
+    pressKey('Enter')
+    byId('series-add-btn').should('not.exist')
+    cy.get('[role="menu"]').should('not.exist')
+    byId('series-chip-remove-yp').should('have.focus')
+
+    pressKey('Enter')
+    byId('series-chip-yp').should('not.exist')
+    byId('series-add-btn').should('have.focus')
+    discard()
+  })
+
+  it('series: an empty list says so in an item that takes focus', () => {
+    openForm([])
+    byId('series-add-btn').focus()
+    pressKey('Enter')
+    cy.focused().should('have.text', 'Nicio serie creată încă.').and('have.attr', 'aria-disabled', 'true')
+    waitForList()
+    pressKey('Escape')
+    byId('series-add-btn').should('have.focus')
+  })
+
+  it('heading: marks the current style, returns to the text with the selection kept; Escape returns to the button', () => {
+    openForm([])
+    const text = () => cy.get('dialog[open] .markdown-editor-content')
+    const selected = () => cy.window().then(win => win.getSelection()!.toString())
+    // The sticky toolbar can cover the field's middle, where Cypress would click.
+    text().focus().type('{selectall}', { force: true })
+    selected().should('eq', 'Despre seara de colinde')
+
+    byId('markdown-heading-menu').focus()
+    pressKey('Enter')
+    byId('markdown-heading-option-0').should('have.focus').and('have.attr', 'aria-checked', 'true')
+    cy.get('[role="menuitemradio"][aria-checked="true"]').should('have.length', 1)
+    waitForList()
+    pressKey('Escape')
+    cy.get('[role="menu"]').should('not.exist')
+    byId('markdown-heading-menu').should('have.focus')
+    cy.get('dialog[open]').should('exist')
+
+    pressKey('Enter')
+    byId('markdown-heading-option-0').should('have.focus')
+    waitForList()
+    pressKey('ArrowDown')
+    pressKey('ArrowDown')
+    byId('markdown-heading-option-2').should('have.focus')
+    pressKey('Enter')
+    cy.get('[role="menu"]').should('not.exist')
+    text().should('have.focus').find('h2').should('have.text', 'Despre seara de colinde')
+    selected().should('eq', 'Despre seara de colinde')
+    byId('markdown-heading-menu').should('have.text', 'Titlu 2')
+
+    // Choosing the style it already has changes nothing and still goes back to the text.
+    byId('markdown-heading-menu').click()
+    byId('markdown-heading-option-2').should('have.attr', 'aria-checked', 'true').click()
+    cy.get('[role="menu"]').should('not.exist')
+    text().should('have.focus').find('h2').should('exist')
+    discard()
   })
 })

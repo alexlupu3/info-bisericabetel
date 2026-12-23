@@ -18,7 +18,7 @@ Specs live in this folder until they are implemented. Each spec proposes its edi
 | 8 | ~~08-section-preview.md~~ **shipped 2026-11-04** (spec removed; see git history) — phones: long groups collapse into a swipeable deck of 2 preview tiles with "see all" (reworked 2026-11-05); group item counts; admin pins for the deck; per-group opt-out | Public group rendering (phone), group-item pin | FR-096 – FR-104, FR-115 | ADR-026 (Accepted) | `0015_content_pinned_in_group.sql`, `0016_group_section_preview.sql` (shipped) |
 | 9 | ~~09-admin-sidebar-and-create-modal.md~~ **shipped 2026-11-04** (spec removed; see git history) — grouped, role-aware admin sidebar (rail on desktop, FAB drawer on phones) and item/group create/edit in modal dialogs | Admin shell / navigation, admin dialogs | FR-105 – FR-114 | ADR-027 (Accepted) | none |
 | 10 | ~~10-series.md~~ **shipped 2026-12-03** (spec removed; see git history) — Series: site-independent labels for ministries (Mom to Mom, Girls Gathering…) with a public page `/serie/:slug` of every current item (upcoming events first), the series under card titles and in a poster/video collar, `EventSeries` JSON-LD, per-series RSS, MCP | Series (entity, public page, admin assignment chips, public series names and media collar) | FR-116 – FR-130 (FR-130: the admin Markdown editor, ADR-032; FR-131 is admin sessions; FR-132 – FR-134 were released: FR-132 accent shades, FR-133 keyboard popups, FR-134 MCP series tools in PR #36) | ADR-029 (Accepted) | `0017_series.sql` (shipped) |
-| 11 | [11-menu-rollout.md](11-menu-rollout.md) — series picker and editor heading menu on the shared `Menu` | Shared UI components | FR-135 | none | none |
+| 11 | ~~11-menu-rollout.md~~ **shipped 2026-12-23** (spec removed; see git history) — series picker and editor heading menu on the shared `Menu` | Shared UI components | FR-135 | none | none |
 | 12 | ~~12-switch-and-tooltip.md~~ **shipped 2026-12-23** (spec removed; see git history) — `Switch` and `Tooltip` wrappers, lint guard against hand-written popups | Shared UI components | FR-136 | none | none |
 | 13 | ~~13-public-design-pass.md~~ **shipped 2026-12-23** (spec removed; see git history) — visual redesign of the public hub, popup motion | Public look, popup motion | FR-137 | none reserved | none |
 | 14 | ~~14-admin-design-pass.md~~ **shipped 2026-12-23** (spec removed; see git history) — visual redesign of the Content page and forms, Romanian labels | Admin look, admin labels | FR-138 | none reserved | none |
@@ -68,9 +68,7 @@ Server routes outside the SPA that need a service-worker denylist entry (1 adds 
 
 ## UI components phase (specs 11–14)
 
-Follows the accent shades (ADR-034), the React 19 and Tailwind 4 upgrade and the ui-sdk foundation (ADR-035, PR #35). Specs 12, 13 and 14 shipped on 2026-12-23 (FR-136 – FR-138). **Spec 11 remains and runs last**, after them rather than first as planned: it removes the `SeriesPicker.tsx` entry from `EXCEPTIONS` in `packages/app/scripts/check-ui-wrappers.mjs` (the check fails until it does) and reuses the popup motion in `.ui-popup`.
-
-**Before 11 starts:** the site switcher and one row menu should be checked on a real phone, in Safari and with VoiceOver (see `memory/open-questions.md`). It was the agreed condition for rolling ui-sdk out further. Ask the product owner whether it is done.
+Follows the accent shades (ADR-034), the React 19 and Tailwind 4 upgrade and the ui-sdk foundation (ADR-035, PR #35). All four specs shipped on 2026-12-23 (FR-135 – FR-138); the check in `packages/app/scripts/check-ui-wrappers.mjs` has no exceptions left. Still open: the menus have not been checked on a real phone, in Safari or with VoiceOver (`memory/open-questions.md`).
 
 Rules:
 - Import `@ui-sdk/*` only in `packages/app/src/ui/`. Its docs ship in `packages/app/node_modules/@ui-sdk/react/docs/components/`. The version is pinned; upgrading is a separate PR.
@@ -85,6 +83,10 @@ Learned in Phase 2:
 - Test keys with `pressKey()` (`cypress/support/keyboard.ts`); Cypress's own key events are synthetic. A ui-sdk list ignores keys for about 20 ms after opening, so wait briefly first.
 - The full Cypress suite takes about 2 minutes as four parallel `cypress run --spec` processes, against about 5.5 in one.
 - Compare `pnpm build` output before and after. Public entry JavaScript after Phase 2: 211.8 kB gzip; admin chunk: 347.8 kB.
+
+Learned in spec 11:
+- A radio item has no `onSelect`, and choosing the current one changes nothing. Act on the group's `onValueChange`, and read the `item-press` reason in the menu's `onOpenChange` to know that something was chosen.
+- A disabled menu item still takes focus: use one for an empty list, so a screen reader reads it.
 
 Learned in specs 12–14:
 - `.ui-popup` sets its own padding, which overrides padding utilities: pad an inner element.

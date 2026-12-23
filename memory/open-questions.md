@@ -22,7 +22,7 @@ Purpose: track unresolved questions that block product or technical decisions, p
 - None currently.
 
 ## Known Leftovers
-- Site switcher and Content page menus (FR-133, ADR-035) are not yet checked with VoiceOver, on a real phone, or in Safari and Firefox. Status: TO DO.
+- Site switcher, Content page menus (FR-133, ADR-035), series list and paragraph-style menu (FR-135) are not yet checked with VoiceOver, on a real phone, or in Safari and Firefox. Status: TO DO.
 - The switch and tooltips, the public design and the admin list and forms (FR-136 – FR-138) are not yet checked on a real phone, in Safari or with VoiceOver; drag and drop on the new rows is not yet checked by hand. Status: TO DO.
 - Mobile LCP is 3.4–3.6 s against the 2.5 s budget (FR-073) after compression. Not yet tried: loading less JavaScript before the first paint, and `registerSW.js` no longer blocking rendering. Status: TO DO.
 - The collapsed sidebar rail still uses the hand-made `RailTooltip`, not `src/ui/Tooltip` (ADR-035). Status: TO DO.
