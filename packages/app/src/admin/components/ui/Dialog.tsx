@@ -38,6 +38,9 @@ interface DialogProps {
   description?: ReactNode
   layout?: DialogLayout
   kind?: DialogKind
+  /** A warning that needs an answer is an `alertdialog`; name the element that explains it. */
+  role?: 'alertdialog'
+  describedBy?: string
   onRequestClose: (reason: CloseReason) => void
   initialFocusRef?: RefObject<HTMLElement | null>
   /** Element to focus after closing; defaults to the element focused before opening. */
@@ -75,6 +78,8 @@ export default function Dialog({
   description,
   layout = 'centered',
   kind = 'form',
+  role,
+  describedBy,
   onRequestClose,
   initialFocusRef,
   returnFocus,
@@ -155,10 +160,11 @@ export default function Dialog({
       id={id}
       data-testid={testId}
       data-layout={layout}
+      role={role}
       aria-modal="true"
       aria-labelledby={ariaLabel ? undefined : titleId}
       aria-label={ariaLabel}
-      aria-describedby={description ? descId : undefined}
+      aria-describedby={[description && descId, describedBy].filter(Boolean).join(' ') || undefined}
       className={`admin-dialog m-0 p-0 bg-transparent w-full h-full max-w-none max-h-none overflow-hidden
         text-(--text) open:flex ${isDrawer
           ? 'justify-end'

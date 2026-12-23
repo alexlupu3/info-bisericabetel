@@ -204,6 +204,15 @@
     --on-accent: #ffffff;
     /* Resting bottom line of form fields: at least 3:1 on every surface and on --field. */
     --field-edge: #74747e;
+    /* Chart layers, in stacking order: 3:1 or more on every panel surface, neighbours apart for
+       protan and deutan viewers too. The first is the admin accent. */
+    --chart-1: var(--accent);
+    --chart-2: #aa6ecd;
+    --chart-3: #108968;
+    --chart-4: #6a08ba;
+    --chart-5: #f13286;
+    --chart-6: #2a64f8;
+    --chart-7: #892361;
     --bg: #e6e6ea;
     --surface: #ffffff;
     --surface-2: #f4f4f6;
@@ -236,6 +245,12 @@
       --accent: #ff7824;
       --on-accent: #000000;
       --field-edge: #8a8a94;
+      --chart-2: #0196b0;
+      --chart-3: #fe396c;
+      --chart-4: #9079fe;
+      --chart-5: #469a6a;
+      --chart-6: #d351df;
+      --chart-7: #b6753b;
       --bg: #070708;
       --surface: #1f1f23;
       --surface-2: #2a2a30;
@@ -262,6 +277,12 @@
     --accent: #ff7824;
     --on-accent: #000000;
     --field-edge: #8a8a94;
+    --chart-2: #0196b0;
+    --chart-3: #fe396c;
+    --chart-4: #9079fe;
+    --chart-5: #469a6a;
+    --chart-6: #d351df;
+    --chart-7: #b6753b;
     --bg: #070708;
     --surface: #1f1f23;
     --surface-2: #2a2a30;
@@ -1183,6 +1204,8 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):focus, text
   outline: 2px solid var(--accent-ring);
   outline-offset: 2px;
 }
+/* A dialog with nothing to focus yet focuses its content, which is not a control. */
+:root [data-dialog-content]:focus-visible { outline: none; }
 .theme-card.theme-selected { background: var(--surface-2); }
 .theme-overlay { background: var(--surface-3); }
 .theme-shadow-3 { box-shadow: var(--sheen), var(--shadow-3); }

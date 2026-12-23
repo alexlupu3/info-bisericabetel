@@ -144,6 +144,7 @@ export default function AnalyticsPage() {
           itemTitle={selectedItem.title}
           site={siteParam}
           onClose={() => setSelectedItem(null)}
+          returnFocus={() => document.querySelector<HTMLElement>(`[data-testid="item-open-${selectedItem.id}"]`)}
         />
       )}
     </div>

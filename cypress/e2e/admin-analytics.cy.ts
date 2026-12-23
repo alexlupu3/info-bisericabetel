@@ -1,3 +1,7 @@
+import { contrastRatio } from '../../packages/shared/src/accent'
+import { clickBackdrop } from '../support/helpers/admin'
+import { pressKey } from '../support/keyboard'
+
 const ADMIN_URL = '/admin/'
 const mockUser = { id: 'u1', email: 'admin@betel.ro', role: 'admin', mustChangePassword: false }
 const mockToken = 'mock-jwt-token'
@@ -187,10 +191,37 @@ describe('Admin — Analytics dashboard', () => {
     cy.get('[data-testid="items-table"] tbody tr').first().click()
     cy.wait('@itemDaily')
     cy.get('[data-testid="item-daily-modal"]').should('be.visible')
-    // Click the backdrop (the outer div)
-    cy.get('[data-testid="item-daily-modal"]').click({ force: true })
+    clickBackdrop('item-daily-modal')
     cy.get('[data-testid="item-daily-modal"]').should('not.exist')
   })
+
+  it('the item detail is a dialog: opens by keyboard, closes on Escape, gives the focus back', () => {
+    cy.wait(['@overview', '@items'])
+    cy.get('[data-testid="item-open-item-1"]').focus()
+    pressKey('Enter')
+    cy.wait('@itemDaily')
+    cy.get('dialog[open][data-testid="item-daily-modal"]').should('be.visible').find('.recharts-area').should('have.length', 2)
+    pressKey('Escape')
+    cy.get('dialog[open]').should('not.exist')
+    cy.get('[data-testid="item-open-item-1"]').should('have.focus')
+  })
+
+  for (const theme of ['light', 'dark'] as const) {
+    it(`chart layers are theme tokens that stand out from the dialog in ${theme}`, () => {
+      cy.wait(['@overview', '@items'])
+      cy.document().then(doc => { doc.documentElement.dataset.theme = theme })
+      cy.get('html').should($html => {
+        const token = (name: string) => getComputedStyle($html[0]).getPropertyValue(name).trim()
+        const colors = [1, 2, 3, 4, 5, 6, 7].map(n => token(`--chart-${n}`))
+        expect(new Set(colors).size, 'distinct colours').to.eq(7)
+        for (const color of colors) {
+          for (const surface of ['--surface', '--surface-3']) {
+            expect(contrastRatio(color, token(surface)), `${color} on ${surface}`).to.be.at.least(3)
+          }
+        }
+      })
+    })
+  }
 
   it('triggers CSV export request when clicking download on an item row', () => {
     cy.wait(['@overview', '@items'])

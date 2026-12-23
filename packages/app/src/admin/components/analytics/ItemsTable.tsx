@@ -53,7 +53,12 @@ export default function ItemsTable({ items, site, onSelectItem }: Props) {
                   onClick={() => onSelectItem(item.itemId!, item.title)}
                   className="theme-divider hover:bg-(--surface) cursor-pointer transition-colors"
                 >
-                  <td className="px-3 py-2">{item.title}</td>
+                  <td className="px-3 py-2">
+                    {/* The way in by keyboard; its click reaches the row's handler. */}
+                    <button type="button" aria-haspopup="dialog" data-testid={`item-open-${item.itemId}`} className="text-left">
+                      {item.title}
+                    </button>
+                  </td>
                   <td className="px-3 py-2 text-right tabular-nums text-(--muted)">
                     {item.websiteClicks.toLocaleString('ro-RO')}
                   </td>
