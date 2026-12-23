@@ -25,6 +25,8 @@ import ErrorLogsPage from './pages/ErrorLogsPage'
 import AnalyticsPage from './pages/AnalyticsPage'
 import ArchivePage from './pages/ArchivePage'
 import TranslationsPage from './pages/TranslationsPage'
+import SetPasswordPage from './pages/SetPasswordPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import SetupPage from './pages/SetupPage'
 import SqlConsolePage from './pages/SqlConsolePage'
 
@@ -75,6 +77,10 @@ const PAGE_ELEMENTS: Record<NavItemId, ReactNode> = {
 
 function Shell() {
   const { user, loading, offline, retry } = useAuth()
+  const { pathname } = useLocation()
+
+  // Above every sign-in check: the link also works where someone else is signed in.
+  if (/^\/admin\/set-password\/?$/.test(pathname)) return <SetPasswordPage />
 
   if (loading) return <div className="min-h-full flex items-center justify-center">
     <span className="text-(--muted) text-sm font-content">Loading…</span>
@@ -100,6 +106,7 @@ function Shell() {
 
   if (!user) return <Routes>
     <Route path="setup" element={<SetupPage onDone={() => {}} />} />
+    <Route path="forgot-password" element={<ForgotPasswordPage />} />
     <Route path="*" element={<LoginPage />} />
   </Routes>
 

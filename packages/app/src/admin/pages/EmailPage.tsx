@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { isEmailAddress, type EmailErrorKind, type EmailKind, type EmailSettings, type EmailSettingsInput, type EmailTestResult } from '@betel/shared'
+import { isEmailAddress, type EmailKind, type EmailSettings, type EmailSettingsInput, type EmailTestResult } from '@betel/shared'
 import { Switch } from '../../ui/Switch'
 import { api } from '../api/client'
 import { authErrorMessage } from '../auth-messages'
+import { EMAIL_REASONS } from '../labels'
 import { BUTTON_DANGER, BUTTON_PRIMARY, FIELD, FIELD_HINT, FieldLabel } from '../components/ui/form'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -11,16 +12,6 @@ import { useUnsavedChanges } from '../context/UnsavedChangesContext'
 
 const SETTINGS = ['admin-email-settings']
 const LOG = ['admin-email-log']
-
-const REASONS: Record<EmailErrorKind, string> = {
-  invalid_key: 'Cheia API nu este validă sau a fost dezactivată.',
-  ip_blocked: 'Furnizorul blochează adresa IP a serverului. Autorizeaz-o în contul Brevo.',
-  sender_not_verified: 'Domeniul expeditorului nu este verificat la furnizor.',
-  quota: 'Limita de emailuri a contului Brevo a fost atinsă.',
-  rate_limited: 'Furnizorul nu răspunde momentan. Încearcă din nou.',
-  unavailable: 'Furnizorul nu răspunde momentan. Încearcă din nou.',
-  rejected: 'Furnizorul a refuzat mesajul.',
-}
 
 const KINDS: Record<EmailKind, string> = { test: 'Test', reset: 'Resetare parolă', invite: 'Invitație' }
 
@@ -209,7 +200,7 @@ function Sending({ settings, dirty, busy, onToggle }: {
           )}
         </>)}
         {result?.ok === false && (<>
-          <p className="text-(--danger)">{'kind' in result ? REASONS[result.kind] : result.message}</p>
+          <p className="text-(--danger)">{'kind' in result ? EMAIL_REASONS[result.kind] : result.message}</p>
           {'kind' in result && result.detail && <p className="mt-1 text-xs text-(--muted) break-words">{result.detail}</p>}
         </>)}
       </div>
@@ -238,7 +229,7 @@ function RecentMessages() {
               {formatTime(m.createdAt)} ·{' '}
               {m.status === 'sent'
                 ? <span className="text-(--success)">trimis</span>
-                : <span className="text-(--danger)">eșuat: {m.errorKind ? REASONS[m.errorKind] : 'motiv necunoscut'}</span>}
+                : <span className="text-(--danger)">eșuat: {m.errorKind ? EMAIL_REASONS[m.errorKind] : 'motiv necunoscut'}</span>}
             </p>
           </li>
         ))}

@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
+import { api } from '../api/client'
 import { authErrorMessage } from '../auth-messages'
 import { useAuth } from '../context/AuthContext'
 
 export default function LoginPage() {
   const { login } = useAuth()
+  const { data: options } = useQuery({ queryKey: ['auth-options'], queryFn: api.auth.options, retry: false })
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -71,6 +74,14 @@ export default function LoginPage() {
             {busy ? 'Se autentifică…' : 'Autentificare'}
           </button>
         </form>
+
+        {options?.passwordReset && (
+          <p className="mt-6 text-sm font-content text-center">
+            <Link to="/admin/forgot-password" className="underline hover:text-(--accent) transition-colors" data-testid="forgot-link">
+              Ai uitat parola?
+            </Link>
+          </p>
+        )}
 
         <p className="mt-6 text-xs font-content text-(--muted) text-center">
           Prima instalare?{' '}

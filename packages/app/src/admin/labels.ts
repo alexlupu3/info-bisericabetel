@@ -1,3 +1,5 @@
+import type { EmailErrorKind } from '@betel/shared'
+
 /** Romanian names of the stored content states and types. Stored values and the API stay in English. */
 const STATE_LABELS: Record<string, string> = {
   draft: 'Ciornă',
@@ -22,4 +24,15 @@ export function countLabel(n: number, one: string, many: string): string {
   if (n === 1) return `1 ${one}`
   const rest = n % 100
   return n === 0 || (rest >= 1 && rest <= 19) ? `${n} ${many}` : `${n} de ${many}`
+}
+
+/** Why an email could not be sent. */
+export const EMAIL_REASONS: Record<EmailErrorKind, string> = {
+  invalid_key: 'Cheia API nu este validă sau a fost dezactivată.',
+  ip_blocked: 'Furnizorul blochează adresa IP a serverului. Autorizeaz-o în contul Brevo.',
+  sender_not_verified: 'Domeniul expeditorului nu este verificat la furnizor.',
+  quota: 'Limita de emailuri a contului Brevo a fost atinsă.',
+  rate_limited: 'Furnizorul nu răspunde momentan. Încearcă din nou.',
+  unavailable: 'Furnizorul nu răspunde momentan. Încearcă din nou.',
+  rejected: 'Furnizorul a refuzat mesajul.',
 }

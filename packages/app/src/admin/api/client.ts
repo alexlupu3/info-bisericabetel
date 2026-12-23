@@ -1,6 +1,7 @@
 import type {
   Site, SqlQueryResult, ShortLink as SharedShortLink, ShortLinkPreview, ShortLinkPreviewMode,
   AdminSeries, SeriesInput, SeriesTranslation,
+  AccountDelivery, AccountDeliveryResult, AccountLinkPurpose,
   EmailLogEntry, EmailSettings, EmailSettingsInput, EmailTestResult,
 } from '@betel/shared'
 import { calendarDay, viewerTimeZone } from '../../dates'
@@ -92,6 +93,8 @@ async function downloadFile(path: string, filename: string) {
 
 export interface User {
   id: string; email: string; role: string; mustChangePassword: boolean
+  /** Invited by email, no password chosen yet (user list only). */
+  invitePending?: boolean
 }
 
 export type { Site } from '@betel/shared'
@@ -263,6 +266,11 @@ export const api = {
       post<{ token: string; user: User }>('/api/auth/login', { email, password }),
     me:             () => get<User>('/api/auth/me'),
     logout:         () => post<void>('/api/auth/logout', undefined),
+    options:        () => get<{ passwordReset: boolean }>('/api/auth/options'),
+    forgotPassword: (email: string) => post<{ ok: boolean }>('/api/auth/forgot-password', { email }),
+    checkLink:      (token: string) =>
+      post<{ email: string; purpose: AccountLinkPurpose }>('/api/auth/reset-password/check', { token }),
+    useLink:        (token: string, password: string) => post<void>('/api/auth/reset-password', { token, password }),
     changePassword: (currentPassword: string, newPassword: string) =>
       post<{ ok: boolean }>('/api/auth/change-password', { currentPassword, newPassword }),
   },
@@ -325,10 +333,11 @@ export const api = {
   },
   users: {
     list:   () => get<{ users: User[] }>('/api/admin/users'),
-    create: (email: string, role?: string) =>
-      post<User & { tempPassword: string }>('/api/admin/users', { email, role }),
-    resetPassword: (id: string) =>
-      post<{ tempPassword: string }>(`/api/admin/users/${id}/reset-password`, {}),
+    create: (email: string, role: string, delivery: AccountDelivery) =>
+      post<User & AccountDeliveryResult>('/api/admin/users', { email, role, delivery }),
+    invite: (id: string) => post<AccountDeliveryResult>(`/api/admin/users/${id}/invite`, {}),
+    resetPassword: (id: string, delivery: AccountDelivery) =>
+      post<AccountDeliveryResult>(`/api/admin/users/${id}/reset-password`, { delivery }),
     remove: (id: string) => del<void>(`/api/admin/users/${id}`),
   },
   email: {
