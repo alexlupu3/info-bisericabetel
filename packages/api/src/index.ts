@@ -116,7 +116,7 @@ async function start() {
     // `.br` / `.gz` copies written by the app's build (packages/app/scripts/precompress.mjs)
     preCompressed: true,
     cacheControl: false, // else the plugin's own `max-age=0` replaces the header set below
-    setHeaders: (res, filePath) => { res.setHeader('Cache-Control', staticCacheControl(filePath)) },
+    setHeaders: (res, filePath) => { res.setHeader('Cache-Control', staticCacheControl(PUBLIC_DIR, filePath)) },
   })
 
   // Expose authenticate decorator used by route preHandlers

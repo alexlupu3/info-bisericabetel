@@ -10,8 +10,11 @@ const gzipAsync = promisify(gzip)
 
 const TEXT_TYPE = /^(text\/(?!event-stream)|application\/(json|javascript|xml|manifest\+json|[\w.-]+\+(json|xml))|image\/svg\+xml)/i
 const MIN_BYTES = 1024
-/** Bodies with secrets are sent as they are: compression can leak them through their size (BREACH). */
-const NEVER = /^\/api\/(auth|setup)(\/|\?|$)/
+/**
+ * Routes whose bodies hold secrets, sent as they are: compression can leak them through their size
+ * (BREACH). Matched on the route's path, not the request's, which can be spelled `/api/%73etup`.
+ */
+const NEVER = /^\/api\/(auth|setup)(\/|$)/
 
 /** True when an Accept-Encoding header allows gzip (`gzip;q=0` forbids it). */
 export function acceptsGzip(header: string | undefined): boolean {
@@ -41,7 +44,7 @@ export function registerCompression(app: FastifyInstance): void {
 
     if (typeof payload !== 'string' && !Buffer.isBuffer(payload)) return payload
     if (Buffer.byteLength(payload) < MIN_BYTES || reply.hasHeader('content-encoding')) return payload
-    if (NEVER.test(req.url) || !acceptsGzip(req.headers['accept-encoding'])) return payload
+    if (NEVER.test(req.routeOptions.url ?? '') || !acceptsGzip(req.headers['accept-encoding'])) return payload
 
     const body = await gzipAsync(payload)
     reply.header('Content-Encoding', 'gzip').removeHeader('content-length')

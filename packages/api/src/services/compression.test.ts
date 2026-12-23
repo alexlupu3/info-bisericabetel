@@ -34,7 +34,7 @@ describe('compression', () => {
     await app.register(cors, { origin: true })
     await app.register(fastifyStatic, {
       root: dir, wildcard: false, index: false, preCompressed: true, cacheControl: false,
-      setHeaders: (res, file) => { res.setHeader('Cache-Control', staticCacheControl(file)) },
+      setHeaders: (res, file) => { res.setHeader('Cache-Control', staticCacheControl(dir, file)) },
     })
     app.get('/page', (req, reply) => {
       reply.type('text/html; charset=utf-8').header('ETag', '"v1"')
@@ -43,7 +43,10 @@ describe('compression', () => {
     })
     app.get('/json', async () => ({ text: LONG }))
     app.get('/short', async () => ({ ok: true }))
-    app.get('/api/auth/me', async () => ({ text: LONG }))
+    await app.register(async api => {
+      api.get('/auth/me', async () => ({ text: LONG }))
+      api.get('/setup', async () => ({ text: LONG }))
+    }, { prefix: '/api' })
     app.get('/image', (_req, reply) => reply.type('image/jpeg').send(Buffer.alloc(5000)))
     app.get('/stream', (_req, reply) => {
       reply.hijack()
@@ -86,7 +89,7 @@ describe('compression', () => {
   })
 
   it('leaves short bodies, images, sign-in responses and hijacked streams alone', async () => {
-    for (const url of ['/short', '/image', '/api/auth/me', '/stream']) {
+    for (const url of ['/short', '/image', '/api/auth/me', '/api/setup?x=1', '/api/%61uth/me', '/api/%73etup', '/stream']) {
       const res = await app.inject({ url, headers: gz })
       assert.equal(res.statusCode, 200)
       assert.equal(res.headers['content-encoding'], undefined, url)
@@ -118,6 +121,16 @@ describe('compression', () => {
     assert.equal(small.headers['content-encoding'], undefined)
     const plain = await app.inject({ url: '/assets/index-abc.js' })
     assert.equal(plain.body, JS)
+  })
+
+  it('judges a file by its path inside the static root, not by the folders above it', () => {
+    const root = path.join('/srv', 'assets', 'workbox-repo', 'public')
+    const rule = (file: string) => staticCacheControl(root, path.join(root, file))
+    for (const file of ['index.html', 'sw.js', 'sw.js.br', 'registerSW.js', 'manifest.webmanifest', 'workbox-1a2b.js']) {
+      assert.equal(rule(file), 'no-cache', file)
+    }
+    assert.equal(rule('assets/index-abc.js.gz'), 'public, max-age=31536000, immutable')
+    assert.equal(rule('fonts/a.woff2'), 'public, max-age=86400')
   })
 
   it('reads Accept-Encoding and extends Vary', () => {
