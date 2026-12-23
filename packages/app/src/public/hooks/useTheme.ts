@@ -18,6 +18,14 @@ export function useTheme() {
     if (meta) meta.content = theme === 'dark' ? '#070708' : '#e6e6ea'
   }, [theme])
 
+  // Without a choice of the visitor's own, the page follows the system setting while it is open.
+  useEffect(() => {
+    const system = window.matchMedia('(prefers-color-scheme: dark)')
+    const follow = () => setTheme(resolveTheme())
+    system.addEventListener('change', follow)
+    return () => system.removeEventListener('change', follow)
+  }, [])
+
   const toggle = () => {
     const next: Theme = theme === 'dark' ? 'light' : 'dark'
     safeSet('theme', next)

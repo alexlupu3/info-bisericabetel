@@ -97,3 +97,54 @@ describe('Snapshot parity — server snapshot vs SPA', () => {
 
   it('renders the same items on a site page (per-site link overrides)', () => compare('/centru', 'centru'))
 })
+
+describe('Snapshot parity — series page (spec 15)', () => {
+  const series = {
+    slug: 'tineret', name: 'Tineret', description: 'Pentru tineri.', link: 'https://example.com', ctaText: null,
+    coverImage: '/icons/icon-512.png', coverWidth: 512, coverHeight: 512, coverTransparent: true,
+    theme: { light: { background: '#1b5e3c', text: '#f5e6c8' }, dark: { background: '#2f6b4a', text: '#ffffff' } },
+  }
+  const card = (id: string, data: object, extra: object = {}) =>
+    ({ ...baseItem, id, type: 'card', series: ['tineret'], data: { link: `https://example.com/${id}`, ...data }, ...extra })
+  const content = {
+    events: [card('s-ev', { title: 'Seară de tineret', startDate: '2099-03-01' }, { exclusiveSite: 'centru' })],
+    featured: [card('s-conf', { title: 'Conferință', startDate: '2099-04-01' }, { series: ['familii'], sites: ['vest'] })],
+    items: [card('s-info', { title: 'Despre noi' })],
+  }
+  const names = [series, { ...series, slug: 'familii', name: 'Familii' }]
+
+  /** What the page itself prints: colours, cover box and frame, sections, series named on items. */
+  const page = (root: ParentNode) => {
+    const wrapper = root.querySelector<HTMLElement>('[data-series-theme]')
+    const cover = root.querySelector<HTMLElement>('[data-testid="series-cover"]')
+    return {
+      theme: Array.from(wrapper?.style ?? []).map(name => `${name}:${wrapper!.style.getPropertyValue(name)}`).sort(),
+      cover: [cover?.className, cover?.style.width, cover?.style.aspectRatio, cover?.querySelector('img')?.className,
+        cover?.querySelector('img')?.getAttribute('width'), cover?.querySelector('img')?.getAttribute('height')],
+      sections: Array.from(root.querySelectorAll('main section')).map(s => `${s.getAttribute('data-testid')}: ${s.querySelector('h2')?.textContent}`),
+      named: Array.from(root.querySelectorAll('[data-tile="series"]')).map(p => p.textContent),
+    }
+  }
+
+  it('prints the same page', () => {
+    stubPublicBasics()
+    cy.intercept('GET', /\/api\/series(\?.*)?$/, { series: names })
+    cy.intercept('GET', /\/api\/series\/tineret(\?.*)?$/, { series, ...content })
+    cy.task<string>('renderSnapshot', {
+      kind: 'series', path: '/serie/tineret', sites: SITES_FIXTURE.sites, languages: LANGUAGES_FIXTURE.languages,
+      series, seriesContent: content, seriesNames: Object.fromEntries(names.map(s => [s.slug, s.name])),
+    }).then(html => {
+      const parsed = new DOMParser().parseFromString(html, 'text/html')
+      const expected = page(parsed)
+      expect(expected.theme).to.have.length(8)
+      expect(expected.sections).to.deep.equal(['series-upcoming: Urmează', 'series-featured: Recomandate', 'series-more: Mai multe din serie'])
+      expect(expected.named).to.deep.equal(['Serie: Familii'])
+      cy.visit('/serie/tineret')
+      cy.document().should(doc => {
+        expect(page(doc)).to.deep.equal(expected)
+        expect(tuples(doc)).to.deep.equal(tuples(parsed))
+        expect(looks(doc).cards).to.deep.equal(looks(parsed).cards)
+      })
+    })
+  })
+})

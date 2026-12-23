@@ -27,10 +27,12 @@ export class HttpError extends Error {
   }
 }
 
-/** `GET /api/series/:slug` (spec 10 FR-120): the series, its upcoming events and its other items. */
+/** `GET /api/series/:slug` (spec 10 FR-120): the series, its upcoming events, featured items from outside it, and its other items. */
 export interface SeriesPageData {
   series: PublicSeries
   events: ContentItem[]
+  /** Spec 15 (FR-144); absent in an older cached response = none. */
+  featured?: ContentItem[]
   items: ContentItem[]
 }
 
