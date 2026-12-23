@@ -145,6 +145,22 @@ describe('Series colours (FR-141)', () => {
     media('')
   })
 
+  it('a choice that cannot be stored still beats a change of the system setting', () => {
+    const media = (value: string) => cy.then(() => Cypress.automation('remote:debugger:protocol', {
+      command: 'Emulation.setEmulatedMedia', params: { features: [{ name: 'prefers-color-scheme', value }] },
+    }))
+    media('dark')
+    open({ theme: THEME }, content)
+    expectLook('dark')
+    cy.window().then(win => { cy.stub(win.Storage.prototype, 'setItem').throws(new Error('no storage')) })
+    cy.get('[data-testid="theme-toggle"]').first().click()
+    expectLook('light')
+    media('light')
+    media('dark')
+    expectLook('light')
+    media('')
+  })
+
   it('the focus ring around a card is drawn in the page\'s colour', () => {
     const inverse = { light: { background: '#0b0b0c', text: '#ffffff' }, dark: THEME.dark }
     open({ theme: inverse }, content, 'light')
