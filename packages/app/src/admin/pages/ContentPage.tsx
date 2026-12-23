@@ -394,7 +394,6 @@ export default function ContentPage() {
             <button
               onClick={toggleAllGroups}
               data-testid="toggle-all-groups-btn"
-              title={allGroupsCollapsed ? 'Extinde toate grupurile' : 'Restrânge toate grupurile'}
               className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
                          hover:bg-(--surface-3) hover:text-(--accent) transition-colors">
               {allGroupsCollapsed ? <><ChevronDown size={14} className="inline" /> Extinde toate</> : <><ChevronUp size={14} className="inline" /> Restrânge toate</>}

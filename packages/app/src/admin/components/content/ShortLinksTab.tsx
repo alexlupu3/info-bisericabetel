@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Copy, Trash2, Link, ChevronDown } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Tooltip } from '../../../ui/Tooltip'
 import { api, type ShortLink, type ShortLinkPreviewMode } from '../../api/client'
 import { useToast } from '../../context/ToastContext'
 import type { Site } from '../../api/client'
@@ -202,41 +203,43 @@ export default function ShortLinksTab({ itemId, itemData, availableSites }: Prop
                     Previzualizare
                     <ChevronDown size={11} className={`transition-transform ${expanded ? 'rotate-180' : ''}`} />
                   </button>
-                  <button
-                    onClick={() => copyLink(url)}
-                    title="Copiază link"
-                    aria-label="Copiază link"
-                    className="shrink-0 text-(--muted) hover:text-(--text) transition-colors p-1"
-                  >
-                    <Copy size={13} />
-                  </button>
+                  <Tooltip label="Copiază link">
+                    <button
+                      onClick={() => copyLink(url)}
+                      aria-label="Copiază link"
+                      className="shrink-0 text-(--muted) hover:text-(--text) transition-colors p-1"
+                    >
+                      <Copy size={13} />
+                    </button>
+                  </Tooltip>
                   {variantLanguages.map(l => {
                     const name = `Copiază link (${l.code.toUpperCase()})`
                     return (
-                      <button
-                        key={l.code}
-                        onClick={() => copyLink(`${url}?lang=${encodeURIComponent(l.code)}`)}
-                        title={name}
-                        aria-label={name}
-                        data-testid={`short-link-copy-${l.code}-${link.id}`}
-                        className="shrink-0 text-[10px] tracking-widest uppercase text-(--muted)
-                                   hover:text-(--text) transition-colors p-1"
-                      >
-                        {l.code}
-                      </button>
+                      <Tooltip label={name} key={l.code}>
+                        <button
+                          onClick={() => copyLink(`${url}?lang=${encodeURIComponent(l.code)}`)}
+                          aria-label={name}
+                          data-testid={`short-link-copy-${l.code}-${link.id}`}
+                          className="shrink-0 text-[10px] tracking-widest uppercase text-(--muted)
+                                     hover:text-(--text) transition-colors p-1"
+                        >
+                          {l.code}
+                        </button>
+                      </Tooltip>
                     )
                   })}
-                  <button
-                    onClick={() => {
-                      if (confirm(`Ștergi link-ul "${link.label}"?`)) deleteMut.mutate(link.id)
-                    }}
-                    title="Șterge link"
-                    aria-label="Șterge link"
-                    data-testid={`short-link-delete-${link.id}`}
-                    className="shrink-0 text-(--muted) hover:text-(--danger) transition-colors p-1"
-                  >
-                    <Trash2 size={13} />
-                  </button>
+                  <Tooltip label="Șterge link">
+                    <button
+                      onClick={() => {
+                        if (confirm(`Ștergi link-ul "${link.label}"?`)) deleteMut.mutate(link.id)
+                      }}
+                      aria-label="Șterge link"
+                      data-testid={`short-link-delete-${link.id}`}
+                      className="shrink-0 text-(--muted) hover:text-(--danger) transition-colors p-1"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </Tooltip>
                 </div>
                 {expanded && (
                   <ShortLinkPreviewPanel

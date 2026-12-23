@@ -1,5 +1,6 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import type { User } from '../../api/client'
+import { Tooltip } from '../../../ui/Tooltip'
 import { NavFooter, NavMenu } from './NavContent'
 import { useSidebarPreference } from './useSidebarPreference'
 
@@ -35,19 +36,20 @@ export default function AdminSidebar({ user, onLogout }: { user: User; onLogout:
             </span>
           </span>
         )}
-        <button
-          type="button"
-          data-testid="sidebar-collapse"
-          onClick={toggle}
-          aria-controls={SIDEBAR_ID}
-          aria-expanded={!collapsed}
-          aria-label={toggleLabel}
-          title={toggleLabel}
-          className="p-2 text-(--muted) hover:text-(--text) transition-colors
-                     focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-(--accent)"
-        >
-          {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-        </button>
+        <Tooltip label={toggleLabel} side="right">
+          <button
+            type="button"
+            data-testid="sidebar-collapse"
+            onClick={toggle}
+            aria-controls={SIDEBAR_ID}
+            aria-expanded={!collapsed}
+            aria-label={toggleLabel}
+            className="p-2 text-(--muted) hover:text-(--text) transition-colors
+                       focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-(--accent)"
+          >
+            {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+          </button>
+        </Tooltip>
       </div>
       <nav aria-label="Navigare admin" className="flex-1">
         <NavMenu role={user.role} collapsed={collapsed} />

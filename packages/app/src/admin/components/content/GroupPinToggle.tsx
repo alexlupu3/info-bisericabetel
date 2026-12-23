@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Pin } from 'lucide-react'
+import { Tooltip } from '../../../ui/Tooltip'
 import { api, type ContentItem } from '../../api/client'
 import { useToast } from '../../context/ToastContext'
 
@@ -39,18 +40,19 @@ export default function GroupPinToggle({ item }: { item: ContentItem }) {
     <div className="flex items-center gap-2 shrink-0">
       {/* Icon only: an outline pin, filled once pinned. The name stays constant for screen
           readers; aria-pressed says whether it is on. */}
-      <button
-        type="button"
-        aria-pressed={pinned}
-        aria-label="Fixează pe mobil"
-        data-testid={`pin-toggle-${item.id}`}
-        onClick={() => mutation.mutate(!pinned)}
-        title="Apare primul în previzualizarea grupului pe telefon"
-        className={`inline-flex items-center justify-center w-7 h-7 transition-colors
-          ${pinned ? 'text-(--accent)' : 'text-(--muted) hover:text-(--text)'}`}
-      >
-        <Pin size={15} aria-hidden="true" fill={pinned ? 'currentColor' : 'none'} />
-      </button>
+      <Tooltip label="Apare primul în previzualizarea grupului pe telefon">
+        <button
+          type="button"
+          aria-pressed={pinned}
+          aria-label="Fixează pe mobil"
+          data-testid={`pin-toggle-${item.id}`}
+          onClick={() => mutation.mutate(!pinned)}
+          className={`inline-flex items-center justify-center w-7 h-7 transition-colors
+            ${pinned ? 'text-(--accent)' : 'text-(--muted) hover:text-(--text)'}`}
+        >
+          <Pin size={15} aria-hidden="true" fill={pinned ? 'currentColor' : 'none'} />
+        </button>
+      </Tooltip>
     </div>
   )
 }

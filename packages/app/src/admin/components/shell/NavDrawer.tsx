@@ -1,6 +1,7 @@
 import { useRef, type RefObject } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { User } from '../../api/client'
+import { Tooltip } from '../../../ui/Tooltip'
 import { navItemForPath } from '../../navigation'
 import Dialog from '../ui/Dialog'
 import { NavFooter, NavMenu, navPath } from './NavContent'
@@ -41,15 +42,17 @@ export default function NavDrawer({ user, fabRef, onLogout }: {
       initialFocusRef={activeLinkRef}
       returnFocus={() => navigatedByLink.current ? document.getElementById('admin-main') : fabRef.current}
       outside={
-        <button
-          type="button"
-          data-testid="nav-drawer-close"
-          onClick={close}
-          aria-label="Închide meniul"
-          className={`${FAB_CLASS} flex`}
-        >
-          <FabFace open />
-        </button>
+        <Tooltip label="Închide meniul">
+          <button
+            type="button"
+            data-testid="nav-drawer-close"
+            onClick={close}
+            aria-label="Închide meniul"
+            className={`${FAB_CLASS} flex`}
+          >
+            <FabFace open />
+          </button>
+        </Tooltip>
       }
     >
       <div className="flex items-center h-14 px-5 shrink-0 theme-divider">

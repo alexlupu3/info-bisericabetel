@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { SERIES_PER_ITEM_MAX } from '@betel/shared'
+import { Tooltip } from '../../../ui/Tooltip'
 import type { AdminSeries } from '../../api/client'
 
 function label(s: AdminSeries): string {
@@ -53,12 +54,14 @@ export default function SeriesPicker({ value, series, onChange }: {
             <span key={id} data-testid={`series-chip-${id}`}
               className="inline-flex items-center gap-1.5 pl-3 pr-1 py-1 bg-(--surface-2) text-xs font-content">
               {text}
-              <button type="button" onClick={() => onChange(value.filter(v => v !== id))}
-                data-testid={`series-chip-remove-${id}`}
-                aria-label={`Scoate din seria ${s?.name ?? ''}`.trim()}
-                className="p-0.5 text-(--muted) hover:text-(--danger) transition-colors">
-                <X size={12} aria-hidden="true" />
-              </button>
+              <Tooltip label={`Scoate din seria ${s?.name ?? ''}`.trim()}>
+                <button type="button" onClick={() => onChange(value.filter(v => v !== id))}
+                  data-testid={`series-chip-remove-${id}`}
+                  aria-label={`Scoate din seria ${s?.name ?? ''}`.trim()}
+                  className="p-0.5 text-(--muted) hover:text-(--danger) transition-colors">
+                  <X size={12} aria-hidden="true" />
+                </button>
+              </Tooltip>
             </span>
           )
         })}

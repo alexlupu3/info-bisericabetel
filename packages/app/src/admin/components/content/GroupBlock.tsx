@@ -3,6 +3,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-
 import { CSS } from '@dnd-kit/utilities'
 import { ArrowUpDown, ChevronDown, ChevronRight, GripVertical, Plus } from 'lucide-react'
 import type { ContentItem, Site } from '../../api/client'
+import { Tooltip } from '../../../ui/Tooltip'
 import ContentRow from './ContentRow'
 import { GroupMenu } from './RowMenus'
 import SiteCircles from './SiteCircles'
@@ -47,42 +48,48 @@ export default function GroupBlock({ entry, availableSites, isCollapsed, onToggl
          data-testid={`group-block-${entry.id}`}
          data-highlight={highlightedId === entry.id ? 'true' : undefined}>
       <div className="flex items-center gap-2 px-3 py-2 theme-divider">
-        <button ref={setActivatorNodeRef} {...listeners} {...attributes}
-          className="shrink-0 cursor-grab active:cursor-grabbing text-(--muted) hover:text-(--text) transition-colors p-1"
-          aria-label="Reordonează grup">
-          <GripVertical size={16} />
-        </button>
-        <button
-          onClick={onToggleCollapse}
-          data-testid={`collapse-toggle-${entry.id}`}
-          aria-label={isCollapsed ? 'Extinde grup' : 'Restrânge grup'}
-          className="shrink-0 text-(--muted) hover:text-(--text) transition-colors p-1 text-xs leading-none">
-          {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
-        </button>
+        <Tooltip label="Reordonează grup">
+          <button ref={setActivatorNodeRef} {...listeners} {...attributes}
+            className="shrink-0 cursor-grab active:cursor-grabbing text-(--muted) hover:text-(--text) transition-colors p-1"
+            aria-label="Reordonează grup">
+            <GripVertical size={16} />
+          </button>
+        </Tooltip>
+        <Tooltip label={isCollapsed ? 'Extinde grup' : 'Restrânge grup'}>
+          <button
+            onClick={onToggleCollapse}
+            data-testid={`collapse-toggle-${entry.id}`}
+            aria-label={isCollapsed ? 'Extinde grup' : 'Restrânge grup'}
+            className="shrink-0 text-(--muted) hover:text-(--text) transition-colors p-1 text-xs leading-none">
+            {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+          </button>
+        </Tooltip>
         <button
           onClick={onEditGroup}
           data-testid={`group-name-${entry.id}`}
           className="flex-1 text-xs tracking-widest uppercase font-content font-bold text-left hover:text-(--accent) transition-colors cursor-pointer"
         >{entry.title}</button>
         <SiteCircles sites={entry.sites} exclusiveSite={null} availableSites={availableSites} />
-        <button
-          onClick={onSortChronological}
-          data-testid={`group-sort-chronological-${entry.id}`}
-          title="Sortează cronologic"
-          className="text-(--muted) hover:text-(--text) transition-colors p-1"
-          aria-label="Sortează cronologic"
-        >
-          <ArrowUpDown size={14} />
-        </button>
-        <button
-          onClick={onAddContent}
-          data-testid={`group-add-content-${entry.id}`}
-          title="Adaugă conținut în grup"
-          className="text-(--muted) hover:text-(--text) transition-colors p-1"
-          aria-label="Adaugă conținut în grup"
-        >
-          <Plus size={14} />
-        </button>
+        <Tooltip label="Sortează cronologic">
+          <button
+            onClick={onSortChronological}
+            data-testid={`group-sort-chronological-${entry.id}`}
+            className="text-(--muted) hover:text-(--text) transition-colors p-1"
+            aria-label="Sortează cronologic"
+          >
+            <ArrowUpDown size={14} />
+          </button>
+        </Tooltip>
+        <Tooltip label="Adaugă conținut în grup">
+          <button
+            onClick={onAddContent}
+            data-testid={`group-add-content-${entry.id}`}
+            className="text-(--muted) hover:text-(--text) transition-colors p-1"
+            aria-label="Adaugă conținut în grup"
+          >
+            <Plus size={14} />
+          </button>
+        </Tooltip>
         <GroupMenu groupId={entry.id} title={entry.title} onEdit={onEditGroup} onDelete={onDeleteGroup} />
       </div>
 

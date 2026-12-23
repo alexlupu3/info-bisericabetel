@@ -5,6 +5,7 @@ import {
   SERIES_CTA_MAX, SERIES_DESCRIPTION_MAX, SERIES_NAME_MAX, SERIES_SLUG_MAX,
   SERIES_ERRORS, slugifySeries, validateSeriesFields, validateSeriesSlug,
 } from '@betel/shared'
+import { Tooltip } from '../../../ui/Tooltip'
 import { api, type AdminSeries, type SeriesInput } from '../../api/client'
 import { useToast } from '../../context/ToastContext'
 import ImagePicker from '../content/ImagePicker'
@@ -372,21 +373,13 @@ function SlugField({ slug, locked, editing, onEdit, onChange }: {
           {host}/serie/<span className="text-(--text)">{slug || '…'}</span>
         </p>
         {locked ? (
-          <span className="relative group inline-flex shrink-0">
-            <button type="button" aria-describedby="series-slug-locked"
-              data-testid="series-slug-locked-info"
-              className="w-7 h-7 inline-flex items-center justify-center text-(--muted) hover:text-(--text) cursor-help">
+          <Tooltip label="Link-ul seriei nu mai poate fi modificat după prima publicare." toggleable
+            testId="series-slug-locked-tooltip">
+            <button type="button" data-testid="series-slug-locked-info" aria-label="Informații despre link"
+              className="shrink-0 w-7 h-7 inline-flex items-center justify-center text-(--muted) hover:text-(--text) cursor-help">
               <Info size={15} aria-hidden="true" />
-              <span className="sr-only">Informații despre link</span>
             </button>
-            <span id="series-slug-locked" role="tooltip" data-testid="series-slug-locked-tooltip"
-              className="pointer-events-none absolute left-1/2 bottom-full mb-1 -translate-x-1/2 w-60 px-3 py-2 z-20
-                         bg-(--surface-3) theme-shadow-3 text-xs font-content text-(--text) text-center
-                         opacity-0 invisible transition-opacity group-hover:opacity-100 group-hover:visible
-                         group-focus-within:opacity-100 group-focus-within:visible">
-              Link-ul seriei nu mai poate fi modificat după prima publicare.
-            </span>
-          </span>
+          </Tooltip>
         ) : (
           <button type="button" onClick={onEdit} data-testid="series-slug-edit"
             className="shrink-0 inline-flex items-center gap-1.5 px-2 py-1 text-[10px] tracking-widest uppercase font-content

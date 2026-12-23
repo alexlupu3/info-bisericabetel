@@ -6,6 +6,7 @@ import {
   type RefObject,
 } from 'react'
 import { X } from 'lucide-react'
+import { Tooltip } from '../../../ui/Tooltip'
 import { isTopDialog, pushDialog, removeDialog, type DialogKind } from './DialogStackContext'
 import { useScrollLock } from './useScrollLock'
 
@@ -214,17 +215,18 @@ export default function Dialog({
                   <p id={descId} className="mt-2 text-xs font-content text-(--muted) truncate">{description}</p>
                 )}
               </div>
-              <button
-                type="button"
-                data-testid={closeTestId}
-                onClick={() => request('close-button')}
-                disabled={closeDisabled}
-                aria-label={closeLabel}
-                title={closeLabel}
-                className="shrink-0 -mr-1 p-1 text-(--muted) hover:text-(--text) transition-colors disabled:opacity-40"
-              >
-                <X size={18} />
-              </button>
+              <Tooltip label={closeLabel}>
+                <button
+                  type="button"
+                  data-testid={closeTestId}
+                  onClick={() => request('close-button')}
+                  disabled={closeDisabled}
+                  aria-label={closeLabel}
+                  className="shrink-0 -mr-1 p-1 text-(--muted) hover:text-(--text) transition-colors disabled:opacity-40"
+                >
+                  <X size={18} />
+                </button>
+              </Tooltip>
             </div>
           )}
           {!header && title && <h2 id={titleId} className="sr-only">{title}</h2>}
