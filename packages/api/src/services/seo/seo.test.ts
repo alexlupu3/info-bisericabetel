@@ -7,7 +7,7 @@ import { buildStructuredData } from './structured-data.js'
 import { renderHead } from './render-head.js'
 import { renderSnapshot } from './render-snapshot.js'
 import { parseTemplate } from './template.js'
-import { renderPage } from './render-page.js'
+import { initialData, renderPage } from './render-page.js'
 import { registerHeadTags } from './head-tags.js'
 import { serializeJsonForScript, escapeHtml } from './escape.js'
 import { sitemapEntries, sitemapXml } from './sitemap.js'
@@ -464,4 +464,11 @@ test('series page: cover proportions, frame and theme (spec 15)', () => {
   const plain = renderSnapshot(seriesModel([], [], [], { coverImage: 'https://x.test/a.jpg', theme: { ...theme, light: { background: '#ffffff', text: '#000000' } } }))
   assert.match(plain, /<div class="theme-card mx-auto mb-6 sm:mb-8" data-testid="series-cover"><img src="https:\/\/x.test\/a.jpg" alt="" (?!width)/)
   assert.doesNotMatch(plain, /data-series-theme/)
+})
+
+test('series page: the app is seeded with every list the snapshot shows (FR-144)', () => {
+  const model = seriesModel([], [], [])
+  const featured = [{ id: 'f1' }] as FeedItem[]
+  const data = initialData({ ...model, seriesContent: { events: [], featured, items: [] } })
+  assert.deepEqual(data.seriesPage, { series: model.series, events: [], featured, items: [] })
 })
