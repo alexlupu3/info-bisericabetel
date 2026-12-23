@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { authErrorMessage, passwordMessage } from '../auth-messages'
 import { useAuth } from '../context/AuthContext'
 
 export default function SetupPage({ onDone }: { onDone: () => void }) {
@@ -12,7 +13,8 @@ export default function SetupPage({ onDone }: { onDone: () => void }) {
   const submit = async () => {
     setError('')
     if (password !== confirm) { setError('Parolele nu coincid.'); return }
-    if (password.length < 8) { setError('Parola trebuie să aibă cel puțin 8 caractere.'); return }
+    const problem = passwordMessage(password)
+    if (problem) { setError(problem); return }
     setBusy(true)
     try {
       const res = await fetch('/api/setup', {
@@ -20,9 +22,11 @@ export default function SetupPage({ onDone }: { onDone: () => void }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       })
-      const data = await res.json()
       if (!res.ok) {
-        setError(data.error ?? 'Eroare la configurare.')
+        const data = await res.json().catch(() => undefined)
+        setError(authErrorMessage({ status: res.status, data }, {
+          400: 'Completează emailul și parola.', 409: 'Configurarea a fost deja făcută.',
+        }))
         setBusy(false)
         return
       }
@@ -46,7 +50,7 @@ export default function SetupPage({ onDone }: { onDone: () => void }) {
         </div>
 
         {error && (
-          <p className="text-(--danger) text-sm font-content" data-testid="setup-error">{error}</p>
+          <p role="alert" className="text-(--danger) text-sm font-content" data-testid="setup-error">{error}</p>
         )}
 
         <div className="space-y-3">

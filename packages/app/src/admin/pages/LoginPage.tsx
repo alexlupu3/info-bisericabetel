@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { authErrorMessage } from '../auth-messages'
 import { useAuth } from '../context/AuthContext'
 
 export default function LoginPage() {
@@ -14,8 +15,8 @@ export default function LoginPage() {
     setBusy(true); setError('')
     try {
       await login(email, password)
-    } catch (err: any) {
-      setError(err.message ?? 'Login failed')
+    } catch (err) {
+      setError(authErrorMessage(err, { 401: 'Email sau parolă greșită.' }))
     } finally {
       setBusy(false)
     }
@@ -32,14 +33,14 @@ export default function LoginPage() {
 
         <form onSubmit={submit} className="mt-8 space-y-4" data-testid="login-form">
           {error && (
-            <p className="text-(--danger) text-sm font-content" data-testid="login-error">{error}</p>
+            <p role="alert" className="text-(--danger) text-sm font-content" data-testid="login-error">{error}</p>
           )}
           <div>
-            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
+            <label htmlFor="login-email" className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
               Email
             </label>
             <input
-              type="email" required value={email}
+              id="login-email" type="email" autoComplete="username" required value={email}
               onChange={e => setEmail(e.target.value)}
               data-testid="login-email"
               className="w-full bg-(--field) px-4 py-3
@@ -48,11 +49,11 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
-              Password
+            <label htmlFor="login-password" className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
+              Parolă
             </label>
             <input
-              type="password" required value={password}
+              id="login-password" type="password" autoComplete="current-password" required value={password}
               onChange={e => setPassword(e.target.value)}
               data-testid="login-password"
               className="w-full bg-(--field) px-4 py-3

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { api } from '../api/client'
+import { authErrorMessage, passwordMessage } from '../auth-messages'
 import { useAuth } from '../context/AuthContext'
 
 export default function ChangePasswordPage() {
@@ -12,14 +13,16 @@ export default function ChangePasswordPage() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    const problem = passwordMessage(next)
+    if (problem) { setError(problem); return }
     setBusy(true); setError('')
     try {
       await api.auth.changePassword(current, next)
       setDone(true)
       // The server already ended every session of this user (and cleared the cookie).
       setTimeout(endLocalSession, 1500)
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err) {
+      setError(authErrorMessage(err, { 400: 'Parola actuală nu este corectă.' }))
     } finally {
       setBusy(false)
     }
@@ -39,7 +42,7 @@ export default function ChangePasswordPage() {
           </p>
         ) : (
           <form onSubmit={submit} className="space-y-4" data-testid="change-password-form">
-            {error && <p className="text-(--danger) text-sm font-content">{error}</p>}
+            {error && <p role="alert" data-testid="change-error" className="text-(--danger) text-sm font-content">{error}</p>}
             <input type="password" placeholder="Parola actuală" required value={current}
               onChange={e => setCurrent(e.target.value)}
               className="w-full bg-(--field) px-4 py-3 text-base font-content" />

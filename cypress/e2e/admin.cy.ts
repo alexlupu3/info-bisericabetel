@@ -45,7 +45,23 @@ describe('Admin — login', () => {
     cy.get('[data-testid="login-password"]').type('wrongpass')
     cy.get('[data-testid="login-submit"]').click()
     cy.wait('@badLogin')
-    cy.get('[data-testid="login-error"]').should('be.visible').and('contain', 'Invalid credentials')
+    cy.get('[data-testid="login-error"]').should('be.visible').and('contain', 'Email sau parolă greșită.')
+  })
+
+  it('says how long to wait after too many attempts', () => {
+    cy.intercept('POST', '/api/auth/login', { statusCode: 429, body: { error: 'Too many requests', retryAfterSeconds: 841 } })
+    cy.visit('/admin')
+    cy.get('[data-testid="login-email"]').type('admin@betel.ro')
+    cy.get('[data-testid="login-password"]').type('password123{enter}')
+    cy.get('[data-testid="login-error"]').should('have.text', 'Prea multe încercări. Încearcă din nou peste 15 minute.')
+  })
+
+  it('an unreachable server is not reported as a wrong password', () => {
+    cy.intercept('POST', '/api/auth/login', { forceNetworkError: true })
+    cy.visit('/admin')
+    cy.get('[data-testid="login-email"]').type('admin@betel.ro')
+    cy.get('[data-testid="login-password"]').type('password123{enter}')
+    cy.get('[data-testid="login-error"]').should('contain', 'nu a putut fi contactat')
   })
 
   it('redirects to change-password page when mustChangePassword is true', () => {

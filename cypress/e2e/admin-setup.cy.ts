@@ -50,6 +50,17 @@ describe('Admin — initial setup', () => {
     cy.get('[data-testid="setup-confirm"]').type('secret123')
     cy.get('[data-testid="setup-submit"]').click()
     cy.wait('@setupFail')
-    cy.get('[data-testid="setup-error"]').should('contain', 'Setup already complete')
+    cy.get('[data-testid="setup-error"]').should('contain', 'Configurarea a fost deja făcută.')
+  })
+
+  it('refuses a password longer than bcrypt can use', () => {
+    cy.intercept('GET', '/api/auth/me', { statusCode: 401 })
+    cy.intercept('POST', '/api/setup', { statusCode: 201, body: {} }).as('setup')
+    cy.visit(`${ADMIN_URL}setup`)
+    cy.get('[data-testid="setup-email"]').type('alex@betel.ro')
+    for (const field of ['setup-password', 'setup-confirm']) cy.get(`[data-testid="${field}"]`).type('ș'.repeat(37), { delay: 0 })
+    cy.get('[data-testid="setup-submit"]').click()
+    cy.get('[data-testid="setup-error"]').should('contain', 'prea lungă')
+    cy.get('@setup.all').should('have.length', 0)
   })
 })
