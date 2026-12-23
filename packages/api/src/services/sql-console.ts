@@ -64,7 +64,7 @@ const BLOCKED_FUNCTIONS = new Set([
 // trail that records console use, migration bookkeeping, and pg_settings (an
 // UPDATE on it calls set_config, which could switch back from the console role).
 // The database role enforces the table part too; this gives a clearer error.
-const PROTECTED_TABLES = new Set(['users', 'admin_sessions', 'admin_session_used_tokens', 'audit_log', '_migrations', 'pg_settings'])
+const PROTECTED_TABLES = new Set(['users', 'admin_sessions', 'admin_session_used_tokens', 'email_settings', 'account_tokens', 'email_log', 'audit_log', '_migrations', 'pg_settings'])
 
 // Statements that can run as a server-side cursor, so only ROW_LIMIT + 1 rows are fetched
 const CURSOR_LEADING = new Set(['SELECT', 'WITH', 'VALUES', 'TABLE'])
@@ -269,7 +269,7 @@ export function validateSql(query: string, readOnly: boolean): Validation {
     const protectedRef = words.find(t => PROTECTED_TABLES.has(t.raw.toLowerCase()))
     if (protectedRef) {
       return fail(query, 'blocked', `Statements that change data may not reference "${protectedRef.raw.toLowerCase()}".`,
-        protectedRef.position, 'Users are managed on the Users page; the audit log and migration history are read-only.')
+        protectedRef.position, 'Users and email settings are managed on their own pages; the audit log, email log and migration history are read-only.')
     }
     if (readOnly) {
       return fail(query, 'read_only', `${writes[0].value} modifies data, but the query runs in read-only mode.`, writes[0].position,
