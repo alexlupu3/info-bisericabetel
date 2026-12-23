@@ -106,6 +106,21 @@ describe('Admin — SQL console (super-admin only)', () => {
       cy.get('@runSql').should('not.have.been.called')
     })
 
+    it('keeps the focus on the run button while a confirmed query runs and after it', () => {
+      cy.intercept('POST', '/api/admin/sql', {
+        delay: 400,
+        body: { command: 'SELECT', columns: [], rows: [], rowCount: 0, truncated: false, durationMs: 3 },
+      }).as('runSql')
+      cy.get('[data-testid="sql-editor"]').type('select 1')
+      cy.get('[data-testid="sql-run"]').focus().click()
+      cy.get('[data-testid="sql-confirm-run"]').click()
+      cy.get('[data-testid="sql-confirm-run"]').click()
+      cy.get('[data-testid="sql-run"]').should('have.attr', 'aria-disabled', 'true').and('have.focus')
+      cy.wait('@runSql')
+      cy.get('[data-testid="sql-run"]').should('not.have.attr', 'aria-disabled')
+      cy.get('[data-testid="sql-run"]').should('have.focus')
+    })
+
     it('sends readOnly=false when writes are allowed', () => {
       cy.intercept('POST', '/api/admin/sql', {
         command: 'UPDATE', columns: [], rows: [], rowCount: 2, truncated: false, durationMs: 3,
