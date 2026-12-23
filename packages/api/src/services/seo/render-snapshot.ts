@@ -1,7 +1,7 @@
 // Server-rendered HTML snapshot of a public page (spec 03 FR-070, ADR-022).
 //
 // A small, dependency-free mirror of what the SPA renders for the default locale:
-// hero <h1>, the site switcher as plain links, groups as <section> + <h2>, items as
+// hero <h1>, the site switcher as a list of links, groups as <section> + <h2>, items as
 // <article> with headings, <time datetime>, plain-text descriptions, links and images
 // with alt. React replaces it on mount (createRoot, no hydration).
 //
@@ -11,7 +11,7 @@
 
 import {
   UI_DEFAULTS, groupDomIds, groupSlug, itemDisplayTitle, itemPlainText, itemWhen, previewSlots, deckLayer, deckUnder, readLocation,
-  siteAddressLine, tileDate, tileTint, itemSiteSlug, stripMarkdown, stripSeriesPrefix, accentShadeStyle,
+  siteAddressLine, tileDate, tileTint, itemSiteSlug, stripMarkdown, stripSeriesPrefix, accentShadeStyle, heroTitle,
 } from '@betel/shared'
 import { escapeHtml, safeUrl } from './escape.js'
 import { itemImagePath } from './item-image.js'
@@ -307,54 +307,71 @@ function renderFeed(ctx: RenderContext): string {
   return `<div class="space-y-8">${blocks.map(b => `<div>${b}</div>`).join('')}</div>`
 }
 
-function renderHero(model: PageModel): string {
+/** Mirror of PublicHero.tsx: top bar (logo + `nav`) over the one-line brand title and subtitle. */
+function renderHero(model: PageModel, nav: string): string {
   const site = model.kind === 'site' || model.kind === 'item' ? model.site : null
-  const bold = site ? 'BETEL' : 'BISERICA'
-  const light = site ? site.name.toUpperCase() : 'BETEL'
-  const website = safeUrl(model.config.orgWebsite)
-  return `<header class="theme-divider"><div class="max-w-4xl mx-auto w-full px-5 pt-10 pb-8 text-center">`
-    + `<img src="/icons/favicon-dark.svg" alt="" width="54" height="64" class="mb-4 betel-logo">`
-    + `<h1 class="text-4xl leading-none"><span class="betel-title-bold">${escapeHtml(bold)}</span>${site
-      ? `<span class="betel-title-condensed accent-scope text-(--accent-ink)" style="${escapeHtml(accentShadeStyle(site.accent))}">${escapeHtml(light)}</span>`
-      : `<span class="betel-title-condensed">${escapeHtml(light)}</span>`}</h1>`
-    + `<p class="mt-3 font-content text-sm text-(--muted) leading-relaxed">${escapeHtml(UI_DEFAULTS['hero.subtitle'])}</p>`
-    + (website
-      ? `<a href="${escapeHtml(website)}" class="mt-1 inline-block font-content text-xs text-(--muted)">${escapeHtml(website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`
-      : '')
+  const title = heroTitle(site?.name ?? null)
+  return `<header><div class="max-w-4xl mx-auto w-full px-5 pt-4 sm:pt-6 pb-6 sm:pb-8">`
+    + `<div class="flex items-center justify-between gap-5 min-h-12">`
+    + `<img src="/icons/favicon-dark.svg" alt="" width="44" height="44" class="shrink-0 betel-logo betel-logo-bar">`
+    + `<nav class="min-w-0" aria-label="${escapeHtml(UI_DEFAULTS['nav.sites'])}">${nav}</nav></div>`
+    + `<div class="betel-masthead mt-8 sm:mt-12"><h1 class="betel-hero-title" style="--title-ems:${title.ems}"><span class="betel-title-bold">${escapeHtml(title.bold)}</span>${site
+      ? `<span class="betel-title-condensed accent-scope text-(--accent-ink)" style="${escapeHtml(accentShadeStyle(site.accent))}">${escapeHtml(title.light)}</span>`
+      : `<span class="betel-title-condensed">${escapeHtml(title.light)}</span>`}</h1></div>`
+    + `<p class="mt-4 sm:mt-5 font-content text-sm sm:text-base text-(--muted) leading-relaxed">${escapeHtml(UI_DEFAULTS['hero.subtitle'])}</p>`
+    + websiteLink(model, 'text-sm')
     + `</div></header>`
+}
+
+/** The church's website under the hero subtitle and in the brand sign-off. */
+function websiteLink(model: PageModel, size: string): string {
+  const website = safeUrl(model.config.orgWebsite)
+  return website
+    ? `<a href="${escapeHtml(website)}" class="betel-website-link mt-1 ${size}">${escapeHtml(website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`
+    : ''
 }
 
 /** Mirror of BrandSignoff.tsx: the brand block above the footer on pages without the hero. */
 function renderBrandSignoff(model: PageModel): string {
-  const website = safeUrl(model.config.orgWebsite)
   return `<div class="theme-divider" data-testid="brand-signoff"><div class="max-w-4xl mx-auto w-full px-5 pt-12 pb-6 text-center">`
-    + `<img src="/icons/favicon-dark.svg" alt="" width="34" height="40" class="mb-3 betel-logo betel-logo-sm">`
+    + `<img src="/icons/favicon-dark.svg" alt="" width="40" height="40" class="mb-3 betel-logo betel-logo-sm">`
     + `<p class="text-2xl leading-none"><span class="betel-title-bold">BISERICA</span><span class="betel-title-condensed">BETEL</span></p>`
     + `<p class="mt-2 font-content text-xs text-(--muted) leading-relaxed">${escapeHtml(UI_DEFAULTS['hero.subtitle'])}</p>`
-    + (website
-      ? `<a href="${escapeHtml(website)}" class="mt-1 inline-block font-content text-xs text-(--muted)">${escapeHtml(website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`
-      : '')
+    + websiteLink(model, 'text-xs')
     + `</div></div>`
 }
 
-function renderNav(model: PageModel): string {
-  if (model.kind === 'series' || model.seriesNotFound) {
-    // Series pages: a slim back link, no hero (the SPA swaps in the visitor's remembered site view).
-    return `<nav aria-label="${escapeHtml(UI_DEFAULTS['nav.sites'])}" data-testid="series-nav">`
-      + `<div class="max-w-4xl mx-auto w-full px-5 pt-4 pb-3"><a href="/" data-testid="series-back-link" class="text-xs tracking-widest uppercase font-content text-(--muted)">${escapeHtml(UI_DEFAULTS['series.backToHub'])}</a></div></nav>`
-  }
+const BACK_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+const CHEVRON_ICON = '<svg class="w-3.5 h-3.5 shrink-0 text-(--muted)" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+
+/** Mirror of the pages' BackLink. */
+function backLink(href: string, label: string, testId = ''): string {
+  return `<a href="${escapeHtml(href)}"${testId ? ` data-testid="${testId}"` : ''} class="inline-flex items-center gap-2 text-xs tracking-widest uppercase font-content text-(--muted)">${BACK_ICON}<span>${escapeHtml(label)}</span></a>`
+}
+
+/** Slim back link of a series page, which has no hero (the SPA swaps in the visitor's remembered site view). */
+function renderSeriesNav(): string {
+  return `<nav aria-label="${escapeHtml(UI_DEFAULTS['nav.sites'])}" data-testid="series-nav">`
+    + `<div class="max-w-4xl mx-auto w-full px-5 pt-4 pb-3">${backLink('/', UI_DEFAULTS['series.backToHub'], 'series-back-link')}</div></nav>`
+}
+
+/**
+ * Navigation in the hero's top bar. Hub and site pages: the site switcher as a <details>, whose
+ * summary is the SPA's trigger block (same size, so nothing moves when the app takes over) and
+ * whose list links every site. Item and not-found pages: a way back to the hub (the item's site
+ * when it has one).
+ */
+function renderHeroNav(model: PageModel): string {
   if (model.kind !== 'hub' && model.kind !== 'site') {
-    // Item and not-found pages: a way back to the hub (the item's site when it has one).
-    const back = model.kind === 'item' && model.site ? `/${model.site.slug}` : '/'
-    return `<nav aria-label="${escapeHtml(UI_DEFAULTS['nav.sites'])}" class="theme-divider">`
-      + `<div class="max-w-4xl mx-auto w-full px-5 py-3"><a href="${escapeHtml(back)}" class="text-xs tracking-widest uppercase font-content text-(--muted)">${escapeHtml(UI_DEFAULTS['item.backToHub'])}</a></div></nav>`
+    return backLink(model.kind === 'item' && model.site ? `/${model.site.slug}` : '/', UI_DEFAULTS['item.backToHub'])
   }
-  const links = [
-    `<li><a href="/">${escapeHtml(UI_DEFAULTS['sites.all'])}</a></li>`,
-    ...model.sites.map(s => `<li><a href="/${escapeHtml(s.slug)}">${escapeHtml(s.name)}</a></li>`),
-  ]
-  return `<nav aria-label="${escapeHtml(UI_DEFAULTS['nav.sites'])}" class="theme-divider">`
-    + `<ul class="max-w-4xl mx-auto w-full px-5 py-3 flex flex-wrap gap-x-4 gap-y-1 text-xs tracking-widest uppercase text-(--muted)">${links.join('')}</ul></nav>`
+  const current = model.kind === 'site' ? model.site : null
+  const link = (href: string, name: string) =>
+    `<li><a href="${escapeHtml(href)}" class="block px-4 py-2 text-xs tracking-widest uppercase text-(--muted)">${escapeHtml(name)}</a></li>`
+  return `<details class="relative"><summary class="betel-switcher">${current
+    ? `<span class="min-w-0 accent-scope text-(--accent-ink)" style="${escapeHtml(accentShadeStyle(current.accent))}">${escapeHtml(current.name)}</span>`
+    : `<span class="min-w-0">${escapeHtml(UI_DEFAULTS['sites.all'])}</span>`}${CHEVRON_ICON}</summary>`
+    + `<ul class="theme-overlay absolute right-0 z-10 mt-1 py-1 min-w-44">${link('/', UI_DEFAULTS['sites.all'])}${model.sites.map(s => link(`/${s.slug}`, s.name)).join('')}</ul></details>`
 }
 
 /** One site's name + address line (+ phone and map links when known): the visible Church data. */
@@ -455,9 +472,8 @@ export function renderSnapshot(model: PageModel): string {
 
   // Series pages open on the series (its name is the <h1>); the brand signs off at the bottom.
   return `<div class="min-h-full flex flex-col">`
-    + (seriesPage ? '' : renderHero(model))
-    + renderNav(model)
-    + `<main class="flex-1 ${seriesPage ? 'pt-2 pb-12' : 'py-12'}" aria-label="${escapeHtml(UI_DEFAULTS['seo.feedLabel'])}"><div class="max-w-4xl mx-auto w-full px-5 space-y-10">${main}</div></main>`
+    + (seriesPage ? renderSeriesNav() : renderHero(model, renderHeroNav(model)))
+    + `<main class="flex-1 ${seriesPage ? 'pt-2 pb-12' : 'pt-4 pb-12'}" aria-label="${escapeHtml(UI_DEFAULTS['seo.feedLabel'])}"><div class="max-w-4xl mx-auto w-full px-5 space-y-10">${main}</div></main>`
     + (seriesPage ? renderBrandSignoff(model) : '')
     + renderFooter(model, footerSites)
     + `</div>`

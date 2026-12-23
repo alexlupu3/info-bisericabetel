@@ -527,15 +527,21 @@
   }
 
   /* ── Betel logo (white SVG, inverted in light mode) ─────────── */
-  .betel-logo-sm {
-    height: 2.5rem;
-  }
-
   .betel-logo {
     display: inline-block;
     height: 4rem;
     width: auto;
     filter: invert(1);
+  }
+
+  /* After .betel-logo (same specificity), so the smaller sizes win. */
+  .betel-logo-bar {
+    height: 2.75rem;
+    /* The empty side of the artwork: the mark lines up with the title. */
+    margin-left: -0.375rem;
+  }
+  .betel-logo-sm {
+    height: 2.5rem;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -584,6 +590,86 @@
     font-weight: 200;
     font-style: italic;
     letter-spacing: 0.04em;
+  }
+
+  /* The hero's brand title is always one line. --title-ems is its width at a font size of 1
+   (heroTitle() in @betel/shared, printed by the app and the server snapshot), so dividing the
+   masthead's width by it gives the size that just fits; short names stop at 16 % of the width
+   and at 7rem. */
+  .betel-masthead {
+    container-type: inline-size;
+  }
+  .betel-hero-title {
+    font-size: min(7rem, 16cqi, calc(100cqi / var(--title-ems)));
+    line-height: 1;
+    white-space: nowrap;
+    /* The B's side bearing: its stem lines up with the text below. */
+    margin-left: -0.055em;
+  }
+  /* Only the title's own line box counts, so a font swap never changes its height. */
+  .betel-hero-title > span {
+    line-height: 0;
+  }
+  /* Until the condensed font loads: an italic squeezed to its width, so the line fits then too. */
+  @font-face {
+    font-family: 'Betel Condensed Fallback';
+    src:
+      local('Arial Italic'), local('Arial-ItalicMT'), local('Roboto Italic'),
+      local('Roboto-Italic'), local('Liberation Sans Italic');
+    size-adjust: 70%;
+  }
+  .betel-hero-title .betel-title-condensed {
+    font-family:
+      'Franie-CondensedXLight-Italic', 'Betel Condensed Fallback',
+      'Arial Narrow', sans-serif;
+  }
+
+  /* The church's website, under the hero subtitle and in the brand sign-off. */
+  .betel-website-link {
+    display: inline-block;
+    padding-block: 0.25rem;
+    font-family: Lato, sans-serif;
+    color: var(--muted);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition: color 200ms ease;
+  }
+  @media (hover: hover) {
+    .betel-website-link:hover {
+      color: var(--text);
+    }
+  }
+
+  /* Site switcher in the top bar: a solid block naming the current site. A long name wraps. */
+  .betel-switcher {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding: 0.5rem 1rem;
+    background: var(--surface);
+    box-shadow: var(--sheen), var(--shadow-1);
+    color: var(--text);
+    font-family: 'Franie-SBold', Arial, sans-serif;
+    font-size: 1rem;
+    line-height: 1.2;
+    text-align: left;
+    cursor: pointer;
+    list-style: none;
+    transition:
+      background-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+  .betel-switcher::-webkit-details-marker {
+    display: none;
+  }
+  @media (hover: hover) {
+    .betel-switcher:hover {
+      background: var(--surface-2);
+      box-shadow: var(--sheen), var(--shadow-2);
+    }
   }
 
   /* The signature at label size: an item's site ("BETEL" + site name) on its card. */

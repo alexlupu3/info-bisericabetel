@@ -43,18 +43,11 @@ export default function HomePage() {
 
   return (
     <div className="min-h-full flex flex-col">
-      {/* ── Hero ─────────────────────────────────────────────── */}
-      <PublicHero site={site} />
-
-      {/* ── Site switcher ─────────────────────────────────────── */}
-      <nav className="theme-divider" aria-label={t(UI_KEYS.NAV_SITES, UI_DEFAULTS[UI_KEYS.NAV_SITES])}>
-        <div className="max-w-4xl mx-auto w-full">
-          <SiteSwitcher activeSite={activeSite} onSelect={selectSite} />
-        </div>
-      </nav>
+      {/* ── Top bar (logo, site switcher) and masthead ─────────── */}
+      <PublicHero site={site} nav={<SiteSwitcher activeSite={activeSite} onSelect={selectSite} />} />
 
       {/* ── Content feed ─────────────────────────────────────── */}
-      <main className="flex-1 py-12" aria-label={t(UI_KEYS.SEO_FEED_LABEL, UI_DEFAULTS[UI_KEYS.SEO_FEED_LABEL])} data-testid="content-feed">
+      <main className="flex-1 pt-4 pb-12" aria-label={t(UI_KEYS.SEO_FEED_LABEL, UI_DEFAULTS[UI_KEYS.SEO_FEED_LABEL])} data-testid="content-feed">
         <div className="max-w-4xl mx-auto w-full px-5 space-y-10">
           {isLoading && <LoadingState />}
           {isError  && <ErrorState />}

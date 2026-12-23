@@ -14,7 +14,7 @@ export default function BrandSignoff() {
   return (
     <div className="theme-divider" data-testid="brand-signoff">
       <div className="max-w-4xl mx-auto w-full px-5 pt-12 pb-6 text-center">
-        <img src="/icons/favicon-dark.svg" alt="" width={34} height={40} className="mb-3 betel-logo betel-logo-sm" />
+        <img src="/icons/favicon-dark.svg" alt="" width={40} height={40} className="mb-3 betel-logo betel-logo-sm" />
         <p className="text-2xl leading-none">
           <span className="betel-title-bold">BISERICA</span><span className="betel-title-condensed">BETEL</span>
         </p>
@@ -25,7 +25,7 @@ export default function BrandSignoff() {
           href={website}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-1 inline-block font-content text-xs text-(--muted) opacity-50 hover:opacity-80 transition-opacity duration-200"
+          className="betel-website-link mt-1 text-xs"
           data-testid="brand-signoff-website"
         >
           {website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
