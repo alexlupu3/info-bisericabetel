@@ -26,7 +26,8 @@ const byId = (id: string) => cy.get(`[data-testid="${id}"]`)
 function visit(width: number) {
   cy.viewport(width, 800)
   stubAdmin({ items: ITEMS, groups: GROUPS })
-  visitAdmin()
+  // The colours below are the light theme's, whatever the computer's own setting.
+  visitAdmin('/admin/content', { theme: 'light' })
   byId('content-row-live').should('be.visible')
 }
 
