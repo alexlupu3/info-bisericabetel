@@ -33,3 +33,7 @@ Option 1, chosen by the product owner on 2026-12-22 with the measured cost known
 - `Dialog` ignores an Escape that a ui-sdk control inside it already handled (other handled Escapes, such as the Markdown editor's, still close it), so Escape closes an open list before the dialog.
 - ui-sdk's bottom-sheet code is a separate chunk that is excluded from the service worker's precache. A public popup that uses `presentation="sheet"` or `"auto"` must remove that exclusion, or it breaks offline.
 - Replacing the library means rewriting the files in `src/ui/`, not their callers.
+
+## Update History
+
+- 2026-12-23: Added the `Switch` and `Tooltip` wrappers (FR-136) and a check in `pnpm lint` that enforces the wrapper rule (`packages/app/scripts/check-ui-wrappers.mjs`). Both are used only by the admin, but share ui-sdk code with `Select`, so the public entry grew by 3.4 kB gzip (now about 215.6 kB). The collapsed sidebar rail keeps its hand-made `RailTooltip`. Popups gained a shared open/close transition in `.ui-popup` (FR-137).

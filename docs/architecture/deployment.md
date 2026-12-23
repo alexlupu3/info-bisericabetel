@@ -66,10 +66,10 @@ Fastify sets differentiated `Cache-Control` headers. Hashed `assets/*` are cache
 
 `/`, `/:siteSlug`, `/i/:itemId` and `/serie/:slug` are rendered by the API from the built `index.html` (ADR-022), so Vite dev (`pnpm dev`) shows the plain SPA. To inspect the real output, build both packages and run the API: `pnpm build && pnpm build:api`, copy `packages/app/dist` to `packages/api/dist/public`, then start `node packages/api/dist/index.js` with the root `.env` (or use `docker compose up --build`). Useful checks: `curl -s localhost:3100/ | head -60` (title, description, canonical, Open Graph, one `application/ld+json`, snapshot inside `#root`, `#betel-initial-data`); `curl -si localhost:3100/does-not-exist` (404 + `noindex`); `curl -si localhost:3100/admin/content` (`X-Robots-Tag`); `curl -s localhost:3100/sitemap.xml | xmllint --noout -`; `curl -s localhost:3100/feed.xml | xmllint --noout -` and `curl -s localhost:3100/llms.txt`.
 
-Core Web Vitals budget (FR-073: LCP ≤ 2.5 s, TBT ≤ 200 ms, CLS ≤ 0.1, HTML ≤ 60 KB gzipped) against that production build, five runs per URL, median per metric:
+Core Web Vitals budget (FR-073: LCP ≤ 2.5 s, TBT ≤ 200 ms, CLS ≤ 0.1, HTML ≤ 60 KB gzipped) against that production build, five runs per URL, one at a time, median per metric (mobile with simulated slow 4G is Lighthouse's default):
 
 ```bash
-npx lighthouse@12 http://localhost:3100/ --preset=mobile --only-categories=performance \
+npx lighthouse@12 http://localhost:3100/ --only-categories=performance \
   --output=json --output-path=lighthouse/home-1.json        # repeat 1..5, and for /{slug}
 curl -s localhost:3100/ | gzip -c | wc -c                 # ≤ 61440 bytes
 ```

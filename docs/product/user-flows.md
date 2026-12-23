@@ -18,19 +18,17 @@ Member-facing flows come first, followed by admin flows.
 ### Flow 2 — Switching between site-specific and all-sites views
 - Trigger: a member wants to switch between site-specific and all-sites views
 - Steps:
-  - a subtle inline link is always available on the page
-  - if currently on an all-sites view: link reads "view site..." — tapping opens a popup listing all available sites to choose from
-  - if currently on a site-specific view: link reads "view all" — tapping switches directly to the all-sites view
+  - the site switcher in the top bar names the current view (a site, or all sites) (FR-137)
+  - the member opens it and chooses another site or all sites
   - the selected view updates the displayed content accordingly
-- Success state: the member can move between local-site and church-wide content without the switcher dominating the UI
+- Success state: the member sees at a glance which site they are looking at and how to change it
 - Failure or edge states:
-  - the switcher is so subtle the member cannot find it
-  - the site list in the popup is empty or outdated
+  - the site list is empty or outdated
 
 ### Flow 3 (Admin) — Managing groups on the Content page
 - Trigger: an admin wants to create, populate, reorder, or delete a group
 - Steps:
-  - The admin opens the Content page in the admin tool
+  - The admin opens the Content page in the admin tool; each row shows the name and, under it, the state, "Expirat" when past, and the sites; group headers summarise their items (FR-138)
   - Groups are displayed as labeled container sections; ungrouped items appear in a "Fără grup" (ungrouped) section at the bottom
   - To create a group: admin clicks "+ Grup nou"; the "Grup nou" dialog opens, the admin enters a title and optionally ticks site-scope checkboxes (none = all sites) and may untick "Pachet de carduri pe telefon" so the group stays a plain list on phones (FR-115); after "Creează" the dialog closes and the new, empty group is highlighted
   - To assign an item to a group while editing: admin opens the item in the content dialog and selects the target group from the group dropdown

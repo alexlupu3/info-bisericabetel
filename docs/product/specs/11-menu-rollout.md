@@ -10,12 +10,13 @@ Two admin popups are still written by hand: the "Adaugă serie" list in the cont
 
 **Goals:** full keyboard use, correct roles and focus return for both; delete their outside-click and Escape code.
 
-**Non-goals:** a search field in the series list; the editor's link popover; other toolbar buttons (spec 12); any new look.
+**Non-goals:** a search field in the series list; the editor's link popover; other toolbar buttons (their tooltips shipped, FR-136); any new look.
 
 ## 3. Current state
 
 - `packages/app/src/admin/components/series/SeriesPicker.tsx` — `role="listbox"` whose options are separate Tab stops. Choosing one removes it from the list; at `SERIES_PER_ITEM_MAX` (2) the add button disappears, and focus is lost with it.
 - `packages/app/src/admin/components/ui/MarkdownEditor.tsx`, `HeadingMenu` — `role="group"` of `aria-pressed` buttons. Focus stays in the editor, so Escape is caught by a capturing `document` listener.
+- `packages/app/scripts/check-ui-wrappers.mjs` (run by `pnpm lint`) — `EXCEPTIONS` allows `SeriesPicker.tsx` its `listbox` and `option` roles; the check fails once the entry is no longer needed.
 - `packages/app/src/ui/Menu.tsx` — wrapper with `Menu`, `MenuTrigger`, `MenuContent`, `MenuItem` (uppercase, `text-xs`).
 - `packages/app/src/admin/components/content/RowMenus.tsx` — reference usage.
 - Both popups live inside an admin `Dialog`. They are the first ui-sdk popups to do so.
@@ -45,8 +46,9 @@ Two admin popups are still written by hand: the "Adaugă serie" list in the cont
   - `MenuRadioGroup` and a styled `MenuRadioItem` with `closeOnSelect`. Mark the current item with the 3 px accent bar: extend `.ui-option[data-selected]` in `index.css` to `[data-checked]`.
 - **Series focus:** use `finalFocus` on `MenuContent`, or move focus in the handler as `useRowMenu()` does. Check the case where the trigger unmounts.
 - **Heading focus:** `onPick` already calls `editor.chain().focus()`. Make sure the closing menu does not take focus back to the button afterwards.
+- **Popup motion** comes from `.ui-popup` (FR-137); add none. Closed content stays mounted until the exit ends, so tests wait for it to go.
 - **Keep every `data-testid`:** `series-field`, `series-add-btn`, `series-options`, `series-option-<id>`, `series-chip-<id>`, `series-chip-remove-<id>`, `markdown-heading-menu`, `markdown-heading-option-<level>`.
-- No API, data, configuration or security change. Public bundle: `Menu` and its radio parts are already in the public entry; measure and report the difference.
+- No API, data, configuration or security change. Public bundle: `Menu` and its radio parts are already in the public entry; measure and report the difference (baseline about 215.6 kB gzip).
 
 ## 7. Contracts
 
@@ -68,6 +70,7 @@ One PR, no flag. Revert the PR to roll back.
 1. Wrapper additions and styles (`src/ui/Menu.tsx`, `index.css`).
 2. `SeriesPicker.tsx` (after 1).
 3. `HeadingMenu` in `MarkdownEditor.tsx` (after 1).
+   With 2: remove the `SeriesPicker.tsx` entry from `EXCEPTIONS` in `check-ui-wrappers.mjs`.
 4. Tests and docs.
 
 ## 11. Open questions
