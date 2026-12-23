@@ -38,6 +38,7 @@ Deployed as a single container on CapRover (the API process also serves the buil
 | Shared runtime helpers (event time, event location, SEO text, UI defaults, hero title) | `packages/shared/src/{event-time,event-location,seo,i18n-defaults,hero-title}.ts` |
 | Server-rendered public pages (head, JSON-LD, snapshot), robots, sitemap | `packages/api/src/services/seo/`, `packages/api/src/routes/{pages,robots,sitemap}.ts` |
 | Event feeds (RSS) and llms.txt | `packages/api/src/routes/{feed,llms-txt}.ts`, `packages/api/src/services/{rss,feed-strings,llms-txt}.ts` |
+| Response compression, static `Cache-Control` | `packages/api/src/services/{compression,static-cache}.ts`, `packages/app/scripts/precompress.mjs` |
 | Public base URL / `absoluteUrl()` | `packages/api/src/services/public-url.ts` |
 | Stdio MCP server | `packages/mcp/src/index.ts` |
 | E2E tests | `cypress/e2e/*.cy.ts`, helpers in `cypress/support/` |
@@ -59,7 +60,7 @@ pnpm release          # release-it: bumps version, tags, regenerates CHANGELOG.m
 
 Ports: Vite 5173, local API 3100, container 80. Every environment variable is documented in `docs/architecture/configuration.md` — add new ones there, not here.
 
-Testing reality: every Cypress spec stubs the API with `cy.intercept`, so the API does not need to run for `pnpm test`, and backend behaviour is **not** covered by the suite. `pnpm test:unit` covers pure helpers only (e.g. `services/time.ts`, `services/rss.ts`, `packages/shared/src/event-time.ts`); routes and SQL are untested. Verify API changes manually (or add tests that exercise them) and say so in your report.
+Testing reality: every Cypress spec stubs the API with `cy.intercept`, so the API does not need to run for `pnpm test`, and backend behaviour is **not** covered by the suite. `pnpm test:unit` covers pure helpers (e.g. `services/time.ts`, `services/rss.ts`, `packages/shared/src/event-time.ts`) and response compression and caching headers (`services/compression.test.ts`); routes and SQL are untested. Verify API changes manually (or add tests that exercise them) and say so in your report.
 
 Any `/api/*` request a spec leaves un-stubbed gets a 404 from a catch-all in `cypress/support/e2e.ts` and shows as an `unstubbed` entry in the Cypress command log. It never reaches :3100, so the suite behaves the same whether or not `pnpm dev:api` is running. Stubs in a spec override the catch-all. A spy-only `cy.intercept(...).as()` therefore sees a 404 unless the spec adds a response.
 

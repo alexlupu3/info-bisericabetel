@@ -39,6 +39,8 @@ import { llmsTxtRoute } from './routes/llms-txt.js'
 import { initPublicBaseUrl } from './services/public-url.js'
 import { loadTemplate } from './services/seo/template.js'
 import { seoCache } from './services/seo/cache.js'
+import { registerCompression } from './services/compression.js'
+import { staticCacheControl } from './services/static-cache.js'
 import { runMigrations } from './db/migrate.js'
 // Root package.json carries the release version (bumped by `pnpm release`).
 // esbuild inlines this JSON into the bundle, so it also works in the Docker image.
@@ -65,6 +67,7 @@ async function start() {
 
   const app = Fastify({ logger: true })
 
+  registerCompression(app)
   await app.register(cors, { origin: true })
   await app.register(jwt, { secret: JWT_SECRET! })
   await app.register(cookie)
@@ -110,24 +113,10 @@ async function start() {
     wildcard: false,
     index: false,
     decorateReply: false, // already decorated by the uploads plugin above
-    setHeaders: (res, filePath) => {
-      if (filePath.includes('/assets/')) {
-        // Vite hashes these filenames — safe to cache forever
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
-      } else if (
-        filePath.endsWith('.html') ||
-        filePath.endsWith('sw.js') ||
-        filePath.endsWith('registerSW.js') ||
-        filePath.includes('workbox-') ||
-        filePath.endsWith('.webmanifest')
-      ) {
-        // Always revalidate: entry point + service worker files must stay fresh
-        res.setHeader('Cache-Control', 'no-cache')
-      } else {
-        // Fonts, icons — stable but not hashed; cache for a day
-        res.setHeader('Cache-Control', 'public, max-age=86400')
-      }
-    },
+    // `.br` / `.gz` copies written by the app's build (packages/app/scripts/precompress.mjs)
+    preCompressed: true,
+    cacheControl: false, // else the plugin's own `max-age=0` replaces the header set below
+    setHeaders: (res, filePath) => { res.setHeader('Cache-Control', staticCacheControl(filePath)) },
   })
 
   // Expose authenticate decorator used by route preHandlers
@@ -185,7 +174,7 @@ async function start() {
     if (req.url === '/admin' || req.url.startsWith('/admin/') || req.url.startsWith('/admin?')) {
       reply.header('X-Robots-Tag', 'noindex, nofollow')
     }
-    return reply.sendFile('index.html', PUBLIC_DIR)
+    return reply.sendFile('index.html', PUBLIC_DIR, { cacheControl: false })
   })
 
   await app.listen({ port: PORT, host: HOST })
