@@ -42,6 +42,7 @@ export const UI_DEFAULTS = {
   'section.collapsed': '{title}: se afișează {shown} din {count}',
   // Spec 10 (series): series page, series line on items, series feed (rendered by the API)
   'series.upcoming': 'Urmează',
+  'series.featured': 'Recomandate',
   'series.more': 'Mai multe din serie',
   'series.empty': 'Nu este nimic publicat momentan în această serie.',
   'series.notFound': 'Seria nu a fost găsită.',

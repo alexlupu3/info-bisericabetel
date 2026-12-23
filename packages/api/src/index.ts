@@ -41,6 +41,7 @@ import { loadTemplate } from './services/seo/template.js'
 import { seoCache } from './services/seo/cache.js'
 import { registerCompression } from './services/compression.js'
 import { staticCacheControl } from './services/static-cache.js'
+import { fillInCoverInfo } from './services/cover-image.js'
 import { runMigrations } from './db/migrate.js'
 // Root package.json carries the release version (bumped by `pnpm release`).
 // esbuild inlines this JSON into the bundle, so it also works in the Docker image.
@@ -64,6 +65,7 @@ async function start() {
   const pageTemplate = loadTemplate(path.join(PUBLIC_DIR, 'index.html'))
 
   await runMigrations()
+  await fillInCoverInfo().catch(err => console.error('series cover fill-in failed', err))
 
   const app = Fastify({ logger: true })
 

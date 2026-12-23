@@ -3,14 +3,18 @@
 // the remote MCP endpoint (routes/mcp.ts), so both surfaces return the same errors (ADR-024).
 // Public reads (published series, visible items) live in services/public-content.ts.
 
-import type { AdminSeries, SeriesTranslation } from '@betel/shared'
-import { SERIES_ERRORS, validateItemSeriesIds, validateSeriesFields, validateSeriesSlug } from '@betel/shared'
+import type { AdminSeries, SeriesTheme, SeriesTranslation } from '@betel/shared'
+import {
+  normalizeSeriesTheme, SERIES_ERRORS, SERIES_FEATURED_MAX, validateItemSeriesIds, validateSeriesFields,
+  validateSeriesSlug, validateSeriesTheme,
+} from '@betel/shared'
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm'
 import { db } from '../db/client.js'
-import { contentSeries, languages, series, seriesTranslations } from '../db/schema.js'
+import { contentItems, contentSeries, languages, series, seriesFeaturedItems, seriesTranslations } from '../db/schema.js'
 import { logAudit } from '../db/audit.js'
 import { isUuid, NotFoundError, ValidationError } from './errors.js'
-import { countVisibleBySeries, DEFAULT_LOCALE } from './public-content.js'
+import { readCoverInfo } from './cover-image.js'
+import { countVisibleBySeries, DEFAULT_LOCALE, notEndedFilter, seriesThemeOf } from './public-content.js'
 import { scheduleSeriesTranslation, seriesHandEdits, type SeriesTranslatableKey } from './ai-translation.js'
 
 export interface SeriesActor {
@@ -25,6 +29,9 @@ type SeriesRow = typeof series.$inferSelect
 type Executor = Pick<typeof db, 'select' | 'insert' | 'delete'>
 
 const NOT_FOUND = 'series not found'
+
+/** Fields a PATCH can change, as named in the audit log. */
+const UPDATABLE_FIELDS = ['slug', 'name', 'description', 'coverImage', 'link', 'ctaText', 'theme', 'featuredItemIds']
 
 // PostgreSQL unique violation, possibly wrapped by drizzle (DrizzleQueryError.cause).
 function isUniqueViolation(e: unknown): boolean {
@@ -49,6 +56,7 @@ function toAdminSeries(
   row: SeriesRow,
   visible: { itemCount: number; upcomingCount: number } | undefined,
   assignmentCount: number,
+  featuredItemIds: string[],
 ): AdminSeries {
   return {
     id: row.id,
@@ -56,6 +64,10 @@ function toAdminSeries(
     name: row.name,
     description: row.description,
     coverImage: row.coverImage,
+    coverWidth: row.coverWidth,
+    coverHeight: row.coverHeight,
+    coverTransparent: row.coverTransparent,
+    theme: seriesThemeOf(row),
     link: row.link,
     ctaText: row.ctaText,
     state: row.state,
@@ -65,6 +77,7 @@ function toAdminSeries(
     itemCount: visible?.itemCount ?? 0,
     upcomingCount: visible?.upcomingCount ?? 0,
     assignmentCount,
+    featuredItemIds,
   }
 }
 
@@ -76,24 +89,35 @@ async function assignmentCounts(): Promise<Map<string, number>> {
   return new Map(rows.map(r => [r.seriesId, Number(r.n)]))
 }
 
+async function featuredIds(executor: Executor, seriesId?: string): Promise<Map<string, string[]>> {
+  const rows = await executor.select().from(seriesFeaturedItems)
+    .where(seriesId === undefined ? undefined : eq(seriesFeaturedItems.seriesId, seriesId))
+    .orderBy(asc(seriesFeaturedItems.contentItemId))
+  const out = new Map<string, string[]>()
+  for (const r of rows) out.set(r.seriesId, [...(out.get(r.seriesId) ?? []), r.contentItemId])
+  return out
+}
+
 /** Every series (drafts included) with its counts, sorted by name (`GET /api/admin/series`). */
 export async function listAdminSeries(): Promise<AdminSeries[]> {
-  const [rows, visible, assigned] = await Promise.all([
+  const [rows, visible, assigned, featured] = await Promise.all([
     db.select().from(series).orderBy(asc(series.name), asc(series.slug)),
     countVisibleBySeries(),
     assignmentCounts(),
+    featuredIds(db),
   ])
-  return rows.map(row => toAdminSeries(row, visible.get(row.id), assigned.get(row.id) ?? 0))
+  return rows.map(row => toAdminSeries(row, visible.get(row.id), assigned.get(row.id) ?? 0, featured.get(row.id) ?? []))
 }
 
 /** One series with its counts; NotFoundError when unknown. */
 export async function getAdminSeries(id: string): Promise<AdminSeries> {
   const row = await findRow(id)
-  const [visible, [{ n }]] = await Promise.all([
+  const [visible, [{ n }], featured] = await Promise.all([
     countVisibleBySeries(),
     db.select({ n: sql<number>`count(*)::int` }).from(contentSeries).where(eq(contentSeries.seriesId, id)),
+    featuredIds(db, id),
   ])
-  return toAdminSeries(row, visible.get(id), Number(n))
+  return toAdminSeries(row, visible.get(id), Number(n), featured.get(id) ?? [])
 }
 
 async function findRow(id: string): Promise<SeriesRow> {
@@ -127,6 +151,53 @@ function validCover(coverImage: string | null | undefined): string | null | unde
   throw new ValidationError('coverImage must be a root-relative path or an http(s) URL')
 }
 
+/** The theme columns to write: undefined when the body leaves `theme` out, all null for `null` (FR-140). */
+function themeColumns(theme: unknown) {
+  if (theme === undefined) return undefined
+  const error = validateSeriesTheme(theme)
+  if (error) throw new ValidationError(error)
+  const t = theme === null ? null : normalizeSeriesTheme(theme as SeriesTheme)
+  return {
+    themeLightBackground: t?.light.background ?? null,
+    themeLightText: t?.light.text ?? null,
+    themeDarkBackground: t?.dark.background ?? null,
+    themeDarkText: t?.dark.text ?? null,
+  }
+}
+
+/**
+ * Replaces the featured items of a series (FR-143), inside the series write's transaction.
+ * Stored items that no longer count (deleted, ended, or meanwhile a member) are dropped without an
+ * error, so a form that sends its whole list back can always be saved; a new one is rejected.
+ */
+async function setFeaturedItems(tx: Executor, seriesId: string, input: unknown): Promise<string[]> {
+  if (!Array.isArray(input) || input.some(id => typeof id !== 'string')) throw new ValidationError(SERIES_ERRORS.featuredShape)
+  const ids = [...new Set((input as string[]).map(id => id.toLowerCase()))]
+  if (!ids.every(isUuid)) throw new ValidationError(SERIES_ERRORS.featuredUnknown)
+
+  const stored = new Set((await featuredIds(tx, seriesId)).get(seriesId) ?? [])
+  const found = ids.length === 0 ? [] : await tx
+    .select({ id: contentItems.id, current: notEndedFilter() })
+    .from(contentItems)
+    .where(and(inArray(contentItems.id, ids), ne(contentItems.state, 'deleted')))
+  const current = new Map(found.map(r => [r.id, r.current]))
+  const members = ids.length === 0 ? [] : await tx
+    .select({ id: contentSeries.contentItemId })
+    .from(contentSeries)
+    .where(and(eq(contentSeries.seriesId, seriesId), inArray(contentSeries.contentItemId, ids)))
+  const memberIds = new Set(members.map(r => r.id))
+
+  const added = ids.filter(id => !stored.has(id))
+  if (added.some(id => !current.has(id))) throw new ValidationError(SERIES_ERRORS.featuredUnknown)
+  if (added.some(id => memberIds.has(id))) throw new ValidationError(SERIES_ERRORS.featuredMember)
+  const kept = ids.filter(id => current.get(id) && !memberIds.has(id))
+  if (kept.length > SERIES_FEATURED_MAX) throw new ValidationError(SERIES_ERRORS.featuredTooMany)
+
+  await tx.delete(seriesFeaturedItems).where(eq(seriesFeaturedItems.seriesId, seriesId))
+  if (kept.length > 0) await tx.insert(seriesFeaturedItems).values(kept.map(contentItemId => ({ seriesId, contentItemId })))
+  return kept.sort()
+}
+
 function asBody(input: unknown): Record<string, unknown> {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new ValidationError('body must be an object')
   return input as Record<string, unknown>
@@ -158,18 +229,26 @@ export async function createSeries(input: unknown, actor: SeriesActor): Promise<
   const ctaText = optionalNullableString(body, 'ctaText') ?? null
   const fieldError = validateSeriesFields({ name, description, link, ctaText })
   if (fieldError) throw new ValidationError(fieldError)
+  const theme = themeColumns(body.theme)
   await assertSlugFree(slug)
+  const cover = await readCoverInfo(coverImage)
 
   let row: SeriesRow
+  let featured: string[]
   try {
-    ;[row] = await db.insert(series).values({ slug, name, description, coverImage, link, ctaText, state: 'draft' }).returning()
+    ;({ row, featured } = await db.transaction(async tx => {
+      const [row] = await tx.insert(series)
+        .values({ slug, name, description, coverImage, ...cover, ...theme, link, ctaText, state: 'draft' }).returning()
+      const featured = body.featuredItemIds === undefined ? [] : await setFeaturedItems(tx, row.id, body.featuredItemIds)
+      return { row, featured }
+    }))
   } catch (e) {
     if (isUniqueViolation(e)) throw new ValidationError(SERIES_ERRORS.slugInUse)
     throw e
   }
   scheduleSeriesTranslation(row.id, translatableSource(row))
   await audit(actor, 'series.create', row.id, { slug, name })
-  return toAdminSeries(row, undefined, 0)
+  return toAdminSeries(row, undefined, 0, featured)
 }
 
 /**
@@ -214,6 +293,9 @@ export async function updateSeries(id: string, input: unknown, actor: SeriesActo
     }
     const fieldError = validateSeriesFields(merged)
     if (fieldError) throw new ValidationError(fieldError)
+    const theme = themeColumns(body.theme)
+    const cover = coverImage !== undefined && coverImage !== existing.coverImage ? await readCoverInfo(coverImage) : undefined
+    if (body.featuredItemIds !== undefined) await setFeaturedItems(tx, id, body.featuredItemIds)
 
     let row: SeriesRow
     try {
@@ -222,6 +304,8 @@ export async function updateSeries(id: string, input: unknown, actor: SeriesActo
         ...(name !== undefined && { name }),
         ...(description !== undefined && { description }),
         ...(coverImage !== undefined && { coverImage }),
+        ...cover,
+        ...theme,
         ...(link !== undefined && { link }),
         ...(ctaText !== undefined && { ctaText }),
         updatedAt: new Date(),
@@ -235,7 +319,7 @@ export async function updateSeries(id: string, input: unknown, actor: SeriesActo
 
   const changedKeys = (['name', 'description', 'ctaText'] as SeriesTranslatableKey[])
     .filter(k => (row[k] ?? null) !== (existing[k] ?? null))
-  const changedFields = Object.keys(body).filter(k => ['slug', 'name', 'description', 'coverImage', 'link', 'ctaText'].includes(k))
+  const changedFields = Object.keys(body).filter(k => UPDATABLE_FIELDS.includes(k))
   // Queued before any other await, so translation jobs queue in the order the saves committed.
   if (changedKeys.length > 0) scheduleSeriesTranslation(id, translatableSource(row), changedKeys)
   await audit(actor, 'series.update', id, { fields: changedFields, ...(slug !== undefined && { slug }) })

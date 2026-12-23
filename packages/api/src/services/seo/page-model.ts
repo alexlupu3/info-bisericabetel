@@ -35,9 +35,13 @@ export interface FeedItem {
 
 export type PageKind = 'hub' | 'site' | 'item' | 'series' | 'not-found' | 'gone'
 
-/** The two lists of a series page (BR-066): upcoming events, then the other visible items. */
+/**
+ * The three lists of a series page (BR-066, BR-071): upcoming events, featured items from outside
+ * the series, then its other visible items.
+ */
 export interface SeriesContent {
   events: FeedItem[]
+  featured: FeedItem[]
   items: FeedItem[]
 }
 
@@ -70,7 +74,7 @@ export interface PageModel {
   shareImage: OgImage | null
   /** The series of a series page (spec 10); null otherwise. */
   series: PublicSeries | null
-  /** The two lists of a series page (`items` then holds both, events first); null otherwise. */
+  /** The lists of a series page (`items` then holds the series' own, events first); null otherwise. */
   seriesContent: SeriesContent | null
   /** Published slug → name for the series named on the rendered items (and the page's own series). */
   seriesNames: Record<string, string>
@@ -153,7 +157,7 @@ export interface PageModelInput {
   item?: FeedItem | null
   /** The item's or series cover's `/uploads/og/` derivative, resolved by page-data.ts. */
   shareImage?: OgImage | null
-  /** Kind 'series': the series and its two lists. */
+  /** Kind 'series': the series and its lists. */
   series?: PublicSeries | null
   seriesContent?: SeriesContent | null
   /** Published slug → translated name (every published series is fine; it is narrowed to the page). */
@@ -188,7 +192,7 @@ export function buildPageModel(input: PageModelInput): PageModel {
   const noSeries = { series: null, seriesContent: null }
 
   if (input.kind === 'series' && input.series && input.seriesContent) {
-    const { events, items } = input.seriesContent
+    const { events, featured, items } = input.seriesContent
     const all = [...events, ...items]
     return {
       ...base, status: input.status ?? 200, site: null, items: all, item: null,
@@ -197,8 +201,9 @@ export function buildPageModel(input: PageModelInput): PageModel {
       events: selectEvents(events, null, input.sites, Number.POSITIVE_INFINITY),
       shareImage: input.shareImage ?? null,
       series: input.series,
-      seriesContent: { events, items },
-      seriesNames: pageSeriesNames(allNames, all, [input.series.slug]),
+      seriesContent: { events, featured, items },
+      // Featured items are named too, but stay out of `items` and `events` (BR-072).
+      seriesNames: pageSeriesNames(allNames, [...all, ...featured], [input.series.slug]),
     }
   }
 

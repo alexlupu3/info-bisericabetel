@@ -68,7 +68,11 @@ export async function loadPageModel(req: PageRequest): Promise<PageModel> {
     const { id: _id, updatedAt: _updatedAt, ...publicSeries } = series
     return buildPageModel({
       ...common, kind: 'series', series: publicSeries, shareImage,
-      seriesContent: { events: content.events as FeedItem[], items: content.items as FeedItem[] },
+      seriesContent: {
+        events: content.events as FeedItem[],
+        featured: content.featured as FeedItem[],
+        items: content.items as FeedItem[],
+      },
     })
   }
 

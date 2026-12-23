@@ -5,7 +5,7 @@
 // visibilityFilter() but not siteFilter() — the only place the BR-006 series exception lives.
 
 import { and, asc, eq, isNull, or, gt, sql, getTableColumns, type SQL } from 'drizzle-orm'
-import type { PublicSeries } from '@betel/shared'
+import type { PublicSeries, SeriesTheme } from '@betel/shared'
 import { isSeriesSlug } from '@betel/shared'
 import { db } from '../db/client.js'
 import { contentItems, groups, contentTranslations, groupTranslations, series, seriesTranslations, contentSeries } from '../db/schema.js'
@@ -65,9 +65,17 @@ function siteFilter(site: string | null): SQL | undefined {
 // regardless of the server's own timezone. Compare the YYYY-MM-DD prefix as text rather than
 // casting to ::date, so one malformed legacy value cannot make the whole query fail.
 function visibilityFilter(): SQL | undefined {
-  const now = new Date()
+  return and(
+    eq(contentItems.state, 'published'),
+    or(isNull(contentItems.expiresAt), gt(contentItems.expiresAt, new Date())),
+    notEndedFilter(),
+  )
+}
+
+/** The date part of the visibility rule: the item has no date, or its last day is not over. */
+export function notEndedFilter(): SQL<boolean> {
   const todayLocal = sql`to_char(NOW() AT TIME ZONE ${CHURCH_TIME_ZONE}, 'YYYY-MM-DD')`
-  const dateFilter = sql`(
+  return sql<boolean>`(
     CASE
       WHEN ${contentItems.data}->>'endDate' IS NOT NULL
         THEN left(${contentItems.data}->>'endDate', 10) >= ${todayLocal}
@@ -76,11 +84,6 @@ function visibilityFilter(): SQL | undefined {
       ELSE TRUE
     END
   )`
-  return and(
-    eq(contentItems.state, 'published'),
-    or(isNull(contentItems.expiresAt), gt(contentItems.expiresAt, now)),
-    dateFilter,
-  )
 }
 
 async function queryVisible(where: SQL | undefined, locale: string): Promise<PublicContentItem[]> {
@@ -194,23 +197,52 @@ function withoutSchedule(data: Record<string, unknown>): Record<string, unknown>
 
 // ── Series (spec 10) ──────────────────────────────────────────────
 
-/**
- * The visible items of one series (BR-066), from every site: no siteFilter(), which is the
- * BR-006 exception for series (§6.2.1). `events` are the upcoming events in chronological
- * order, `items` every other visible item in hub display order. Neither list is capped.
- */
-export async function listSeriesContent(opts: { seriesId: string; locale: string }): Promise<{ events: PublicContentItem[]; items: PublicContentItem[] }> {
-  const inSeries = sql`EXISTS (
-    SELECT 1 FROM content_series cs
-    WHERE cs.content_item_id = ${contentItems.id} AND cs.series_id = ${opts.seriesId}
-  )`
-  const visible = await queryVisible(and(visibilityFilter(), inSeries), opts.locale)
+export interface SeriesContentLists {
+  events: PublicContentItem[]
+  featured: PublicContentItem[]
+  items: PublicContentItem[]
+}
+
+/** Upcoming events in chronological order, then every other item in hub display order. */
+function splitEvents(visible: PublicContentItem[]): { events: PublicContentItem[]; items: PublicContentItem[] } {
   const events = selectUpcoming(visible, Number.POSITIVE_INFINITY)
   const eventIds = new Set(events.map(e => e.id))
   return { events, items: visible.filter(it => !eventIds.has(it.id)) }
 }
 
+/**
+ * The visible items of one series page (BR-066), from every site: no siteFilter(), which is the
+ * BR-006 exception for series (§6.2.1). `events` and `items` are the series' own; `featured` are
+ * items from outside it (BR-071), events first, never one that is a member. No list is capped.
+ */
+export async function listSeriesContent(opts: { seriesId: string; locale: string }): Promise<SeriesContentLists> {
+  const inSeries = sql`EXISTS (
+    SELECT 1 FROM content_series cs
+    WHERE cs.content_item_id = ${contentItems.id} AND cs.series_id = ${opts.seriesId}
+  )`
+  const isFeatured = sql`EXISTS (
+    SELECT 1 FROM series_featured_items sf
+    WHERE sf.content_item_id = ${contentItems.id} AND sf.series_id = ${opts.seriesId}
+  )`
+  const [own, featured] = await Promise.all([
+    queryVisible(and(visibilityFilter(), inSeries), opts.locale),
+    queryVisible(and(visibilityFilter(), isFeatured, sql`NOT ${inSeries}`), opts.locale),
+  ])
+  const outside = splitEvents(featured)
+  return { ...splitEvents(own), featured: [...outside.events, ...outside.items] }
+}
+
 type SeriesRow = typeof series.$inferSelect
+
+/** The stored theme; the four columns are all set or all null (database check). */
+export function seriesThemeOf(row: SeriesRow): SeriesTheme | null {
+  const { themeLightBackground, themeLightText, themeDarkBackground, themeDarkText } = row
+  if (themeLightBackground === null || themeLightText === null || themeDarkBackground === null || themeDarkText === null) return null
+  return {
+    light: { background: themeLightBackground, text: themeLightText },
+    dark: { background: themeDarkBackground, text: themeDarkText },
+  }
+}
 
 /** Field-wise translation merge with Romanian fallback (FR-119): empty translated values fall back. */
 function toPublicSeries(row: SeriesRow, tr: { name: string | null; description: string | null; ctaText: string | null } | null): PublicSeries {
@@ -221,6 +253,10 @@ function toPublicSeries(row: SeriesRow, tr: { name: string | null; description: 
     name: pick(tr?.name, row.name),
     description: pick(tr?.description, row.description),
     coverImage: row.coverImage,
+    coverWidth: row.coverWidth,
+    coverHeight: row.coverHeight,
+    coverTransparent: row.coverTransparent,
+    theme: seriesThemeOf(row),
     link: row.link,
     // No Romanian CTA text means none in any language (the UI then uses series.ctaDefault).
     ctaText: row.ctaText === null ? null : pick(tr?.ctaText, row.ctaText),

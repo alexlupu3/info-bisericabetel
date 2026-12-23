@@ -191,6 +191,15 @@ export const series = pgTable('series', {
   name:             text('name').notNull(),
   description:      text('description').notNull().default(''),
   coverImage:       text('cover_image'),
+  /** Read from the uploaded file (services/cover-image.ts); null for an external URL. */
+  coverWidth:       integer('cover_width'),
+  coverHeight:      integer('cover_height'),
+  coverTransparent: boolean('cover_transparent').notNull().default(false),
+  /** Page theme (BR-070): all four are set, or none. */
+  themeLightBackground: text('theme_light_background'),
+  themeLightText:       text('theme_light_text'),
+  themeDarkBackground:  text('theme_dark_background'),
+  themeDarkText:        text('theme_dark_text'),
   link:             text('link'),
   ctaText:          text('cta_text'),
   state:            text('state').$type<'draft' | 'published'>().notNull().default('draft'),
@@ -206,6 +215,15 @@ export const contentSeries = pgTable('content_series', {
 }, t => [
   primaryKey({ columns: [t.contentItemId, t.seriesId] }),
   index('content_series_series_idx').on(t.seriesId),
+])
+
+// Items shown on a series page without belonging to it (spec 15, BR-071 / BR-072).
+export const seriesFeaturedItems = pgTable('series_featured_items', {
+  seriesId:      uuid('series_id').notNull().references(() => series.id, { onDelete: 'cascade' }),
+  contentItemId: uuid('content_item_id').notNull().references(() => contentItems.id, { onDelete: 'cascade' }),
+}, t => [
+  primaryKey({ columns: [t.seriesId, t.contentItemId] }),
+  index('series_featured_items_item_idx').on(t.contentItemId),
 ])
 
 export const seriesTranslations = pgTable('series_translations', {

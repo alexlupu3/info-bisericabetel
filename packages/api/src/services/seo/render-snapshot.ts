@@ -9,9 +9,10 @@
 // cypress/e2e/snapshot-parity.cy.ts compares (title, date, link) per item.
 // Classes are the SPA's Tailwind classes (index.css lists this file as an @source).
 
+import type { PublicSeries } from '@betel/shared'
 import {
   UI_DEFAULTS, groupDomIds, groupSlug, itemDisplayTitle, itemPlainText, itemWhen, previewSlots, deckLayer, deckUnder, readLocation,
-  siteAddressLine, tileDate, tileTint, itemSiteSlug, stripMarkdown, stripSeriesPrefix, accentShadeStyle, heroTitle,
+  siteAddressLine, tileDate, tileTint, itemSiteSlug, stripMarkdown, stripSeriesPrefix, accentShadeStyle, heroTitle, seriesCoverBox, seriesThemeVars,
 } from '@betel/shared'
 import { escapeHtml, safeUrl } from './escape.js'
 import { itemImagePath } from './item-image.js'
@@ -436,7 +437,14 @@ function seriesDescriptionHtml(markdown: string): string {
   return `<div class="prose-betel max-w-2xl" data-testid="series-description">${paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join('')}</div>`
 }
 
-/** Mirror of SeriesPage.tsx (FR-121): header, "Urmează", "Mai multe din serie", or the empty / not-found state. */
+/** Mirror of SeriesPage.tsx `SeriesCover` (FR-139): the whole image at its own proportions. */
+function seriesCoverHtml(series: PublicSeries, src: string, ctx: RenderContext): string {
+  const box = seriesCoverBox(series.coverWidth, series.coverHeight)
+  return `<div class="${series.coverTransparent ? '' : 'theme-card '}mb-6 sm:mb-8"${box ? ` style="aspect-ratio:${box.aspectRatio};width:${box.width}"` : ''} data-testid="series-cover">`
+    + `<img src="${escapeHtml(src)}" alt=""${box ? ` width="${series.coverWidth}" height="${series.coverHeight}"` : ''} ${imageAttrs(ctx)} class="block w-full ${box ? 'h-full' : 'h-auto'}"></div>`
+}
+
+/** Mirror of SeriesPage.tsx (FR-121, FR-144): header, "Urmează", "Recomandate", "Mai multe din serie", or the empty / not-found state. */
 function renderSeriesMain(model: PageModel, ctx: RenderContext): string {
   const series = model.series
   const content = model.seriesContent
@@ -448,17 +456,18 @@ function renderSeriesMain(model: PageModel, ctx: RenderContext): string {
   const cover = safeUrl(series.coverImage)
   const link = safeUrl(series.link)
   const header = `<header class="betel-series-header" data-testid="series-header">`
-    + (cover ? `<div class="theme-card aspect-video overflow-hidden mb-6 sm:mb-8" data-testid="series-cover"><img src="${escapeHtml(cover)}" alt="" width="1600" height="900" ${imageAttrs(ctx)} class="w-full h-full object-cover"></div>` : '')
+    + (cover ? seriesCoverHtml(series, cover, ctx) : '')
     + `<h1 class="betel-title-bold text-4xl sm:text-6xl leading-[1.05] wrap-break-word" data-testid="series-name">${escapeHtml(series.name)}</h1>`
     + `<span class="block w-8 h-px bg-(--text) mt-5 mb-5" aria-hidden="true"></span>`
     + seriesDescriptionHtml(series.description)
     + (link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="betel-series-cta mt-7" data-testid="series-cta">${escapeHtml(series.ctaText?.trim() || UI_DEFAULTS['series.ctaDefault'])}</a>` : '')
     + `</header>`
-  const empty = content.events.length === 0 && content.items.length === 0
+  const empty = content.events.length + content.featured.length + content.items.length === 0
     ? `<div class="flex flex-col items-start gap-3" data-testid="series-empty"><p class="font-content text-sm text-(--muted) leading-relaxed">${escapeHtml(UI_DEFAULTS['series.empty'])}</p></div>`
     : ''
   return `<div class="space-y-14">${header}`
     + renderSeriesSection('series-upcoming', UI_DEFAULTS['series.upcoming'], content.events, ctx)
+    + renderSeriesSection('series-featured', UI_DEFAULTS['series.featured'], content.featured, ctx)
     + renderSeriesSection('series-more', UI_DEFAULTS['series.more'], content.items, ctx)
     + empty
     + `</div>`
@@ -485,7 +494,12 @@ export function renderSnapshot(model: PageModel): string {
     : model.site ? [model.site] : []
 
   // Series pages open on the series (its name is the <h1>); the brand signs off at the bottom.
-  return `<div class="min-h-full flex flex-col">`
+  // Both modes' colours are printed; CSS picks the visitor's (FR-141). Values are #rrggbb or a fixed filter.
+  const themeVars = model.kind === 'series' ? seriesThemeVars(model.series?.theme) : null
+  const themeAttrs = themeVars
+    ? ` data-series-theme="" style="${Object.entries(themeVars).map(([k, v]) => `${k}:${v}`).join(';')}"`
+    : ''
+  return `<div class="min-h-full flex flex-col"${themeAttrs}>`
     + (seriesPage ? renderSeriesNav() : renderHero(model, renderHeroNav(model)))
     + `<main class="flex-1 ${seriesPage ? 'pt-2 pb-12' : 'pt-4 pb-12'}" aria-label="${escapeHtml(UI_DEFAULTS['seo.feedLabel'])}"><div class="max-w-4xl mx-auto w-full px-5 space-y-10">${main}</div></main>`
     + (seriesPage ? renderBrandSignoff(model) : '')

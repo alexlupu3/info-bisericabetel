@@ -1,6 +1,8 @@
 // Series (spec 10): validation, slug helpers and display helpers shared by the REST API,
 // the MCP tools, the admin form and the public UI.
 
+import type { SeriesTheme } from './series-theme.js'
+
 export type SeriesState = 'draft' | 'published'
 
 /** A published series as the public API returns it (name/description/ctaText translated, Romanian fallback). */
@@ -9,6 +11,13 @@ export interface PublicSeries {
   name: string
   description: string
   coverImage: string | null
+  /** Natural size of an uploaded cover; null when unknown (external URL, missing file). */
+  coverWidth: number | null
+  coverHeight: number | null
+  /** The cover has transparent areas, so it is shown without a frame (FR-139). */
+  coverTransparent: boolean
+  /** Page colours (FR-140); null = the default look. */
+  theme: SeriesTheme | null
   link: string | null
   ctaText: string | null
 }
@@ -20,6 +29,13 @@ export interface AdminSeries {
   name: string
   description: string
   coverImage: string | null
+  /** Natural size of an uploaded cover; null when unknown (external URL, missing file). */
+  coverWidth: number | null
+  coverHeight: number | null
+  /** The cover has transparent areas, so it is shown without a frame (FR-139). */
+  coverTransparent: boolean
+  /** Page colours (FR-140); null = the default look. */
+  theme: SeriesTheme | null
   link: string | null
   ctaText: string | null
   state: SeriesState
@@ -32,6 +48,8 @@ export interface AdminSeries {
   upcomingCount: number
   /** Every assigned item: drafts, expired, archived and soft-deleted included (delete confirmation). */
   assignmentCount: number
+  /** Items featured on the page without belonging to the series (FR-143), ended and hidden ones included. */
+  featuredItemIds: string[]
 }
 
 export interface SeriesTranslation {
@@ -51,6 +69,10 @@ export interface SeriesInput {
   coverImage?: string | null
   link?: string | null
   ctaText?: string | null
+  /** `null` clears the theme; leaving it out keeps it. */
+  theme?: SeriesTheme | null
+  /** Replaces the whole set; leaving it out keeps it. */
+  featuredItemIds?: string[]
 }
 
 export const SERIES_NAME_MAX = 60
@@ -59,6 +81,7 @@ export const SERIES_CTA_MAX = 40
 export const SERIES_SLUG_MIN = 2
 export const SERIES_SLUG_MAX = 60
 export const SERIES_PER_ITEM_MAX = 2
+export const SERIES_FEATURED_MAX = 12
 
 export const SERIES_ERRORS = {
   slugPattern: 'slug must use lowercase letters, digits and single hyphens',
@@ -73,6 +96,10 @@ export const SERIES_ERRORS = {
   ctaRequiresLink: 'ctaText requires link',
   tooManyPerItem: 'an item can belong to at most 2 series',
   unknownSeries: 'unknown series',
+  featuredShape: 'featuredItemIds must be an array of strings',
+  featuredUnknown: 'unknown featured item',
+  featuredMember: 'a featured item cannot belong to the series',
+  featuredTooMany: 'a series can have at most 12 featured items',
 } as const
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -145,7 +172,8 @@ export function validateItemSeriesIds(ids: unknown): string | null {
   return null
 }
 
-function fold(text: string): string {
+/** Lowercase without diacritics, for searching and comparing Romanian text. */
+export function foldText(text: string): string {
   return stripDiacritics(text).toLowerCase()
 }
 
@@ -158,13 +186,13 @@ const PREFIX_SEPARATOR = /^\s*[:–—|]\s*/
  * If nothing would remain, the full title is returned.
  */
 export function stripSeriesPrefix(title: string, seriesNames: readonly string[]): string {
-  const foldedTitle = fold(title)
+  const foldedTitle = foldText(title)
   for (const name of seriesNames) {
-    const target = fold(name.trim())
+    const target = foldText(name.trim())
     if (!target || !foldedTitle.startsWith(target)) continue
     // Find the raw prefix length whose folded form equals the folded name (folding can change length).
     for (let k = 1; k <= title.length; k++) {
-      const folded = fold(title.slice(0, k))
+      const folded = foldText(title.slice(0, k))
       if (folded.length > target.length) break
       if (folded !== target) continue
       const rest = title.slice(k)
