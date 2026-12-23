@@ -5,7 +5,7 @@
  */
 import { contentItem, stubAdmin, visitAdmin } from '../support/helpers/admin'
 
-const SUPER_LINKS = ['content', 'series', 'media', 'archive', 'analytics', 'locations', 'users', 'translations', 'logs', 'error-logs', 'sql']
+const SUPER_LINKS = ['content', 'series', 'media', 'archive', 'analytics', 'locations', 'users', 'email', 'translations', 'logs', 'error-logs', 'sql']
 const ADMIN_LINKS = ['content', 'series', 'media', 'archive', 'analytics']
 const SUPER_ONLY = SUPER_LINKS.filter(l => !ADMIN_LINKS.includes(l))
 

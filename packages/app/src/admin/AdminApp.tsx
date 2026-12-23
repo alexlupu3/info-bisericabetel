@@ -16,6 +16,7 @@ import ChangePasswordPage from './pages/ChangePasswordPage'
 import ContentPage from './pages/ContentPage'
 import SeriesPage from './pages/SeriesPage'
 import UsersPage from './pages/UsersPage'
+import EmailPage from './pages/EmailPage'
 import GroupsPage from './pages/GroupsPage'
 import LocationsPage from './pages/LocationsPage'
 import MediaPage from './pages/MediaPage'
@@ -65,6 +66,7 @@ const PAGE_ELEMENTS: Record<NavItemId, ReactNode> = {
   analytics: <PageContainer><AnalyticsPage /></PageContainer>,
   locations: <PageContainer><LocationsPage /></PageContainer>,
   users: <PageContainer><UsersPage /></PageContainer>,
+  email: <PageContainer><EmailPage /></PageContainer>,
   translations: <PageContainer><TranslationsPage /></PageContainer>,
   logs: <LogsPage />,
   'error-logs': <ErrorLogsPage />,

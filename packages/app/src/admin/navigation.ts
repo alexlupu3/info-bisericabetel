@@ -6,6 +6,7 @@ import {
   FileText,
   Image,
   Languages,
+  Mail,
   MapPin,
   ScrollText,
   Tags,
@@ -27,7 +28,7 @@ import type { User } from './api/client'
 export type NavItemId =
   | 'content' | 'series' | 'media' | 'archive'
   | 'analytics'
-  | 'locations' | 'users' | 'translations'
+  | 'locations' | 'users' | 'email' | 'translations'
   | 'logs' | 'error-logs' | 'sql'
 
 export interface NavItem {
@@ -70,6 +71,7 @@ export const ADMIN_NAV: NavGroup[] = [
     items: [
       { id: 'locations', path: 'locations', label: 'Locații', icon: MapPin, superAdminOnly: true },
       { id: 'users', path: 'users', label: 'Utilizatori', icon: Users, superAdminOnly: true },
+      { id: 'email', path: 'email', label: 'Email', icon: Mail, superAdminOnly: true },
       { id: 'translations', path: 'translations', label: 'Traduceri', icon: Languages, superAdminOnly: true },
     ],
   },

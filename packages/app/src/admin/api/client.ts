@@ -1,6 +1,7 @@
 import type {
   Site, SqlQueryResult, ShortLink as SharedShortLink, ShortLinkPreview, ShortLinkPreviewMode,
   AdminSeries, SeriesInput, SeriesTranslation,
+  EmailLogEntry, EmailSettings, EmailSettingsInput, EmailTestResult,
 } from '@betel/shared'
 import { calendarDay, viewerTimeZone } from '../../dates'
 
@@ -329,6 +330,12 @@ export const api = {
     resetPassword: (id: string) =>
       post<{ tempPassword: string }>(`/api/admin/users/${id}/reset-password`, {}),
     remove: (id: string) => del<void>(`/api/admin/users/${id}`),
+  },
+  email: {
+    settings: () => get<EmailSettings>('/api/admin/email/settings'),
+    update:   (body: EmailSettingsInput) => put<EmailSettings>('/api/admin/email/settings', body),
+    test:     () => post<EmailTestResult>('/api/admin/email/test', {}),
+    log:      () => get<{ log: EmailLogEntry[] }>('/api/admin/email/log'),
   },
   media: {
     list:   () => get<{ media: MediaItem[] }>('/api/admin/media'),
