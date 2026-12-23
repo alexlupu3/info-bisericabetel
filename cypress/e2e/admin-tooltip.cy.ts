@@ -108,3 +108,23 @@ describe('Admin tooltips', () => {
     cy.get('dialog[open]').should('not.exist')
   })
 })
+
+describe('Content rows say their type and sites as text', () => {
+  // What a screen reader gets: text that is rendered and not aria-hidden.
+  const spokenText = (id: string) => byId(id).then($row => {
+    const clone = $row[0].cloneNode(true) as HTMLElement
+    clone.querySelectorAll('[aria-hidden="true"], [role="tooltip"]').forEach(el => el.remove())
+    return clone.textContent
+  })
+
+  for (const [name, width] of [['phone', 375], ['desktop', 1280]] as const) {
+    it(`at ${name} width`, () => {
+      cy.viewport(width, 800)
+      byId('content-row-a').contains('.sr-only', 'Text').should('not.have.css', 'display', 'none')
+      byId('content-row-a').contains('.sr-only', 'Locații: Nord, Sud').should('not.have.css', 'display', 'none')
+      spokenText('content-row-a').should('contain', 'Text').and('contain', 'Locații: Nord, Sud')
+      spokenText('content-row-b').should('contain', 'Poster').and('contain', 'Exclusiv Sud')
+      spokenText('group-block-g').should('contain', 'Locație: Nord')
+    })
+  }
+})

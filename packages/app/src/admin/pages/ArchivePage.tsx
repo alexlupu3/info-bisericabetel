@@ -65,9 +65,7 @@ export default function ArchivePage() {
             data-testid={`archive-row-${item.id}`}
             className="flex items-center gap-4 theme-card px-4 py-3"
           >
-            <span className="w-8 shrink-0 flex items-center text-(--muted)">
-              <ContentTypeIcon type={item.type} />
-            </span>
+            <ContentTypeIcon type={item.type} />
             <span className="flex-1 text-sm font-content truncate">
               {(item.data as any).title ?? (item.data as any).name ?? (item.data as any).url ?? item.id}
             </span>

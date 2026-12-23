@@ -1,11 +1,21 @@
-import { AlignLeft, Image, SquareAsterisk, Video } from 'lucide-react'
+import { AlignLeft, Image, SquareAsterisk, Video, type LucideIcon } from 'lucide-react'
+import { typeLabel } from '../../labels'
 
+const ICONS: Record<string, LucideIcon> = {
+  card: SquareAsterisk,
+  richtext: AlignLeft,
+  video: Video,
+  poster: Image,
+}
+
+/** The icon of a content type, with the type as text for screen readers. */
 export default function ContentTypeIcon({ type }: { type: string }) {
-  switch (type) {
-    case 'card':     return <SquareAsterisk size={16} />
-    case 'richtext': return <AlignLeft size={16} />
-    case 'video':    return <Video size={16} />
-    case 'poster':   return <Image size={16} />
-    default:         return <SquareAsterisk size={16} />
-  }
+  const Icon = ICONS[type] ?? SquareAsterisk
+  const label = typeLabel(type)
+  return (
+    <span className="relative w-8 shrink-0 flex items-center text-(--muted)">
+      <span title={label} aria-hidden="true"><Icon size={16} /></span>
+      <span className="sr-only">{label}</span>
+    </span>
+  )
 }

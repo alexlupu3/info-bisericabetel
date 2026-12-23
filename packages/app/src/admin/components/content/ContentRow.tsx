@@ -5,7 +5,7 @@ import { isItemPast } from '../../../content-expiry'
 import type { ContentItem, Site } from '../../api/client'
 import { Switch } from '../../../ui/Switch'
 import { Tooltip } from '../../../ui/Tooltip'
-import { stateLabel, typeLabel } from '../../labels'
+import { stateLabel } from '../../labels'
 import ContentTypeIcon from './ContentTypeIcon'
 import GroupPinToggle from './GroupPinToggle'
 import { ItemMenu } from './RowMenus'
@@ -48,7 +48,7 @@ export default function ContentRow({ item, dragData, groupItems, availableSites 
           <GripVertical size={16} />
         </button>
       </Tooltip>
-      <span title={typeLabel(item.type)} className="w-8 shrink-0 flex items-center text-(--muted)"><ContentTypeIcon type={item.type} /></span>
+      <ContentTypeIcon type={item.type} />
       <button
         onClick={onEdit}
         data-testid={`content-name-${item.id}`}
