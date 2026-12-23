@@ -57,9 +57,8 @@ export default function GroupBlock({ groupId, title, items, accent, activeSite =
       data-preview={collapsible ? deck.state : undefined}
       className="relative"
     >
-      <header className="flex items-center gap-3 mb-6">
-        <span className="block w-4 h-px shrink-0 bg-(--accent-ink)" aria-hidden="true" />
-        <h2 id={ids.heading} ref={deck.headingRef} className="betel-title-bold text-sm tracking-widest uppercase">
+      <header className="flex items-baseline gap-4 mb-5 sm:mb-6">
+        <h2 id={ids.heading} ref={deck.headingRef} className="betel-title-bold text-3xl sm:text-4xl leading-tight">
           {title} <span className="betel-group-count">· {count}</span>
         </h2>
         {collapsed && (

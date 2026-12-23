@@ -100,7 +100,7 @@ export default function SeriesPage() {
                       <FeedImage src={series.coverImage} alt="" width={1600} height={900} eager className="w-full h-full object-cover" />
                     </div>
                   )}
-                  <h1 className="betel-title-bold text-3xl sm:text-4xl leading-[1.05]" data-testid="series-name">{series.name}</h1>
+                  <h1 className="betel-title-bold text-4xl sm:text-6xl leading-[1.05] wrap-break-word" data-testid="series-name">{series.name}</h1>
                   <span className="block w-8 h-px bg-(--text) mt-5 mb-5" aria-hidden="true" />
                   {series.description.trim() && (
                     <div className="prose-betel max-w-2xl" data-testid="series-description">
@@ -168,10 +168,7 @@ function SeriesSection({ id, title, items }: { id: string; title: string; items:
   if (items.length === 0) return null
   return (
     <section aria-labelledby={`${id}-heading`} data-testid={id}>
-      <header className="flex items-center gap-3 mb-6">
-        <span className="block w-4 h-px shrink-0 bg-(--text)" aria-hidden="true" />
-        <h2 id={`${id}-heading`} className="betel-title-bold text-sm tracking-widest uppercase">{title}</h2>
-      </header>
+      <h2 id={`${id}-heading`} className="betel-title-bold text-3xl sm:text-4xl leading-tight mb-5 sm:mb-6">{title}</h2>
       <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
         {items.map(item => (
           <li key={item.id}>

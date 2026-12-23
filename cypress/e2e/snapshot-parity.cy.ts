@@ -49,6 +49,17 @@ function groupMarkup(root: ParentNode) {
   }
 }
 
+/** The look of each card, group heading and title: classes, plus the site shade a ruled card carries (FR-137). */
+function looks(root: ParentNode) {
+  const classes = (el: Element | null) => Array.from(el?.classList ?? []).sort().join(' ')
+  return {
+    cards: Array.from(root.querySelectorAll<HTMLElement>('article[data-item-id]')).map(a =>
+      `${a.dataset.itemId}: ${classes(a)} | ${classes(a.querySelector('h2, h3'))} | ${a.style.getPropertyValue('--accent-ink-light')}`),
+    headings: Array.from(root.querySelectorAll('section h2')).map(classes),
+    blocks: Array.from(root.querySelectorAll('main .space-y-8 > div')).map(classes),
+  }
+}
+
 function compare(path: string, siteSlug: string | null) {
   const kind = siteSlug ? 'site' : 'hub'
   cy.task<string>('renderSnapshot', {
@@ -58,14 +69,19 @@ function compare(path: string, siteSlug: string | null) {
     const snapshot = tuples(parsed)
     expect(snapshot.map(t => t.id)).to.deep.equal(items.map(i => i.id))
     const snapshotGroups = groupMarkup(parsed)
+    // The app reads the page's accent from <html>; the snapshot puts it on the card itself.
+    const pageShade = (l: ReturnType<typeof looks>) => ({ ...l, cards: l.cards.map(c => siteSlug ? c.replace(' accent-scope', '').replace(/\| #?\w*$/, '|') : c) })
+    const snapshotLooks = pageShade(looks(parsed))
     expect(snapshotGroups.headings).to.deep.equal(['Grupuri · 2', 'Evenimente · 4'])
     expect(snapshotGroups.slots).to.deep.equal(['p-ev-1=1', 'p-ev-2=next-1', 'p-ev-3=0', 'p-ev-4=next-2'])
 
     cy.visit(path)
     cy.get('[data-testid="content-list"]').should('exist')
-    cy.document().then(doc => {
+    // Retried: the site labels and shades come with /api/sites, which may answer after the items.
+    cy.document().should(doc => {
       expect(tuples(doc)).to.deep.equal(snapshot)
       expect(groupMarkup(doc)).to.deep.equal(snapshotGroups)
+      expect(pageShade(looks(doc))).to.deep.equal(snapshotLooks)
     })
   })
 }

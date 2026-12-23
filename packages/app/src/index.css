@@ -837,13 +837,16 @@
   /* Heading count "· N" (FR-101), every viewport. */
   .betel-group-count {
     font-family: 'Franie-SLight', Arial, sans-serif;
+    font-size: 0.6em;
     font-weight: 300;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
     color: var(--muted);
   }
 
   /* Deck position "2 / 7", at the end of the heading row while collapsed. */
   .betel-deck-count {
+    flex: none;
     margin-left: auto;
     font-family: 'Franie-SLight', Arial, sans-serif;
     font-size: 0.75rem;
@@ -1392,12 +1395,18 @@ input[type="color"]::-moz-color-swatch { border: 0; }
   outline: 2px solid var(--accent-ring);
   outline-offset: 2px;
 }
+/* A card without an image holds its own next to one that has it: a 3px rule along the top (an
+   inset shadow, so the card stays borderless, ADR-028), under a phone tile's date cover. */
+.betel-card-ruled { box-shadow: inset 0 3px 0 var(--accent-ink), var(--sheen), var(--shadow-1); }
 .betel-media-link { transition: transform 200ms ease; }
 @media (hover: hover) {
   .betel-card-link:has(.betel-stretched-link:hover) {
     transform: translateY(-2px);
     background: var(--surface-2);
     box-shadow: var(--sheen), var(--shadow-2);
+  }
+  .betel-card-ruled:has(.betel-stretched-link:hover) {
+    box-shadow: inset 0 3px 0 var(--accent-ink), var(--sheen), var(--shadow-2);
   }
   .betel-card-link:has(.betel-stretched-link:hover) .betel-card-arrow { color: var(--accent-ring); }
   .betel-media-link:has(.betel-poster-link:hover) { transform: translateY(-2px); }

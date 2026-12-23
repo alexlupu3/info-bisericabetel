@@ -94,9 +94,10 @@ function Feed({ items, accent, activeSite, showSiteLabel, onAnnounce }: { items:
 
   return (
     <div className="space-y-8" data-testid="content-list">
-      {blocks.map(b => (
+      {blocks.map((b, i) => (
+        // More space around a group than between single items, so neither reads as part of the other.
         // Keyed by site too, so a site switch resets every group to its hand (FR-102).
-        <div key={`${activeSite ?? ''}:${b.key}`}>
+        <div key={`${activeSite ?? ''}:${b.key}`} className={i > 0 && (b.groupTitle !== null || blocks[i - 1].groupTitle !== null) ? 'pt-6 sm:pt-8' : undefined}>
           {b.groupTitle !== null ? (
             <GroupBlock
               groupId={b.key}

@@ -26,9 +26,9 @@ export default function RichtextItem({ item, showSiteLabel = false, siteLabelRul
 
   // Series line under the title, or at the top without one (spec 10, FR-122).
   return (
-    <article data-item-id={item.id} data-tile="text" className="theme-card pl-4 pr-4 py-3">
+    <article data-item-id={item.id} data-tile="text" className="theme-card p-4">
       {d.title && (
-        <Heading className={`betel-title-bold text-lg leading-tight ${series.length ? 'mb-0' : 'mb-2'}`}>{displayTitle(d.title, series)}</Heading>
+        <Heading className={`betel-title-bold text-xl leading-tight ${series.length ? 'mb-0' : 'mb-2'}`}>{displayTitle(d.title, series)}</Heading>
       )}
       <SeriesNames series={series} plain={collapsedTile} className="mb-3" />
       <SiteLabel site={labelSite} />
