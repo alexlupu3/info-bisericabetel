@@ -441,6 +441,9 @@
   :root .admin-row .admin-row-button:focus-visible {
     outline-offset: -2px;
   }
+  :root .admin-row .admin-row-name:focus-visible {
+    outline-offset: 0;
+  }
   @media (min-width: 40rem) {
     .admin-row {
       grid-template-columns: auto 2rem minmax(0, 1fr) auto auto;
