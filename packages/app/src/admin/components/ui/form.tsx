@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from 'react'
+import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
 
 /** The shared look of admin dialog forms: labels, fields, hints, choices and footer buttons (spec 14). */
 
@@ -44,14 +44,18 @@ export function Choice({ label, hint, hintId, type = 'checkbox', ...input }: Omi
   hintId?: string
   type?: 'checkbox' | 'radio'
 }) {
+  const id = useId()
+  const describedBy = hintId ?? `${id}-hint`
   return (
     <label className={`flex gap-2.5 min-h-10 sm:min-h-8 cursor-pointer font-content text-sm ${hint ? 'items-start' : 'items-center'}`}>
-      <input {...input} type={type} aria-describedby={hint ? hintId : undefined}
+      {/* Named by the title alone: the hint is inside the label too, and would be read twice. */}
+      <input {...input} type={type}
+        aria-labelledby={hint ? `${id}-name` : undefined} aria-describedby={hint ? describedBy : undefined}
         className={`size-4 shrink-0 accent-(--accent) ${hint ? 'mt-0.5' : ''}`} />
       {hint ? (
         <span>
-          <span className="block">{label}</span>
-          <span id={hintId} className="block mt-0.5 text-xs text-(--muted)">{hint}</span>
+          <span id={`${id}-name`} className="block">{label}</span>
+          <span id={describedBy} className="block mt-0.5 text-xs text-(--muted)">{hint}</span>
         </span>
       ) : <span>{label}</span>}
     </label>
