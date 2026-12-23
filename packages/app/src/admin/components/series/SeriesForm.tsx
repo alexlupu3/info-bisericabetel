@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Info, Pencil } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   SERIES_CTA_MAX, SERIES_DESCRIPTION_MAX, SERIES_NAME_MAX, SERIES_SLUG_MAX,
-  SERIES_ERRORS, slugifySeries, validateSeriesFields, validateSeriesSlug,
+  SERIES_ERRORS, seriesThemeVars, slugifySeries, validateSeriesFields, validateSeriesSlug, validateSeriesTheme,
+  type SeriesTheme,
 } from '@betel/shared'
 import { Tooltip } from '../../../ui/Tooltip'
 import { api, type AdminSeries, type SeriesInput } from '../../api/client'
@@ -13,10 +14,13 @@ import { isSameValue } from '../content/form-model'
 import { DialogBody, DialogFooter } from '../ui/Dialog'
 import { BUTTON_DANGER, BUTTON_PRIMARY, BUTTON_QUIET, FIELD, FIELD_HINT, FIELD_SELECT, FieldLabel } from '../ui/form'
 import MarkdownEditor from '../ui/MarkdownEditor'
+import FeaturedPicker from './FeaturedPicker'
 import { seriesErrorMessage } from './series-errors'
+import SeriesThemeEditor from './SeriesThemeEditor'
 
 type Fields = {
   name: string; slug: string; description: string; coverImage: string; link: string; ctaText: string
+  theme: SeriesTheme | null; featuredItemIds: string[]
 }
 
 function seriesToFields(s?: AdminSeries | null): Fields {
@@ -27,6 +31,8 @@ function seriesToFields(s?: AdminSeries | null): Fields {
     coverImage: s?.coverImage ?? '',
     link: s?.link ?? '',
     ctaText: s?.ctaText ?? '',
+    theme: s?.theme ?? null,
+    featuredItemIds: s?.featuredItemIds ?? [],
   }
 }
 
@@ -38,6 +44,8 @@ function fieldsToInput(f: Fields): SeriesInput {
     coverImage: f.coverImage || null,
     link: f.link.trim() || null,
     ctaText: f.ctaText.trim() || null,
+    theme: f.theme,
+    featuredItemIds: f.featuredItemIds,
   }
 }
 
@@ -133,7 +141,7 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
       const slugError = validateSeriesSlug(input.slug)
       if (slugError) return slugError
     }
-    return validateSeriesFields(input)
+    return validateSeriesFields(input) ?? validateSeriesTheme(form.theme)
   }
 
   const submit = async () => {
@@ -166,12 +174,16 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
           const patch: Partial<SeriesInput> = {}
           for (const key of Object.keys(input) as Array<keyof SeriesInput>) {
             if (key === 'slug' && slugLocked) continue
-            if (input[key] !== before[key]) (patch as Record<string, unknown>)[key] = input[key]
+            if (!isSameValue(input[key], before[key])) (patch as Record<string, unknown>)[key] = input[key]
           }
           saved = await api.series.update(series.id, patch)
           toast('Serie salvată')
         } else {
-          saved = await api.series.create(input)
+          // A new series has no theme or featured items unless they were chosen.
+          const { theme, featuredItemIds, ...fields } = input
+          saved = await api.series.create({
+            ...fields, ...(theme && { theme }), ...(featuredItemIds?.length && { featuredItemIds }),
+          })
           toast('Serie creată')
         }
         setBusy(false)
@@ -197,6 +209,10 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
       setError(e instanceof Error ? e.message : String(e))
     } finally { setBusy(false) }
   }
+
+  // The cover's preview sits on the series' background, in the admin's current mode (FR-139).
+  const themeVars = seriesThemeVars(form.theme)
+  const coverPreview = themeVars ? { 'data-series-theme': '', style: themeVars as CSSProperties } : {}
 
   const canSubmit = !busy && (isTranslating || form.name.trim() !== '')
 
@@ -289,7 +305,11 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
             value={form.coverImage}
             onChange={url => set({ coverImage: url })}
             testId="series-cover-input"
+            hint="Se afișează întreagă, la proporțiile ei. Recomandat: cel puțin 1600 px lățime, pentru că imaginile mici nu sunt mărite."
+            wholePreview={coverPreview}
           />
+
+          <SeriesThemeEditor value={form.theme} onChange={theme => set({ theme })} seriesName={form.name} />
 
           <div className="flex flex-col sm:flex-row gap-5 sm:gap-3">
             <div className="flex-1">
@@ -308,6 +328,8 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
                 className={FIELD} />
             </div>
           </div>
+
+          <FeaturedPicker value={form.featuredItemIds} onChange={featuredItemIds => set({ featuredItemIds })} seriesId={series?.id} />
         </>)}
       </DialogBody>
       <DialogFooter>
