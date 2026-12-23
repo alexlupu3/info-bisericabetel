@@ -151,3 +151,19 @@ test('featured: who may be featured, what the page lists, and what a later save 
     await sql`DELETE FROM content_items WHERE id IN ${sql(ids)}`
   }
 })
+
+test('featured: an upper-case series id finds the same selection', { skip }, async () => {
+  const { sql } = await import('../db/client.js')
+  const { createSeries, deleteSeries, getAdminSeries, updateSeries } = await import('./series.js')
+  const [item] = await sql`INSERT INTO content_items (type, state, data) VALUES ('card', 'published', '{}'::jsonb) RETURNING id`
+  const s = await createSeries({ slug: slug(), name: 'Majuscule', featuredItemIds: [item.id] }, actor)
+  try {
+    assert.deepEqual((await getAdminSeries(s.id.toUpperCase())).featuredItemIds, [item.id])
+    // A stored item that was deleted is dropped, not refused.
+    await sql`UPDATE content_items SET state = 'deleted' WHERE id = ${item.id}`
+    assert.deepEqual((await updateSeries(s.id.toUpperCase(), { featuredItemIds: [item.id] }, actor)).featuredItemIds, [])
+  } finally {
+    await deleteSeries(s.id, actor)
+    await sql`DELETE FROM content_items WHERE id = ${item.id}`
+  }
+})

@@ -57,6 +57,13 @@ test('brevo: the sender\'s domain must be authenticated; a limited key cannot te
   assert.equal(res.ok === false && res.kind, 'invalid_key')
 })
 
+test('Brevo: an unreadable answer fails the sender check, but not a message already accepted', async () => {
+  const provider = brevoProvider((async () => new Response('{"domains": [', { status: 200 })) as typeof fetch)
+  const check = await provider.checkSender('a@example.com', 'k')
+  assert.equal(check.ok ? 'ok' : check.kind, 'unavailable')
+  assert.deepEqual(await provider.send(message, 'k'), { ok: true, providerId: '' })
+})
+
 test('one retry, only when the service was busy or unreachable', async () => {
   const run = async (...results: SendResult[]) => {
     let sent = 0

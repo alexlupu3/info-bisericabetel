@@ -117,7 +117,7 @@ export async function getAdminSeries(id: string): Promise<AdminSeries> {
     db.select({ n: sql<number>`count(*)::int` }).from(contentSeries).where(eq(contentSeries.seriesId, id)),
     featuredIds(db, id),
   ])
-  return toAdminSeries(row, visible.get(id), Number(n), featured.get(id) ?? [])
+  return toAdminSeries(row, visible.get(row.id), Number(n), featured.get(row.id) ?? [])
 }
 
 async function findRow(id: string): Promise<SeriesRow> {
@@ -295,7 +295,7 @@ export async function updateSeries(id: string, input: unknown, actor: SeriesActo
     if (fieldError) throw new ValidationError(fieldError)
     const theme = themeColumns(body.theme)
     const cover = coverImage !== undefined && coverImage !== existing.coverImage ? await readCoverInfo(coverImage) : undefined
-    if (body.featuredItemIds !== undefined) await setFeaturedItems(tx, id, body.featuredItemIds)
+    if (body.featuredItemIds !== undefined) await setFeaturedItems(tx, existing.id, body.featuredItemIds)
 
     let row: SeriesRow
     try {

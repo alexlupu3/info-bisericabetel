@@ -24,7 +24,9 @@ export function brevoProvider(fetchFn: typeof fetch = fetch): EmailProvider {
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       })
-      const data: any = await res.json().catch(() => null)
+      // An unreadable answer to a question is a failure. To a send it is not: the message is on its
+      // way, and calling it failed would send it again.
+      const data: any = res.ok && body === undefined ? await res.json() : await res.json().catch(() => null)
       if (res.ok) return { ok: true, data }
       const code = String(data?.code ?? '')
       const message = String(data?.message ?? '')
