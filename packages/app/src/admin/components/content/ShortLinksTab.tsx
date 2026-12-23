@@ -3,6 +3,7 @@ import { Copy, Trash2, Link, ChevronDown } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Tooltip } from '../../../ui/Tooltip'
 import { api, type ShortLink, type ShortLinkPreviewMode } from '../../api/client'
+import { FIELD, FieldLabel } from '../ui/form'
 import { useToast } from '../../context/ToastContext'
 import type { Site } from '../../api/client'
 import ShortLinkPreviewPanel, { PreviewModeRadios } from './ShortLinkPreviewPanel'
@@ -102,30 +103,28 @@ export default function ShortLinksTab({ itemId, itemData, availableSites }: Prop
       {creating && (
         <div className="theme-card p-3 space-y-3 bg-(--surface)">
           <div>
-            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
-              Etichetă *
-            </label>
+            <FieldLabel htmlFor="short-link-label">Etichetă *</FieldLabel>
             <input
+              id="short-link-label"
               value={label}
               onChange={e => setLabel(e.target.value)}
               placeholder="ex: WhatsApp Manastur, QR cod intrare"
               autoFocus
               data-testid="short-link-label-input"
               onKeyDown={e => { if (e.key === 'Enter' && label.trim()) submitCreate() }}
-              className="w-full bg-(--field) px-3 py-2 text-base font-content"
+              className={FIELD}
             />
           </div>
 
           {sitesWithOverrides.length > 0 && (
             <div>
-              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
-                Link destinație (opțional)
-              </label>
+              <FieldLabel htmlFor="short-link-site" note="(opțional)">Link destinație</FieldLabel>
               <select
+                id="short-link-site"
                 value={siteSlug ?? ''}
                 onChange={e => setSiteSlug(e.target.value || null)}
                 data-testid="short-link-site-select"
-                className="w-full bg-(--field) px-3 py-2 text-base font-content"
+                className={FIELD}
               >
                 <option value="">Link implicit</option>
                 {sitesWithOverrides.map(s => (
