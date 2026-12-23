@@ -11,7 +11,8 @@
   - Preview mode (FR-018) — **not implemented**; not currently scheduled
   - Admin accounts: super-admin provisioning flow, forced password change on first login, ~~password reset~~ **[done — 2026-03-21]** (super-admin resets admin passwords via UI; temp password shown once for out-of-band delivery)
   - **Login protection (spec 16, part A) — done 2026-12-23:** limits on password guessing and per-visitor counting behind the proxy. FR-149.
-  - **Admin email notifications (planned — no release date):** temporary passwords delivered by email on account creation (FR-030); self-service forgot-password / reset-password flow with time-limited email links (FR-031). Requires Resend integration and one-time DNS setup (SPF/DKIM). See `docs/architecture/integrations.md`.
+  - **Email connector (spec 16, part B) — done 2026-12-23:** Brevo set up, tested and turned on at `/admin/email`. FR-145, FR-146, ADR-037.
+  - **Password reset and invitations by email (spec 16, part C) — next:** FR-147, FR-148, replacing FR-030 and FR-031.
   - ~~Analytics dashboard: site visits, link clicks, by location, lifetime + daily views~~ **[done — 2026-03-19]**
   - Per-site QR code / deep links
   - ~~Internationalization (i18n) — multi-language public hub~~ **[done — 2026-04-19]** Romanian default + English; language switcher in footer; UI string translations and content/group field translations; super-admin Translations page; localStorage-based preference persistence; Romanian fallback when translations are absent; zero query overhead for default locale

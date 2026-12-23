@@ -29,6 +29,7 @@ An empty value (`KEY=`) counts as "set" for most code. `example.env` therefore k
 | `UPLOADS_DIR` | No (Yes in production) | `<cwd>/../uploads` in code; `/app/uploads` in the Docker image (`docker-compose.staging.yml` sets the same, backed by its `uploads` volume) | `src/index.ts`, `src/routes/admin/media.ts`, `src/routes/mcp.ts` | Directory for uploaded media, served at `/uploads/`; the `og/` subfolder holds generated share-image derivatives (safe to delete, regenerated on demand). In production it must be a persistent volume. With `pnpm dev:api` the default resolves to `packages/uploads/`. |
 | `OPEN_ROUTER_API_KEY` | No | unset (feature off) | `src/services/ai-translation.ts` | Enables AI auto-translation of content items, groups and series via OpenRouter ([ADR-010](../decisions/ADR-010-ai-auto-translation-fire-and-forget.md)). |
 | `MCP_SECRET` | No | unset (endpoint off) | `src/routes/mcp.ts` | Enables the remote MCP endpoint at `/mcp`. Clients authenticate with `Authorization: Bearer <MCP_SECRET>` ([ADR-015](../decisions/ADR-015-remote-mcp-endpoint.md)). |
+| `EMAIL_SETTINGS_KEY` | No | unset (email cannot be set up) | `src/services/email/index.ts` | Encrypts the email service's API key in the database ([ADR-037](../decisions/ADR-037-email-through-a-provider-interface.md)). 32 random bytes in base64: `openssl rand -base64 32`. Use a different value per environment, so a copied database cannot send email. Startup fails when it is malformed. Changing it means entering the API key again. |
 | `PUBLIC_BASE_URL` | Yes in production | `http://localhost:3100` (development only, logs a warning) | `src/services/public-url.ts` | Public origin of the hub (`https://info.bisericabetel.com`), no path or trailing slash (trailing slashes are stripped). Base for canonical URLs, Open Graph, JSON-LD, `sitemap.xml`, `robots.txt`, short-link previews (absolute `og:image` / `og:url` of `/s/:code`, FR-085) and every absolute URL in the RSS feeds and `/llms.txt` (spec 02). Also used for the `url` field of short links returned by the admin API and the MCP `create_short_link` / `list_short_links` tools (spec 05). Startup fails in production when missing or malformed. |
 | `SEO_ORG_NAME` | No | `Biserica Baptistă Betel` | `src/services/seo/organization.ts` | Organisation name used in titles, `og:site_name` and `Organization.name`. |
 | `SEO_SITE_NAME` | No | `Betel Info` | `src/services/seo/organization.ts` | `WebSite.name` (Google site name) and the hub title. `SEO_SITE_ALTERNATE_NAMES` (comma-separated, default `Info Biserica Betel`) → `WebSite.alternateName`. |
@@ -86,6 +87,7 @@ The production `Dockerfile` image with its own PostgreSQL and uploads volume, se
 | `STAGING_DB_PORT` | No | `5433` | Host port (bound to `127.0.0.1`) for the staging PostgreSQL. |
 | `STAGING_OPEN_ROUTER_API_KEY` | No | unset (feature off) | Opt-in `OPEN_ROUTER_API_KEY` for staging. The production key is **not** inherited, so editing staging content never triggers paid translation calls. |
 | `STAGING_MCP_SECRET` | No | unset (endpoint off) | Opt-in `MCP_SECRET` for staging. The production secret is not inherited. |
+| `STAGING_EMAIL_SETTINGS_KEY` | No | unset (email cannot be set up) | Opt-in `EMAIL_SETTINGS_KEY` for staging. The value from `.env` is not inherited. |
 | `STAGING_PUBLIC_BASE_URL` | No | `http://localhost:<STAGING_APP_PORT>` | Staging's `PUBLIC_BASE_URL`. Required because staging runs with `NODE_ENV=production`; `.env`'s `PUBLIC_BASE_URL` (the dev origin) is not inherited. `SEO_*`, `GOOGLE_SITE_VERIFICATION` and `SEO_CACHE_TTL_SECONDS` are passed through from `.env` unchanged. |
 
 `DATABASE_URL` from `.env` is **not** passed to the staging app: it points at `localhost` for host development, while the container always uses its own `db` service.
@@ -126,4 +128,4 @@ The following appeared in earlier templates. No code reads them:
 
 - `CORS_ORIGIN`: CORS is configured with `origin: true` in `src/index.ts`.
 - `SEED_ALLOWED`
-- `RESEND_API_KEY`, `EMAIL_FROM`: reserved for the planned email features (FR-030, FR-031). Re-add them when the integration ships.
+- `RESEND_API_KEY`, `EMAIL_FROM`: once reserved for email, which is set up on `/admin/email` instead.

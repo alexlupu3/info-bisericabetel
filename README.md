@@ -43,6 +43,7 @@ All routes live under `/admin`. The ones marked ★ are visible to the **super-a
 | `/admin/analytics` | Analytics dashboard. |
 | `/admin/locations` ★ | Manage church sites. |
 | `/admin/users` ★ | Manage admin accounts and reset passwords. |
+| `/admin/email` ★ | Email service: API key, sender, test, on/off, recent messages (FR-145, [ADR-037](docs/decisions/ADR-037-email-through-a-provider-interface.md)). |
 | `/admin/logs` ★ | Audit log. |
 | `/admin/error-logs` ★ | Captured frontend errors. |
 | `/admin/sql` ★ | SQL console: run audited SQL against the database (FR-049, [ADR-018](docs/decisions/ADR-018-sql-console.md)). |

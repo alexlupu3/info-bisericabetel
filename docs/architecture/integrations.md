@@ -56,7 +56,13 @@ Read-only, public, unauthenticated; no outbound calls ([ADR-021](../decisions/AD
 - **Discovery:** `<link rel="alternate" type="application/rss+xml">` on `/`, each `/:siteSlug` and each `/serie/:slug`; `GET /llms.txt` lists the hub pages, every feed URL (including a "Series" section with each published series' page and feed), the language codes and the public JSON endpoints; `robots.txt` mentions the feeds as a comment.
 - **Not tracked:** feed fetches are not recorded in `analytics_events`; the Fastify request log is the only record.
 
+## Email (Brevo)
+Account emails go through [Brevo](https://www.brevo.com)'s HTTPS API ([ADR-037](../decisions/ADR-037-email-through-a-provider-interface.md)); the host restricts the SMTP ports. Set up on `/admin/email` (FR-145); today only the test message is sent, reset links and invitations follow (spec 16).
+
+- **Calls:** `POST /v3/smtp/email` to send and `GET /v3/senders/domains` to check the sender's domain; 10 s timeout, one retry when Brevo is busy or unreachable. Code: `packages/api/src/services/email/`.
+- **Key:** use one made only for this app. A key limited to sending works, but then the app cannot check the domain.
+- **Server IP:** when "Block unknown IP addresses" is on in the Brevo account (Security → Authorized IPs), the server's address must be on the list, even for a valid key.
+
 ## Future Considerations
 - **CDN (e.g. CloudFront):** possible future delivery path for images and static assets. Avoid hardcoding absolute asset URLs so a CDN migration stays easy.
 - **Zapier / automation tools:** depend on the planned API key layer.
-- **Email (Resend):** *Planned, no release date, not implemented.* Transactional email would use [Resend](https://resend.com), an HTTPS API chosen over SMTP because the VPS restricts ports 25/587. It is needed for FR-030 (emailing temporary passwords to new admins) and FR-031 (self-service password reset). Implementing it would mean adding the `resend` package to `packages/api`, setting up SPF/DKIM DNS records for the sending domain, and introducing new environment variables (expected: `RESEND_API_KEY`, `EMAIL_FROM`). These variables do not exist yet and are not in `example.env`. Add them to [configuration.md](configuration.md) when the feature is built.

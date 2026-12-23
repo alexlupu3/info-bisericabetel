@@ -1,6 +1,6 @@
 # Spec 16 — Account emails and login protection
 
-**Status: login protection (tasks A1 and A2, FR-149) shipped 2026-12-23. The email parts (B and C) are ready to build and start with task B0, which needs a Brevo API key; every product question is decided (section 11).** FR-145 – FR-149, BR-073 – BR-075, ADR-037. Replaces the planned FR-030 and FR-031.
+**Status: login protection (part A, FR-149) and the email connector (part B, FR-145, FR-146) shipped 2026-12-23. Reset links and invitations (part C) are next; every product question is decided (section 11).** FR-145 – FR-149, BR-073 – BR-075, ADR-037. Replaces the planned FR-030 and FR-031.
 
 ## 1. Summary
 
@@ -144,6 +144,15 @@ The only adapter is **Brevo** (decided 2026-12-23), called with `fetch`; no SDK.
 1. The status and code for an invalid key, a blocked IP and a used-up quota.
 2. Whether `htmlContent` and `textContent` can be sent together. One page says to pick a single body type. If not, send HTML only and drop the plain-text rule in FR-146.
 3. What Brevo does to links (section 6.2).
+
+**Task B0 results so far (2026-12-23, real calls):**
+- Invalid key: 401 `{ "code": "unauthorized", "message": "Key not found" }`.
+- Unknown server IP: also 401 `unauthorized`, on `POST /smtp/email`. Only the message differs ("unrecognised IP address …"), so `ip_blocked` has to be told apart by its text.
+- Keys can be restricted. One without account access gets 403 `permission_denied` from `/senders/domains`, so the sender check above needs a key with that permission, or must be skipped with a notice.
+- HTML and text can be sent together.
+- A message from a domain that is not in the account is also accepted with 201, so the domain check matters.
+- A key without account access skips the domain check, with a notice on the page (decided 2026-12-23).
+- Still open: the answer when the quota is used up (mapped from the documentation), and whether `#token=` survives the link rewriting.
 
 ### 6.2 Sending service
 
@@ -367,9 +376,9 @@ No DNS change is expected. The domain's own mail runs on Google, so leave its ex
 | A1 (done) | `TRUST_PROXY_HOPS`, compose and config docs, proxy test | — |
 | A2 (done) | `attempt-limiter`, endpoint limits, equal timing, shared password check, login page messages | A1 |
 | B0 | Try Brevo with a real account: error responses, body types, link rewriting. Write the results into this spec | Key from the existing Brevo account |
-| B1 | Migration, schema, console rights, `secret-box` | — |
-| B2 | Brevo adapter, sending service, templates, log | B0, B1 |
-| B3 | Settings, test and log endpoints; `EmailPage` | B2 |
+| B1 (done) | Migration, schema, console rights, `secret-box` | — |
+| B2 (done) | Brevo adapter, sending service, templates, log | B0, B1 |
+| B3 (done) | Settings, test and log endpoints; `EmailPage` | B2 |
 | C1 | Token service; forgot, check and reset endpoints; email case rule | A2, B2 |
 | C2 | Forgot and set-password pages | C1 |
 | C3 | Invitations and the two reset choices, API and `UsersPage` | C1 |

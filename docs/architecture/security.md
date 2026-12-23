@@ -38,6 +38,7 @@ All REST paths below include the `/api` prefix under which every API route is re
 - `POST /api/auth/login`: 30 requests per 15 minutes per IP, plus the failed-login limit below.
 - `POST /api/auth/change-password`: 10 requests per 15 minutes per IP.
 - `POST /api/setup`: 5 requests per 15 minutes per IP.
+- `POST /api/admin/email/test`: 10 requests per hour per IP.
 - `POST /api/admin/sql`: 30 requests per minute (plugin default key, per IP).
 - `GET /feed.xml`, `GET /:siteSlug/feed.xml`, `GET /serie/:slug/feed.xml`, `GET /llms.txt`: 120 requests per minute per IP.
 - `POST /mcp`: 120 requests per minute per IP (checked before the secret, so guessing is throttled too).
@@ -65,7 +66,8 @@ All REST paths below include the `/api` prefix under which every API route is re
 - Server-rendered pages ([ADR-022](../decisions/ADR-022-server-side-head-injection-and-content-snapshot.md)) embed database text in HTML and JSON-LD. All text is HTML-escaped and JSON is serialised with `<`, `>`, `&`, U+2028/2029 escaped, so content can never break out of the `<script>` element. Markdown is rendered server-side as plain text only, and only `http(s)`, root-relative, `mailto:` and `tel:` URLs are emitted as links. The page cache is keyed by path only and holds no visitor data; only 200 responses are cached. `/i/:itemId` applies the same visibility rules as `GET /api/content`. `/admin` and `/admin/*` carry `X-Robots-Tag: noindex, nofollow`.
 
 ### Secret management
-- Secrets (`JWT_SECRET`, `DATABASE_URL` / database password, `MCP_SECRET`, `OPEN_ROUTER_API_KEY`, stdio MCP credentials) come from environment variables: CapRover app settings in production, `.env` locally. They must never be committed. See [configuration.md](configuration.md).
+- The email service's API key is entered on `/admin/email` and stored encrypted (AES-256-GCM, `EMAIL_SETTINGS_KEY`). No endpoint returns it, only its last 4 characters; it is removed from error texts before they are logged or shown. The SQL console role has no access to `email_settings` and `account_tokens` and can only read `email_log`.
+- Secrets (`JWT_SECRET`, `EMAIL_SETTINGS_KEY`, `DATABASE_URL` / database password, `MCP_SECRET`, `OPEN_ROUTER_API_KEY`, stdio MCP credentials) come from environment variables: CapRover app settings in production, `.env` locally. They must never be committed. See [configuration.md](configuration.md).
 - Rotating `JWT_SECRET` invalidates every issued access token, but does **not** sign editors out: refresh tokens are random values checked against `admin_sessions`, not JWTs, so the app obtains new access tokens from the cookie. To end all admin sessions, delete the rows in `admin_sessions`. The stdio MCP server simply logs in again. Rotating `MCP_SECRET` disconnects all remote MCP clients. Both require a redeploy or restart.
 
 ## Super-Admin Password Reset (Implemented, 2026-03-21)
@@ -101,9 +103,10 @@ All REST paths below include the `/api` prefix under which every API route is re
 
 ## Password Reset Tokens (Planned, FR-031)
 
+The detailed design is in [spec 16](../product/specs/16-account-emails.md) (sections 6.5 – 6.7); the table is `account_tokens`.
+
 When FR-031 (self-service password reset) is implemented, the following design must be followed:
 
-- A new `password_reset_tokens` table stores each reset request: `id` (UUID), `userId` (FK to admin users), `token` (random, high-entropy string), `expiresAt` (timestamp).
 - Tokens must be short-lived. Recommended TTL: 1 hour.
 - Only a hash of the token (e.g. SHA-256) is stored in the database. The raw token is sent once by email and never stored in plaintext.
 - A token is single-use and must be invalidated immediately after a successful reset.
@@ -119,7 +122,7 @@ The system processes very little personal data (admin accounts, anonymous analyt
 ### Audit requirements
 FR-023 requires every content and configuration change to be logged (who, what, when). `logAudit` (`packages/api/src/db/audit.ts`) writes to `audit_log` and never throws, so an audit failure is silently dropped rather than failing the request. The log is viewable by super-admins at `/api/admin/logs`.
 
-Currently audited: content create, update, publish, archive, delete, restore, permanent-delete and duplicate; content and group translation upsert and delete; `group.delete`; language create, update and delete; `translation.bulk-upsert`; `translation.ai-generate`; `reset_password`; `sql_query` and `sql_query_blocked` (SQL console); `short-link.create` and `short-link.delete` (all paths: admin UI, REST, MCP; `detail.via` is `admin` or `mcp`); `series.create`, `series.update`, `series.publish`, `series.unpublish`, `series.delete`, `series.translation.upsert` and `series.translation.delete`; and `media.upload` (remote MCP only). Writes through the remote MCP endpoint are attributed to `mcp@betel` with no user ID.
+Currently audited: `email.settings.update` and `email.test`; content create, update, publish, archive, delete, restore, permanent-delete and duplicate; content and group translation upsert and delete; `group.delete`; language create, update and delete; `translation.bulk-upsert`; `translation.ai-generate`; `reset_password`; `sql_query` and `sql_query_blocked` (SQL console); `short-link.create` and `short-link.delete` (all paths: admin UI, REST, MCP; `detail.via` is `admin` or `mcp`); `series.create`, `series.update`, `series.publish`, `series.unpublish`, `series.delete`, `series.translation.upsert` and `series.translation.delete`; and `media.upload` (remote MCP only). Writes through the remote MCP endpoint are attributed to `mcp@betel` with no user ID.
 
 Permanent delete purges an item's history by design: `DELETE /api/admin/content/:id/permanent` deletes every audit entry with that `entity_id` (and the item's analytics events) before writing a single `content.permanent-delete` entry, which records who removed the item and when. `audit_log` is therefore not append-only for permanently deleted items; this is intended (repository owner decision, 2026-10-17). See [content-model.md](../domain/content-model.md).
 
