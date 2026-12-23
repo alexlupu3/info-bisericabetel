@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { LOCATION_MAX_LENGTH, LOCATION_SOFT_LENGTH } from '@betel/shared'
 import { api, type ContentItem, type Group, type Site } from '../../api/client'
 import { useToast } from '../../context/ToastContext'
+import { typeLabel } from '../../labels'
 import ShortLinksTab from './ShortLinksTab'
 import ImagePicker from './ImagePicker'
 import MarkdownEditor from '../ui/MarkdownEditor'
@@ -360,7 +361,7 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
             <select value={form.type} onChange={e => set({ type: e.target.value })}
               data-testid="create-type-select"
               className="bg-(--field) px-3 py-2 text-base font-content">
-              {CONTENT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+              {CONTENT_TYPES.map(t => <option key={t} value={t}>{typeLabel(t)}</option>)}
             </select>
           </div>
         )}

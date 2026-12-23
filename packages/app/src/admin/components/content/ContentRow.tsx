@@ -3,6 +3,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { GripVertical } from 'lucide-react'
 import { isItemPast } from '../../../content-expiry'
 import type { ContentItem, Site } from '../../api/client'
+import { stateLabel, typeLabel } from '../../labels'
 import ContentTypeIcon from './ContentTypeIcon'
 import GroupPinToggle from './GroupPinToggle'
 import { ItemMenu } from './RowMenus'
@@ -43,7 +44,7 @@ export default function ContentRow({ item, dragData, groupItems, availableSites 
         aria-label="Reordonează">
         <GripVertical size={16} />
       </button>
-      <span title={item.type} className="w-8 shrink-0 flex items-center text-(--muted)"><ContentTypeIcon type={item.type} /></span>
+      <span title={typeLabel(item.type)} className="w-8 shrink-0 flex items-center text-(--muted)"><ContentTypeIcon type={item.type} /></span>
       <button
         onClick={onEdit}
         data-testid={`content-name-${item.id}`}
@@ -62,7 +63,7 @@ export default function ContentRow({ item, dragData, groupItems, availableSites 
       )}
       <SiteCircles sites={item.sites} exclusiveSite={item.exclusiveSite} availableSites={availableSites} />
       <div className="flex items-center gap-2 shrink-0">
-        <span className={`hidden sm:inline text-xs font-content uppercase tracking-widest ${stateColor(item.state)}`}>{item.state}</span>
+        <span data-testid={`content-state-${item.id}`} className={`hidden sm:inline text-xs font-content uppercase tracking-widest ${stateColor(item.state)}`}>{stateLabel(item.state)}</span>
         {/* Stable name ("Publicat: …") with the state in aria-checked; the title only hints the action.
             Both states clear 3:1 (FR-132): on = --success track, off = --muted edge and knob. */}
         <button

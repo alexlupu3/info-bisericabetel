@@ -64,6 +64,12 @@ describe('Content form — type-specific fields', () => {
     }}).as('upload')
 
     cy.get('[data-testid="create-content-btn"]').click()
+    // Romanian labels over the stored values (FR-138).
+    cy.get('[data-testid="create-type-select"] option').should($options => {
+      expect($options.toArray().map(o => [(o as HTMLOptionElement).value, o.textContent])).to.deep.eq([
+        ['card', 'Card'], ['richtext', 'Text'], ['poster', 'Poster'], ['video', 'Video'],
+      ])
+    })
     cy.get('[data-testid="create-type-select"]').select('poster')
     cy.get('[data-testid="create-poster-name-input"]').type('Poster tineret')
     cy.get('[data-testid="upload-btn"] input[type="file"]').selectFile({

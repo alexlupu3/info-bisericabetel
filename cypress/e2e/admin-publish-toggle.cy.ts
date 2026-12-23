@@ -129,7 +129,7 @@ describe('Admin — publish/archive via context menu', () => {
     // Toggle switch is always visible
     cy.get('[data-testid="publish-toggle-item-ctx-1"]').should('exist').and('be.visible')
     // State label is always visible
-    cy.get('[data-testid="content-row-item-ctx-1"]').should('contain.text', 'draft')
+    cy.get('[data-testid="content-state-item-ctx-1"]').should('be.visible').and('have.text', 'Ciornă')
     // Context menu is closed by default
     cy.get('[data-testid="item-menu-publish-item-ctx-1"]').should('not.exist')
   })
@@ -194,6 +194,6 @@ describe('Admin — publish/archive via context menu', () => {
 
     // Toggle and state label are still visible
     cy.get('[data-testid="publish-toggle-item-ctx-2"]').should('exist').and('be.visible')
-    cy.get('[data-testid="content-row-item-ctx-2"]').should('contain.text', 'published')
+    cy.get('[data-testid="content-state-item-ctx-2"]').should('be.visible').and('have.text', 'Publicat')
   })
 })
