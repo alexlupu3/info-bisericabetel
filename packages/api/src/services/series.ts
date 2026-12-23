@@ -10,8 +10,8 @@ import { db } from '../db/client.js'
 import { contentSeries, languages, series, seriesTranslations } from '../db/schema.js'
 import { logAudit } from '../db/audit.js'
 import { isUuid, NotFoundError, ValidationError } from './errors.js'
-import { countVisibleBySeries } from './public-content.js'
-import { scheduleSeriesTranslation, type SeriesTranslatableKey } from './ai-translation.js'
+import { countVisibleBySeries, DEFAULT_LOCALE } from './public-content.js'
+import { scheduleSeriesTranslation, seriesHandEdits, type SeriesTranslatableKey } from './ai-translation.js'
 
 export interface SeriesActor {
   userId?: string | null
@@ -284,30 +284,58 @@ export async function listSeriesTranslations(id: string): Promise<SeriesTranslat
 }
 
 /**
- * Upserts one locale. Empty or missing fields are stored as null (Romanian fallback); the
- * translated name and CTA text follow the same length limits as the Romanian ones.
+ * Saves one locale. Empty fields are stored as null (Romanian fallback); the translated name
+ * and CTA text follow the same length limits as the Romanian ones. A missing field is set to
+ * null in `replace` mode (the admin form sends every field) and kept in `merge` mode.
  */
-export async function upsertSeriesTranslation(id: string, locale: string, input: unknown, actor: SeriesActor): Promise<SeriesTranslation> {
+async function saveSeriesTranslation(
+  id: string, locale: string, input: unknown, actor: SeriesActor, mode: 'replace' | 'merge',
+): Promise<SeriesTranslation> {
   const body = asBody(input)
-  const row = await findRow(id)
+  await findRow(id)
   const [lang] = await db.select({ code: languages.code }).from(languages).where(eq(languages.code, locale))
   if (!lang) throw new ValidationError('invalid locale')
+  // Public reads of the default locale use the series row and would ignore a translation of it.
+  if (locale === DEFAULT_LOCALE) throw new ValidationError('the default locale has no translation; update the series itself')
 
-  const name = optionalNullableString(body, 'name') ?? null
-  const description = optionalNullableString(body, 'description') ?? null
-  const ctaText = optionalNullableString(body, 'ctaText') ?? null
-  // Validate against the Romanian row: a translated name may be empty (fallback), a translated
-  // CTA text needs the shared link like the Romanian one.
-  const fieldError = validateSeriesFields({ name: name ?? row.name, description, link: row.link, ctaText })
-  if (fieldError) throw new ValidationError(fieldError)
+  const fields: Partial<Record<SeriesTranslatableKey, string | null>> = {}
+  for (const key of ['name', 'description', 'ctaText'] as const) {
+    const value = optionalNullableString(body, key)
+    if (value !== undefined) fields[key] = value
+    else if (mode === 'replace') fields[key] = null
+  }
+  if (Object.keys(fields).length === 0) throw new ValidationError('name, description or ctaText is required')
 
-  const values = { name, description, ctaText, updatedAt: new Date() }
-  const [saved] = await db.insert(seriesTranslations)
-    .values({ seriesId: id, locale, ...values })
-    .onConflictDoUpdate({ target: [seriesTranslations.seriesId, seriesTranslations.locale], set: values })
-    .returning()
-  await audit(actor, 'series.translation.upsert', id, { locale })
+  // The series row lock orders this save against a background translation of the same series
+  // (scheduleSeriesTranslation): a job that is still pending will not overwrite these fields.
+  const saved = await db.transaction(async tx => {
+    const [row] = await tx.select().from(series).where(eq(series.id, id)).for('update')
+    if (!row) throw new NotFoundError(NOT_FOUND)
+    // Validate against the Romanian row: a translated name may be empty (fallback), a translated
+    // CTA text needs the shared link like the Romanian one.
+    const fieldError = validateSeriesFields({ ...fields, name: fields.name ?? row.name, link: row.link })
+    if (fieldError) throw new ValidationError(fieldError)
+
+    const values = { ...fields, updatedAt: new Date() }
+    const [translation] = await tx.insert(seriesTranslations)
+      .values({ seriesId: id, locale, ...values })
+      .onConflictDoUpdate({ target: [seriesTranslations.seriesId, seriesTranslations.locale], set: values })
+      .returning()
+    seriesHandEdits.mark(id, locale, Object.keys(fields))
+    return translation
+  })
+  await audit(actor, 'series.translation.upsert', id, { locale, ...(mode === 'merge' && { fields: Object.keys(fields) }) })
   return toTranslation(saved)
+}
+
+/** Creates or replaces one locale (`PUT`). */
+export function upsertSeriesTranslation(id: string, locale: string, input: unknown, actor: SeriesActor): Promise<SeriesTranslation> {
+  return saveSeriesTranslation(id, locale, input, actor, 'replace')
+}
+
+/** Creates one locale or changes only the given fields of it (`PATCH`, MCP). */
+export function updateSeriesTranslation(id: string, locale: string, input: unknown, actor: SeriesActor): Promise<SeriesTranslation> {
+  return saveSeriesTranslation(id, locale, input, actor, 'merge')
 }
 
 export async function deleteSeriesTranslation(id: string, locale: string, actor: SeriesActor): Promise<void> {

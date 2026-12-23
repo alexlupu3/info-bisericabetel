@@ -66,6 +66,12 @@ PostgreSQL only. The API and Vite run natively (`pnpm dev:api`, `pnpm dev`).
 | `DB_PASSWORD` | Yes | none | Password for the dev PostgreSQL 16 database (user `betel`, database `info_bisericabetel`). It is inserted unescaped into URLs (`DATABASE_URL`, and the staging app's connection string), so it must be URL-safe: characters such as `#`, `@`, `/`, `:`, `?` or `%` break startup. Generate it with e.g. `openssl rand -hex 24`. |
 | `DB_HOST_PORT` | No | `5432` | Host port (bound to `127.0.0.1`) for the dev PostgreSQL. `DATABASE_URL` in `.env` must point at it. |
 
+## Database tests (`pnpm test:unit`)
+
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `TEST_DATABASE_URL` | No | none (database tests are skipped) | Disposable PostgreSQL for tests that need one, e.g. `packages/api/src/services/series-translation.test.ts`. Migrations are applied to it and test rows are written, so never point it at a database you want to keep. |
+
 ## Local staging (`docker-compose.staging.yml`, project `betel-staging`)
 
 The production `Dockerfile` image with its own PostgreSQL and uploads volume, separate from dev. See [deployment.md](deployment.md#environments).
