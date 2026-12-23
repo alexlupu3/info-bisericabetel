@@ -1,17 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { SquareAsterisk, AlignLeft, Video, Image } from 'lucide-react'
 import { api, type ContentItem } from '../api/client'
+import ContentTypeIcon from '../components/content/ContentTypeIcon'
 import { useToast } from '../context/ToastContext'
-
-function ContentTypeIcon({ type }: { type: string }) {
-  switch (type) {
-    case 'card':     return <SquareAsterisk size={16} />
-    case 'richtext': return <AlignLeft size={16} />
-    case 'video':    return <Video size={16} />
-    case 'poster':   return <Image size={16} />
-    default:         return <SquareAsterisk size={16} />
-  }
-}
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleString('ro-RO', {
