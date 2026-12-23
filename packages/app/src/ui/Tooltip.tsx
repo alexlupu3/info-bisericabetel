@@ -55,10 +55,12 @@ export function Tooltip({ label, children, side, toggleable, testId }: {
       <TooltipTrigger render={children} />
       <TooltipContent
         side={side}
+        sideOffset={6}
         data-testid={testId}
-        className="ui-popup theme-overlay px-3 py-2 max-w-60 text-xs font-content font-normal normal-case tracking-normal text-left whitespace-normal"
+        className="ui-popup theme-overlay max-w-60 text-xs font-content font-normal normal-case tracking-normal text-left whitespace-normal"
       >
-        {label}
+        {/* `.ui-popup` sets the popup's own padding. */}
+        <span className="block px-3 py-1">{label}</span>
       </TooltipContent>
     </TooltipRoot>
   )
