@@ -11,30 +11,29 @@ import {
 } from 'recharts'
 import { api } from '../../api/client'
 import { formatDayLabel } from '../../../dates'
+import Dialog, { DialogBody } from '../ui/Dialog'
 
 interface Props {
   itemId: string
   itemTitle: string
   site?: string
   onClose: () => void
+  /** Where the focus goes after closing. */
+  returnFocus?: () => HTMLElement | null
 }
 
 interface TooltipPayloadEntry {
+  dataKey: string
   name: string
   value: number
   color: string
-  fill: string
 }
 
-// Distinct hues for short link layers (offset from the accent blue)
-const SHORT_LINK_COLORS = [
-  '#f59e0b', // amber
-  '#10b981', // emerald
-  '#f43f5e', // rose
-  '#8b5cf6', // violet
-  '#06b6d4', // cyan
-  '#ec4899', // pink
-]
+/** Layer colours: theme tokens, in an order whose neighbours stay apart for colour-blind viewers too. */
+const LINK_COLORS = [2, 3, 4, 5, 6, 7].map(n => `var(--chart-${n})`)
+const linkColor = (i: number) => LINK_COLORS[i % LINK_COLORS.length]
+/** Past the last colour they repeat, with a dashed line. */
+const linkDash = (i: number) => (i >= LINK_COLORS.length ? '5 3' : undefined)
 
 function CustomTooltip({
   active,
@@ -51,7 +50,8 @@ function CustomTooltip({
     <div className="theme-overlay px-3 py-2 text-xs font-content">
       <p className="text-(--text) mb-1">{label}</p>
       {payload.map((entry) => (
-        <p key={entry.name} style={{ color: entry.color }}>
+        <p key={entry.dataKey} className="flex items-center gap-1.5 text-(--text)">
+          <span aria-hidden="true" className="size-2 shrink-0" style={{ backgroundColor: entry.color }} />
           {entry.name}: {entry.value.toLocaleString('ro-RO')}
         </p>
       ))}
@@ -64,32 +64,24 @@ function CustomTooltip({
   )
 }
 
-export default function ItemDailyModal({ itemId, itemTitle, site, onClose }: Props) {
+export default function ItemDailyModal({ itemId, itemTitle, site, onClose, returnFocus }: Props) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ['admin-analytics-item-daily', itemId, site],
     queryFn: () => api.analytics.itemDaily(itemId, site),
   })
 
   return (
-    <div
-      className="fixed inset-0 bg-(--scrim) z-50 flex items-center justify-center p-4"
-      onClick={onClose}
-      data-testid="item-daily-modal"
+    <Dialog
+      testId="item-daily-modal"
+      closeTestId="item-daily-close"
+      title="Clickuri"
+      description={itemTitle}
+      layout="wide"
+      kind="report"
+      onRequestClose={onClose}
+      returnFocus={returnFocus}
     >
-      <div
-        className="theme-overlay p-6 w-full max-w-3xl max-h-[80vh] flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold">Clickuri — {itemTitle}</h2>
-          <button
-            onClick={onClose}
-            className="text-sm text-(--muted) hover:text-(--text) transition-colors font-content"
-          >
-            Închide
-          </button>
-        </div>
-
+      <DialogBody>
         {isLoading && (
           <p className="text-(--muted) font-content text-sm">Se încarcă…</p>
         )}
@@ -103,13 +95,13 @@ export default function ItemDailyModal({ itemId, itemTitle, site, onClose }: Pro
               <AreaChart data={data.daily} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="grad-website" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="var(--accent)" stopOpacity={0.05} />
+                    <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0.05} />
                   </linearGradient>
                   {data.shortLinks.map((sl, i) => (
                     <linearGradient key={sl.id} id={`grad-${sl.id}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={SHORT_LINK_COLORS[i % SHORT_LINK_COLORS.length]} stopOpacity={0.4} />
-                      <stop offset="95%" stopColor={SHORT_LINK_COLORS[i % SHORT_LINK_COLORS.length]} stopOpacity={0.05} />
+                      <stop offset="5%" stopColor={linkColor(i)} stopOpacity={0.4} />
+                      <stop offset="95%" stopColor={linkColor(i)} stopOpacity={0.05} />
                     </linearGradient>
                   ))}
                 </defs>
@@ -128,6 +120,7 @@ export default function ItemDailyModal({ itemId, itemTitle, site, onClose }: Pro
                 <Tooltip content={<CustomTooltip />} />
                 {data.shortLinks.length > 0 && (
                   <Legend
+                    itemSorter={null} // the stacking order, from the bottom up
                     wrapperStyle={{ fontSize: 11, fontFamily: 'inherit' }}
                     formatter={(value) => (
                       <span style={{ color: 'var(--muted)', fontSize: 11 }}>{value}</span>
@@ -139,7 +132,7 @@ export default function ItemDailyModal({ itemId, itemTitle, site, onClose }: Pro
                   type="monotone"
                   dataKey="website"
                   stackId="clicks"
-                  stroke="var(--accent)"
+                  stroke="var(--chart-1)"
                   fill="url(#grad-website)"
                   strokeWidth={2}
                   name="Website"
@@ -152,9 +145,10 @@ export default function ItemDailyModal({ itemId, itemTitle, site, onClose }: Pro
                     type="monotone"
                     dataKey={sl.id}
                     stackId="clicks"
-                    stroke={SHORT_LINK_COLORS[i % SHORT_LINK_COLORS.length]}
+                    stroke={linkColor(i)}
                     fill={`url(#grad-${sl.id})`}
                     strokeWidth={2}
+                    strokeDasharray={linkDash(i)}
                     name={sl.label}
                     dot={false}
                   />
@@ -169,7 +163,7 @@ export default function ItemDailyModal({ itemId, itemTitle, site, onClose }: Pro
             )}
           </>
         )}
-      </div>
-    </div>
+      </DialogBody>
+    </Dialog>
   )
 }

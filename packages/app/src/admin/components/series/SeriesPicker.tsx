@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { SERIES_PER_ITEM_MAX } from '@betel/shared'
+import { Tooltip } from '../../../ui/Tooltip'
 import type { AdminSeries } from '../../api/client'
+import { FIELD_HINT, FieldLabel } from '../ui/form'
 
 function label(s: AdminSeries): string {
   return s.state === 'published' ? s.name : `${s.name} (ciornă)`
@@ -37,9 +39,7 @@ export default function SeriesPicker({ value, series, onChange }: {
 
   return (
     <div data-testid="series-field">
-      <span className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-2">
-        Serii <span className="normal-case">(cel mult {SERIES_PER_ITEM_MAX})</span>
-      </span>
+      <FieldLabel note={`(cel mult ${SERIES_PER_ITEM_MAX})`}>Serii</FieldLabel>
       <div ref={ref} className="relative flex flex-wrap items-center gap-2" aria-describedby={hintId}
         onKeyDown={e => {
           // Esc closes the popover only, not the dialog around it.
@@ -51,14 +51,16 @@ export default function SeriesPicker({ value, series, onChange }: {
           const text = s ? label(s) : 'Serie necunoscută'
           return (
             <span key={id} data-testid={`series-chip-${id}`}
-              className="inline-flex items-center gap-1.5 pl-3 pr-1 py-1 bg-(--surface-2) text-xs font-content">
+              className="inline-flex items-center gap-1.5 pl-3 pr-1 min-h-10 bg-(--surface-2) text-xs font-content">
               {text}
-              <button type="button" onClick={() => onChange(value.filter(v => v !== id))}
-                data-testid={`series-chip-remove-${id}`}
-                aria-label={`Scoate din seria ${s?.name ?? ''}`.trim()}
-                className="p-0.5 text-(--muted) hover:text-(--danger) transition-colors">
-                <X size={12} aria-hidden="true" />
-              </button>
+              <Tooltip label={`Scoate din seria ${s?.name ?? ''}`.trim()}>
+                <button type="button" onClick={() => onChange(value.filter(v => v !== id))}
+                  data-testid={`series-chip-remove-${id}`}
+                  aria-label={`Scoate din seria ${s?.name ?? ''}`.trim()}
+                  className="inline-flex items-center justify-center size-8 text-(--muted) hover:text-(--danger) transition-colors">
+                  <X size={12} aria-hidden="true" />
+                </button>
+              </Tooltip>
             </span>
           )
         })}
@@ -66,7 +68,7 @@ export default function SeriesPicker({ value, series, onChange }: {
           <button type="button" onClick={() => setOpen(o => !o)}
             aria-expanded={open} aria-controls={open ? listId : undefined}
             data-testid="series-add-btn"
-            className="inline-flex items-center gap-1 px-3 py-1 theme-secondary text-xs tracking-widest uppercase font-content
+            className="inline-flex items-center gap-1 px-3 min-h-10 theme-secondary text-xs tracking-widest uppercase font-content
                        hover:bg-(--surface-3) hover:text-(--accent) transition-colors">
             <Plus size={12} aria-hidden="true" /> Adaugă serie
           </button>
@@ -89,7 +91,7 @@ export default function SeriesPicker({ value, series, onChange }: {
           </div>
         )}
       </div>
-      <p id={hintId} className="mt-1 text-xs text-(--muted) font-content">
+      <p id={hintId} className={FIELD_HINT}>
         Elementul apare pe pagina fiecărei serii publicate, indiferent de locație.
         {full && <span data-testid="series-full-hint"> Ai ales numărul maxim de serii.</span>}
       </p>

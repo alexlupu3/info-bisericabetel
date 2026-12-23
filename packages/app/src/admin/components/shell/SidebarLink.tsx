@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react'
+import { useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { NavLink } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
 import RailTooltip from './RailTooltip'
@@ -28,6 +28,7 @@ export function useRailTooltip(collapsed: boolean) {
         onMouseLeave: () => setShown(false),
         onFocus: () => setShown(true),
         onBlur: () => setShown(false),
+        onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Escape') setShown(false) },
       }
     : {}
   return { anchor, handlers, shown: collapsed && shown }

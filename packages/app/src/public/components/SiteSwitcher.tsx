@@ -24,30 +24,28 @@ export default function SiteSwitcher({ activeSite, onSelect }: Props) {
   const value = sites.some(s => s.slug === activeSite) ? activeSite : ALL
 
   return (
-    <div className="px-5 py-3">
-      <Select
-        items={options}
-        value={value}
-        onValueChange={(next: string | null) => { if (next) onSelect(next === ALL ? null : next) }}
+    <Select
+      items={options}
+      value={value}
+      onValueChange={(next: string | null) => { if (next) onSelect(next === ALL ? null : next) }}
+    >
+      <SelectTrigger
+        data-testid="site-switcher-trigger"
+        aria-label={t(UI_KEYS.SITES_SELECT_LABEL, UI_DEFAULTS[UI_KEYS.SITES_SELECT_LABEL])}
+        className="betel-switcher group"
       >
-        <SelectTrigger
-          data-testid="site-switcher-trigger"
-          aria-label={t(UI_KEYS.SITES_SELECT_LABEL, UI_DEFAULTS[UI_KEYS.SITES_SELECT_LABEL])}
-          className="group flex items-center gap-2 text-xs tracking-widest uppercase text-(--muted) hover:text-(--text) transition-colors duration-150"
-        >
-          <SelectValue className={value === ALL ? undefined : 'text-(--accent-ink)'} />
-          <ChevronDown />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map(o => (
-            <SelectItem key={o.value} value={o.value} data-testid={`site-tab-${o.value === ALL ? 'all' : o.value}`}>
-              <SiteDot accent={o.accent} />
-              {o.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+        <SelectValue className={value === ALL ? 'min-w-0' : 'min-w-0 text-(--accent-ink)'} />
+        <ChevronDown />
+      </SelectTrigger>
+      <SelectContent align="end">
+        {options.map(o => (
+          <SelectItem key={o.value} value={o.value} data-testid={`site-tab-${o.value === ALL ? 'all' : o.value}`}>
+            <SiteDot accent={o.accent} />
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }
 
@@ -65,7 +63,7 @@ function SiteDot({ accent }: { accent: string | null }) {
 function ChevronDown() {
   return (
     <svg
-      className="w-3 h-3 transition-transform duration-150 group-data-open:rotate-180"
+      className="w-3.5 h-3.5 shrink-0 text-(--muted) transition-transform duration-150 group-data-open:rotate-180"
       viewBox="0 0 12 12"
       fill="none"
       stroke="currentColor"

@@ -6,6 +6,7 @@ import { Placeholder } from '@tiptap/extensions'
 import {
   Bold, Check, ChevronDown, Italic, Link2, List, ListOrdered, Quote, Redo2, Undo2, X,
 } from 'lucide-react'
+import { Tooltip } from '../../../ui/Tooltip'
 
 /**
  * How the public renderer treats a single newline in this field:
@@ -366,15 +367,17 @@ function HeadingMenu({ level, onPick }: { level: Level | 0; onPick: (level: Leve
   const pick = (l: Level | 0) => { setOpen(false); onPick(l) }
   return (
     <div ref={root} className="relative">
-      <button type="button" aria-haspopup="true" aria-expanded={open} title="Stil paragraf"
-        onMouseDown={e => e.preventDefault()}
-        onClick={() => setOpen(o => !o)}
-        data-testid="markdown-heading-menu"
-        className={`h-7 min-w-26 inline-flex items-center justify-between gap-1 px-2 text-xs font-content transition-colors ${
-          open || level ? 'bg-(--surface-3) text-(--text)' : 'text-(--muted) hover:text-(--text) hover:bg-(--surface-3)'}`}>
-        {BLOCK_LABEL[level]}
-        <ChevronDown size={13} aria-hidden="true" />
-      </button>
+      <Tooltip label="Stil paragraf">
+        <button type="button" aria-haspopup="true" aria-expanded={open}
+          onMouseDown={e => e.preventDefault()}
+          onClick={() => setOpen(o => !o)}
+          data-testid="markdown-heading-menu"
+          className={`h-7 min-w-26 inline-flex items-center justify-between gap-1 px-2 text-xs font-content transition-colors ${
+            open || level ? 'bg-(--surface-3) text-(--text)' : 'text-(--muted) hover:text-(--text) hover:bg-(--surface-3)'}`}>
+          {BLOCK_LABEL[level]}
+          <ChevronDown size={13} aria-hidden="true" />
+        </button>
+      </Tooltip>
       {open && (
         <div className="absolute left-0 top-full mt-1 z-20 w-48 py-1 bg-(--surface-3) theme-shadow-3" role="group" aria-label="Stil paragraf">
           {([0, ...LEVELS] as Array<Level | 0>).map(l => (
@@ -434,15 +437,17 @@ function ToolButton({ label, active, disabled, onClick, children }: {
   label: string; active?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode
 }) {
   return (
-    <button type="button" title={label} aria-label={label} aria-pressed={active ?? undefined}
-      disabled={disabled}
-      // Keep the editor selection when clicking the toolbar.
-      onMouseDown={e => e.preventDefault()}
-      onClick={onClick}
-      className={`w-7 h-7 inline-flex items-center justify-center transition-colors disabled:opacity-30 ${
-        active ? 'bg-(--surface-3) text-(--accent)' : 'text-(--muted) hover:text-(--text) hover:bg-(--surface-3)'}`}>
-      {children}
-    </button>
+    <Tooltip label={label}>
+      <button type="button" aria-label={label} aria-pressed={active ?? undefined}
+        disabled={disabled}
+        // Keep the editor selection when clicking the toolbar.
+        onMouseDown={e => e.preventDefault()}
+        onClick={onClick}
+        className={`w-7 h-7 inline-flex items-center justify-center transition-colors disabled:opacity-30 ${
+          active ? 'bg-(--surface-3) text-(--accent)' : 'text-(--muted) hover:text-(--text) hover:bg-(--surface-3)'}`}>
+        {children}
+      </button>
+    </Tooltip>
   )
 }
 

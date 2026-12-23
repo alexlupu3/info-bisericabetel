@@ -130,7 +130,7 @@ export default function CardItem({
       )}
       <div className={bodyClass}>
         <div>
-          <Heading data-tile="title" className={`betel-title-bold text-xl leading-tight ${series.length ? 'mb-0' : 'mb-2'}`}>
+          <Heading data-tile="title" className={`betel-title-bold ${d.thumbnail ? 'text-xl' : 'text-2xl'} leading-tight ${series.length ? 'mb-0' : 'mb-2'}`}>
             {resolvedLink ? (
               // The card's link, stretched over the whole card (::after); the series links sit above it.
               <a

@@ -10,6 +10,7 @@ import {
   type ShortLinkPreviewReason,
 } from '../../api/client'
 import { useToast } from '../../context/ToastContext'
+import { FIELD_SELECT, FieldLabel } from '../ui/form'
 
 export const PREVIEW_MODE_LABELS: Record<ShortLinkPreviewMode, string> = {
   content: 'Conținutul (imagine și titlu)',
@@ -36,7 +37,7 @@ interface ModeRadiosProps {
 export function PreviewModeRadios({ name, value, onChange, disabled, testId }: ModeRadiosProps) {
   return (
     <fieldset data-testid={testId} disabled={disabled} className="disabled:opacity-60">
-      <legend className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
+      <legend className="mb-1 text-sm font-content text-(--text)">
         Previzualizare la partajare
       </legend>
       <div className="flex flex-wrap gap-x-5 gap-y-1">
@@ -161,14 +162,13 @@ export default function ShortLinkPreviewPanel({ itemId, link, shortUrl, language
 
           {languages.length > 1 && (
             <div>
-              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
-                Limba previzualizării
-              </label>
+              <FieldLabel htmlFor="short-link-preview-locale">Limba previzualizării</FieldLabel>
               <select
+                id="short-link-preview-locale"
                 value={effectiveLocale}
                 onChange={e => setLocale(e.target.value)}
                 data-testid="short-link-preview-locale"
-                className="bg-(--field) px-3 py-1.5 text-sm font-content"
+                className={FIELD_SELECT}
               >
                 {languages.map(l => (
                   <option key={l.code} value={l.code}>{l.name} ({l.code.toUpperCase()})</option>

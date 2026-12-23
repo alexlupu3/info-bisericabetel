@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Period } from '../api/client'
 import { PeriodSelector, SiteFilter, StatCard, TrendChart, ItemsTable, ItemDailyModal, SitesComparisonChart } from '../components/analytics'
 import { calendarDay } from '../../dates'
+import { Tooltip } from '../../ui/Tooltip'
 
 export default function AnalyticsPage() {
   const [period, setPeriod] = useState<Period>('week')
@@ -62,18 +63,20 @@ export default function AnalyticsPage() {
               className="px-2 py-1.5 text-base font-content bg-(--field) text-(--text)"
             />
             {startDate && (
-              <button
-                data-testid="clear-start-date"
-                onClick={() => {
-                  queryClient.removeQueries({ queryKey: ['admin-analytics-overview'] })
-                  queryClient.removeQueries({ queryKey: ['admin-analytics-sites-comparison'] })
-                  setStartDate('')
-                }}
-                className="text-xs text-(--muted) hover:text-(--text) transition-colors"
-                aria-label="Resetează data"
-              >
-                ✕
-              </button>
+              <Tooltip label="Resetează data">
+                <button
+                  data-testid="clear-start-date"
+                  onClick={() => {
+                    queryClient.removeQueries({ queryKey: ['admin-analytics-overview'] })
+                    queryClient.removeQueries({ queryKey: ['admin-analytics-sites-comparison'] })
+                    setStartDate('')
+                  }}
+                  className="text-xs text-(--muted) hover:text-(--text) transition-colors"
+                  aria-label="Resetează data"
+                >
+                  ✕
+                </button>
+              </Tooltip>
             )}
           </div>
         </div>
@@ -141,6 +144,7 @@ export default function AnalyticsPage() {
           itemTitle={selectedItem.title}
           site={siteParam}
           onClose={() => setSelectedItem(null)}
+          returnFocus={() => document.querySelector<HTMLElement>(`[data-testid="item-open-${selectedItem.id}"]`)}
         />
       )}
     </div>

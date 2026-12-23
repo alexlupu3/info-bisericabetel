@@ -1,10 +1,15 @@
 import { useState, useEffect, useRef, Fragment } from 'react'
-import { GripVertical, ChevronRight, ChevronDown, ChevronUp, Settings, SquareAsterisk, AlignLeft, Video, Image, Plus, Lock, ArrowUpDown } from 'lucide-react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import ContentDialog from '../components/content/ContentDialog'
+import ContentRow from '../components/content/ContentRow'
+import { ContentRowOverlay, GroupBlockOverlay } from '../components/content/DragOverlays'
+import GroupBlock from '../components/content/GroupBlock'
 import GroupDialog from '../components/content/GroupDialog'
+import {
+  entryId, findContainerOf, getInsertPosition, moveToContainer, reorderInContainer, sortByStartDate,
+  type GroupEntry, type RootEntry,
+} from '../components/content/list-model'
 import { useDialogSearchParam, dialogKey } from '../hooks/useDialogSearchParam'
-import GroupPinToggle from '../components/content/GroupPinToggle'
-import { GroupMenu, ItemMenu } from '../components/content/RowMenus'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   DndContext,
@@ -13,194 +18,14 @@ import {
   useSensor,
   useSensors,
   closestCenter,
-  useDroppable,
   type DragStartEvent,
   type DragOverEvent,
   type DragEndEvent,
   type UniqueIdentifier,
-  type Over,
 } from '@dnd-kit/core'
-import {
-  SortableContext,
-  useSortable,
-  verticalListSortingStrategy,
-  arrayMove,
-} from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
-import { isItemPast } from '../../content-expiry'
-import { compareEventSchedules, itemPlainText, type EventSchedule } from '@betel/shared'
-import { api, type ContentItem, type Group, type Site } from '../api/client'
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { api, type ContentItem, type Group } from '../api/client'
 import { useToast } from '../context/ToastContext'
-
-// ── Site circles ───────────────────────────────────────────────────────────────
-
-function SiteCircles({ sites, exclusiveSite, availableSites }: { sites: string[]; exclusiveSite: string | null; availableSites: Site[] }) {
-  if (exclusiveSite !== null) {
-    const site = availableSites.find(s => s.slug === exclusiveSite)
-    return (
-      <div
-        data-testid={`exclusive-badge-${exclusiveSite}`}
-        title={`Exclusiv ${site?.name ?? exclusiveSite}`}
-        className="flex gap-1 shrink-0 items-center hidden sm:flex"
-      >
-        <Lock className="w-3 h-3" style={{ color: 'var(--muted)' }} />
-        <span
-          className="w-2.5 h-2.5 rounded-full shrink-0 cursor-default"
-          style={{ backgroundColor: site?.accent ?? '#888' }}
-        />
-      </div>
-    )
-  }
-  if (sites.length === 0) return null
-  return (
-    <div className="flex gap-1 shrink-0 items-center hidden sm:flex">
-      {sites.map(slug => {
-        const site = availableSites.find(s => s.slug === slug)
-        return (
-          <span
-            key={slug}
-            title={site?.name ?? slug}
-            className="w-2.5 h-2.5 rounded-full shrink-0 cursor-default"
-            style={{ backgroundColor: site?.accent ?? '#888' }}
-          />
-        )
-      })}
-    </div>
-  )
-}
-
-// ── Root list model ────────────────────────────────────────────────────────────
-
-type ItemEntry  = { kind: 'item';  item: ContentItem }
-type GroupEntry = { kind: 'group'; id: string; title: string; sites: string[]; items: ContentItem[] }
-type RootEntry  = ItemEntry | GroupEntry
-
-function entryId(e: RootEntry): string {
-  return e.kind === 'item' ? e.item.id : e.id
-}
-
-/**
- * Returns '__root__' if id is a standalone item or a group block itself,
- * or the groupId if id is an item inside a group.
- */
-function findContainerOf(entries: RootEntry[], id: string): string | null {
-  for (const e of entries) {
-    if (e.kind === 'item'  && e.item.id === id) return '__root__'
-    if (e.kind === 'group') {
-      if (e.id === id)                    return '__root__'
-      if (e.items.some(i => i.id === id)) return e.id
-    }
-  }
-  return null
-}
-
-/**
- * Returns 'before' if the mid-Y of the active draggable is in the upper half
- * of the over element's bounding rect, meaning the item should be inserted
- * before the over element. Returns 'after' otherwise.
- */
-function getInsertPosition(over: Over, activeMidY: number): 'before' | 'after' {
-  const rect = over.rect
-  const midY = rect.top + rect.height / 2
-  return activeMidY < midY ? 'before' : 'after'
-}
-
-// Client-side preview of the server's chronological sort (BR-013): same shared comparator.
-function sortByStartDate(items: ContentItem[]): ContentItem[] {
-  return [...items].sort((a, b) =>
-    compareEventSchedules(a.data as EventSchedule, b.data as EventSchedule))
-}
-
-/**
- * Reorders within a container. When insertBefore is true, the active item is
- * placed before the over item; otherwise it is placed after (default arrayMove
- * behaviour when dragging downward).
- */
-function reorderInContainer(
-  entries: RootEntry[],
-  container: string,
-  activeId: string,
-  overId: string,
-  insertBefore = false,
-): RootEntry[] {
-  if (container === '__root__') {
-    const from = entries.findIndex(e => entryId(e) === activeId)
-    let to     = entries.findIndex(e => entryId(e) === overId)
-    if (from === -1 || to === -1) return entries
-    // When inserting before and the active item is below the target, arrayMove
-    // already ends up at `to`. When inserting after and the active item is
-    // above the target, arrayMove already ends up at `to`. We only need to
-    // adjust when the desired direction disagrees with the default behaviour.
-    if (insertBefore && from > to) {
-      // active is below target; arrayMove(from, to) would place it at to → correct
-    } else if (insertBefore && from < to) {
-      // active is above target; arrayMove(from, to) would place it at to (after) → we want to-1
-      to = to - 1
-    } else if (!insertBefore && from > to) {
-      // active is below target; arrayMove(from, to) would place it at to (before) → we want to+1
-      to = to + 1
-    }
-    // else: !insertBefore && from < to → arrayMove already places after → correct
-    return arrayMove(entries, from, Math.max(0, Math.min(to, entries.length - 1)))
-  }
-  return entries.map(e => {
-    if (e.kind !== 'group' || e.id !== container) return e
-    const from = e.items.findIndex(i => i.id === activeId)
-    let to     = e.items.findIndex(i => i.id === overId)
-    if (from === -1 || to === -1) return e
-    if (insertBefore && from > to) {
-      // no adjustment needed
-    } else if (insertBefore && from < to) {
-      to = to - 1
-    } else if (!insertBefore && from > to) {
-      to = to + 1
-    }
-    return { ...e, items: arrayMove(e.items, from, Math.max(0, Math.min(to, e.items.length - 1))) }
-  })
-}
-
-function moveToContainer(
-  entries: RootEntry[],
-  itemId: string,
-  fromContainer: string,
-  toContainer: string,
-  overId: string | null,
-): RootEntry[] {
-  let moving: ContentItem | null = null
-
-  // Remove from source
-  let next = entries.map(e => {
-    if (e.kind === 'item' && e.item.id === itemId) {
-      moving = e.item; return null
-    }
-    if (e.kind === 'group' && e.id === fromContainer) {
-      moving = e.items.find(i => i.id === itemId) ?? null
-      return { ...e, items: e.items.filter(i => i.id !== itemId) }
-    }
-    return e
-  }).filter(Boolean) as RootEntry[]
-
-  if (!moving) return entries
-
-  if (toContainer === '__root__') {
-    const idx = overId
-      ? next.findIndex(e => (e.kind === 'item' && e.item.id === overId) || (e.kind === 'group' && e.id === overId))
-      : -1
-    next.splice(idx >= 0 ? idx : next.length, 0, { kind: 'item', item: moving })
-  } else {
-    next = next.map(e => {
-      if (e.kind !== 'group' || e.id !== toContainer) return e
-      const idx = overId ? e.items.findIndex(i => i.id === overId) : -1
-      const items = [...e.items]
-      items.splice(idx >= 0 ? idx : items.length, 0, moving!)
-      return { ...e, items }
-    })
-  }
-  return next
-}
-
-
-// ── Page ───────────────────────────────────────────────────────────────────────
 
 export default function ContentPage() {
   const qc = useQueryClient()
@@ -561,7 +386,7 @@ export default function ContentPage() {
   }
 
   return (
-    <div className="p-6">
+    <div className="px-4 py-6 sm:p-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold">Conținut</h1>
         <div className="flex gap-2 flex-wrap">
@@ -569,7 +394,6 @@ export default function ContentPage() {
             <button
               onClick={toggleAllGroups}
               data-testid="toggle-all-groups-btn"
-              title={allGroupsCollapsed ? 'Extinde toate grupurile' : 'Restrânge toate grupurile'}
               className="px-4 py-2 theme-secondary text-xs tracking-widest uppercase font-content
                          hover:bg-(--surface-3) hover:text-(--accent) transition-colors">
               {allGroupsCollapsed ? <><ChevronDown size={14} className="inline" /> Extinde toate</> : <><ChevronUp size={14} className="inline" /> Restrânge toate</>}
@@ -602,7 +426,7 @@ export default function ContentPage() {
               <Fragment key={entryId(entry)}>
                 {entry.kind === 'item' ? (
                   <>
-                    <SortableContentRow
+                    <ContentRow
                       item={entry.item}
                       dragData={{ type: 'item' }}
                       availableSites={availableSites}
@@ -616,7 +440,7 @@ export default function ContentPage() {
                     />
                   </>
                 ) : (
-                  <SortableGroupBlock
+                  <GroupBlock
                     entry={entry}
                     availableSites={availableSites}
                     isCollapsed={collapsedGroups.has(entry.id)}
@@ -642,8 +466,8 @@ export default function ContentPage() {
           </div>
         </SortableContext>
         <DragOverlay>
-          {activeGroup && <GroupBlockOverlay title={activeGroup.title} />}
-          {activeItem  && <ContentRowOverlay item={activeItem} />}
+          {activeGroup && <GroupBlockOverlay entry={activeGroup} availableSites={availableSites} />}
+          {activeItem  && <ContentRowOverlay item={activeItem} availableSites={availableSites} />}
         </DragOverlay>
       </DndContext>
 
@@ -702,252 +526,4 @@ export default function ContentPage() {
       )}
     </div>
   )
-}
-
-// ── Sortable group block ───────────────────────────────────────────────────────
-
-function SortableGroupBlock({ entry, availableSites, isCollapsed, onToggleCollapse, highlightedId, onEdit, onEditGroup, onPublish, onArchive, onDelete, onDuplicate, onTogglePublish, onDeleteGroup, onAddContent, onSortChronological }: {
-  entry: GroupEntry
-  availableSites: Site[]
-  isCollapsed: boolean
-  onToggleCollapse: () => void
-  /** Item or group id carrying the after-save highlight (FR-112). */
-  highlightedId: string | null
-  onEdit: (item: ContentItem) => void
-  /** Opens the "Editează grupul" dialog (FR-114). */
-  onEditGroup: () => void
-  onPublish: (id: string) => void
-  onArchive: (id: string) => void
-  onDelete: (id: string) => void
-  onDuplicate: (id: string) => void
-  onTogglePublish: (id: string, currentState: string) => void
-  onDeleteGroup: () => void
-  onAddContent: () => void
-  onSortChronological: () => void
-}) {
-  const {
-    attributes, listeners, setNodeRef: setSortableRef,
-    setActivatorNodeRef, transform, transition, isDragging,
-  } = useSortable({ id: entry.id, data: { type: 'group' } })
-
-  const { setNodeRef: setBodyRef, isOver } = useDroppable({
-    id: `${entry.id}-body`,
-    data: { type: 'group-body', groupId: entry.id },
-    disabled: isCollapsed,
-  })
-
-  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 }
-
-  return (
-    <div ref={setSortableRef} style={style}
-         className={`transition-colors ${isOver ? 'theme-selected' : 'theme-card'}`}
-         data-testid={`group-block-${entry.id}`}
-         data-highlight={highlightedId === entry.id ? 'true' : undefined}>
-      <div className="flex items-center gap-2 px-3 py-2 theme-divider">
-        <button ref={setActivatorNodeRef} {...listeners} {...attributes}
-          className="shrink-0 cursor-grab active:cursor-grabbing text-(--muted) hover:text-(--text) transition-colors p-1"
-          aria-label="Reordonează grup">
-          <GripVertical size={16} />
-        </button>
-        <button
-          onClick={onToggleCollapse}
-          data-testid={`collapse-toggle-${entry.id}`}
-          aria-label={isCollapsed ? 'Extinde grup' : 'Restrânge grup'}
-          className="shrink-0 text-(--muted) hover:text-(--text) transition-colors p-1 text-xs leading-none">
-          {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
-        </button>
-        <button
-          onClick={onEditGroup}
-          data-testid={`group-name-${entry.id}`}
-          className="flex-1 text-xs tracking-widest uppercase font-content font-bold text-left hover:text-(--accent) transition-colors cursor-pointer"
-        >{entry.title}</button>
-        <SiteCircles sites={entry.sites} exclusiveSite={null} availableSites={availableSites} />
-        <button
-          onClick={onSortChronological}
-          data-testid={`group-sort-chronological-${entry.id}`}
-          title="Sortează cronologic"
-          className="text-(--muted) hover:text-(--text) transition-colors p-1"
-          aria-label="Sortează cronologic"
-        >
-          <ArrowUpDown size={14} />
-        </button>
-        <button
-          onClick={onAddContent}
-          data-testid={`group-add-content-${entry.id}`}
-          title="Adaugă conținut în grup"
-          className="text-(--muted) hover:text-(--text) transition-colors p-1"
-          aria-label="Adaugă conținut în grup"
-        >
-          <Plus size={14} />
-        </button>
-        <GroupMenu groupId={entry.id} title={entry.title} onEdit={onEditGroup} onDelete={onDeleteGroup} />
-      </div>
-
-      {!isCollapsed && (
-        <SortableContext items={entry.items.map(i => i.id)} strategy={verticalListSortingStrategy}>
-          <ul ref={setBodyRef} className="min-h-10 flex flex-col gap-2 p-2" data-testid={`container-${entry.id}`}>
-            {entry.items.map(item => (
-              <SortableContentRow
-                key={item.id} item={item}
-                dragData={{ type: 'group-item', groupId: entry.id }}
-                groupItems={entry.items}
-                availableSites={availableSites}
-                highlighted={highlightedId === item.id}
-                onEdit={() => onEdit(item)}
-                onPublish={() => onPublish(item.id)}
-                onArchive={() => onArchive(item.id)}
-                onDelete={() => onDelete(item.id)}
-                onDuplicate={() => onDuplicate(item.id)}
-                onTogglePublish={() => onTogglePublish(item.id, item.state)}
-              />
-            ))}
-            {entry.items.length === 0 && (
-              <li className="px-4 py-3 text-xs font-content text-(--muted) italic">
-                Trage elemente de conținut aici
-              </li>
-            )}
-          </ul>
-        </SortableContext>
-      )}
-    </div>
-  )
-}
-
-// ── Sortable content row ───────────────────────────────────────────────────────
-
-function SortableContentRow({ item, dragData, groupItems, availableSites = [], highlighted = false, onEdit, onPublish, onArchive, onDelete, onDuplicate, onTogglePublish }: {
-  item: ContentItem
-  dragData: Record<string, unknown>
-  /** Set on rows inside a group: shows the phone-preview pin toggle (spec 08, FR-104). */
-  groupItems?: ContentItem[]
-  availableSites?: Site[]
-  highlighted?: boolean
-  onEdit: () => void
-  onPublish: () => void
-  onArchive: () => void
-  onDelete: () => void
-  onDuplicate: () => void
-  onTogglePublish: () => void
-}) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
-    useSortable({ id: item.id, data: { ...dragData, contentType: item.type } })
-
-  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.3 : 1 }
-  const stateColor = item.state === 'published' ? 'text-(--success)'
-    : item.state === 'archived' ? 'text-(--muted)'
-    : item.state === 'deleted' ? 'text-(--danger)' : 'text-(--warning)'
-  const past = isItemPast(item)
-  const name = rowName(item)
-  const published = item.state === 'published'
-
-  return (
-    <li ref={setNodeRef} style={style}
-        className="flex items-center gap-4 theme-card bg-(--surface) px-4 py-3"
-        data-testid={`content-row-${item.id}`}
-        data-highlight={highlighted ? 'true' : undefined}>
-      <button ref={setActivatorNodeRef} {...listeners} {...attributes}
-        data-testid={`drag-handle-${item.id}`}
-        className="shrink-0 cursor-grab active:cursor-grabbing text-(--muted) hover:text-(--text) transition-colors p-1"
-        aria-label="Reordonează">
-        <GripVertical size={16} />
-      </button>
-      <span title={item.type} className="w-8 shrink-0 flex items-center text-(--muted)"><ContentTypeIcon type={item.type} /></span>
-      <button
-        onClick={onEdit}
-        data-testid={`content-name-${item.id}`}
-        className="flex-1 text-sm font-content truncate text-left hover:text-(--accent) transition-colors cursor-pointer"
-      >
-        {name}
-      </button>
-      {past && (
-        <span
-          data-testid={`past-badge-${item.id}`}
-          className="hidden sm:inline shrink-0 text-xs font-content uppercase tracking-widest text-(--warning)"
-          title="Conținut din trecut"
-        >
-          expirat
-        </span>
-      )}
-      <SiteCircles sites={item.sites} exclusiveSite={item.exclusiveSite} availableSites={availableSites} />
-      <div className="flex items-center gap-2 shrink-0">
-        <span className={`hidden sm:inline text-xs font-content uppercase tracking-widest ${stateColor}`}>{item.state}</span>
-        {/* Stable name ("Publicat: …") with the state in aria-checked; the title only hints the action.
-            Both states clear 3:1 (FR-132): on = --success track, off = --muted edge and knob. */}
-        <button
-          role="switch"
-          aria-checked={published}
-          aria-label={`Publicat: ${name}`}
-          data-testid={`publish-toggle-${item.id}`}
-          onClick={onTogglePublish}
-          title={published ? 'Publicat — apasă pentru a depublica' : 'Nepublicat — apasă pentru a publica'}
-          className={`relative inline-flex h-5 w-9 p-0.5 shrink-0 rounded-full cursor-pointer transition-colors duration-200
-            ${published ? 'bg-(--success)' : 'bg-(--surface-2) shadow-[inset_0_0_0_1px_var(--muted)]'}`}
-        >
-          <span
-            className={`inline-block h-4 w-4 transform rounded-full shadow transition-transform duration-200
-              ${published ? 'translate-x-4 bg-(--surface)' : 'translate-x-0 bg-(--muted)'}`}
-          />
-        </button>
-      </div>
-      {groupItems && <GroupPinToggle item={item} />}
-      <div className="flex items-center gap-2 shrink-0">
-        <ItemMenu
-          itemId={item.id}
-          title={rowName(item)}
-          onEdit={onEdit}
-          onDelete={onDelete}
-          onPublish={onPublish}
-          onArchive={onArchive}
-          onDuplicate={onDuplicate}
-          itemState={item.state}
-        />
-      </div>
-    </li>
-  )
-}
-
-// ── Drag overlays ──────────────────────────────────────────────────────────────
-
-function ContentRowOverlay({ item }: { item: ContentItem }) {
-  const stateColor = item.state === 'published' ? 'text-(--success)'
-    : item.state === 'archived' ? 'text-(--muted)'
-    : item.state === 'deleted' ? 'text-(--danger)' : 'text-(--warning)'
-  return (
-    <li className="flex items-center gap-4 theme-selected px-4 py-3 opacity-90 list-none">
-      <span className="shrink-0 text-(--muted) p-1"><GripVertical size={16} /></span>
-      <span title={item.type} className="w-8 shrink-0 flex items-center text-(--muted)"><ContentTypeIcon type={item.type} /></span>
-      <span className="flex-1 text-sm font-content truncate">{(item.data as any).title ?? (item.data as any).name ?? (item.data as any).url ?? item.id}</span>
-      <span className={`text-xs font-content uppercase tracking-widest shrink-0 ${stateColor}`}>{item.state}</span>
-    </li>
-  )
-}
-
-function GroupBlockOverlay({ title }: { title: string }) {
-  return (
-    <div className="theme-selected opacity-90">
-      <div className="flex items-center gap-2 px-3 py-2">
-        <span className="text-(--muted) p-1"><GripVertical size={16} /></span>
-        <span className="text-xs tracking-widest uppercase font-content font-bold">{title}</span>
-      </div>
-    </div>
-  )
-}
-
-function ContentTypeIcon({ type }: { type: string }) {
-  switch (type) {
-    case 'card':     return <SquareAsterisk size={16} />
-    case 'richtext': return <AlignLeft size={16} />
-    case 'video':    return <Video size={16} />
-    case 'poster':   return <Image size={16} />
-    default:         return <SquareAsterisk size={16} />
-  }
-}
-
-/** The row's label and the publish switch's name: the first non-empty title, name or URL, then the
- *  start of the text (a richtext may have an empty title), then the id — never blank (FR-132). */
-function rowName(item: { id: string; type: string; data: Record<string, unknown> }): string {
-  const pick = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
-  const text = itemPlainText(item).trim()
-  return pick(item.data.title) ?? pick(item.data.name) ?? pick(item.data.url)
-    ?? (text ? (text.length > 60 ? `${text.slice(0, 60)}…` : text) : null) ?? item.id
 }

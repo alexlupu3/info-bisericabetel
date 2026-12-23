@@ -13,7 +13,7 @@ export default function LanguageSwitcher() {
       <button
         onClick={() => setLocale(other.code)}
         data-testid="language-switcher"
-        className="text-(--muted) hover:text-(--text) transition-colors duration-200 text-[11px] tracking-widest uppercase font-content"
+        className="min-w-11 min-h-11 text-(--muted) hover:text-(--text) transition-colors duration-200 text-[11px] tracking-widest uppercase font-content"
         aria-label={t(UI_KEYS.LANGUAGE_SWITCHER_SWITCH_TO, UI_DEFAULTS[UI_KEYS.LANGUAGE_SWITCHER_SWITCH_TO], { name: other.name })}
       >
         {locale.toUpperCase()}

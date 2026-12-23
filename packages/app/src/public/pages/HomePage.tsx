@@ -43,18 +43,11 @@ export default function HomePage() {
 
   return (
     <div className="min-h-full flex flex-col">
-      {/* ── Hero ─────────────────────────────────────────────── */}
-      <PublicHero site={site} />
-
-      {/* ── Site switcher ─────────────────────────────────────── */}
-      <nav className="theme-divider" aria-label={t(UI_KEYS.NAV_SITES, UI_DEFAULTS[UI_KEYS.NAV_SITES])}>
-        <div className="max-w-4xl mx-auto w-full">
-          <SiteSwitcher activeSite={activeSite} onSelect={selectSite} />
-        </div>
-      </nav>
+      {/* ── Top bar (logo, site switcher) and masthead ─────────── */}
+      <PublicHero site={site} nav={<SiteSwitcher activeSite={activeSite} onSelect={selectSite} />} />
 
       {/* ── Content feed ─────────────────────────────────────── */}
-      <main className="flex-1 py-12" aria-label={t(UI_KEYS.SEO_FEED_LABEL, UI_DEFAULTS[UI_KEYS.SEO_FEED_LABEL])} data-testid="content-feed">
+      <main className="flex-1 pt-4 pb-12" aria-label={t(UI_KEYS.SEO_FEED_LABEL, UI_DEFAULTS[UI_KEYS.SEO_FEED_LABEL])} data-testid="content-feed">
         <div className="max-w-4xl mx-auto w-full px-5 space-y-10">
           {isLoading && <LoadingState />}
           {isError  && <ErrorState />}
@@ -101,9 +94,10 @@ function Feed({ items, accent, activeSite, showSiteLabel, onAnnounce }: { items:
 
   return (
     <div className="space-y-8" data-testid="content-list">
-      {blocks.map(b => (
+      {blocks.map((b, i) => (
+        // More space around a group than between single items, so neither reads as part of the other.
         // Keyed by site too, so a site switch resets every group to its hand (FR-102).
-        <div key={`${activeSite ?? ''}:${b.key}`}>
+        <div key={`${activeSite ?? ''}:${b.key}`} className={i > 0 && (b.groupTitle !== null || blocks[i - 1].groupTitle !== null) ? 'pt-6 sm:pt-8' : undefined}>
           {b.groupTitle !== null ? (
             <GroupBlock
               groupId={b.key}
@@ -156,13 +150,13 @@ function EmptyState({ siteName }: { siteName: string | null }) {
   const { t } = useLanguage()
   return (
     <div className="flex flex-col items-start gap-3" data-testid="content-empty">
-      <span className="block w-6 h-px bg-(--accent-ink)" aria-hidden="true" />
-      <p className="font-content text-sm text-(--muted) leading-relaxed">
+      <span className="block w-8 h-[3px] mb-2 bg-(--accent-ink)" aria-hidden="true" />
+      <p className="font-content text-lg text-(--text) leading-relaxed">
         {siteName
           ? t(UI_KEYS.CONTENT_EMPTY_WITH_SITE, UI_DEFAULTS[UI_KEYS.CONTENT_EMPTY_WITH_SITE], { siteName })
           : t(UI_KEYS.CONTENT_EMPTY_NO_SITE, UI_DEFAULTS[UI_KEYS.CONTENT_EMPTY_NO_SITE])}
       </p>
-      <p className="font-content text-xs text-(--muted) opacity-60">
+      <p className="font-content text-sm text-(--muted) leading-relaxed">
         {t(UI_KEYS.CONTENT_EMPTY_HINT, UI_DEFAULTS[UI_KEYS.CONTENT_EMPTY_HINT])}
       </p>
     </div>

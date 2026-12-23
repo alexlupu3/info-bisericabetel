@@ -1,10 +1,10 @@
 import { useRef } from 'react'
-import { Settings } from 'lucide-react'
+import { EllipsisVertical } from 'lucide-react'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../../ui/Menu'
+import { Tooltip } from '../../../ui/Tooltip'
+import { ROW_BUTTON } from './list-model'
 
 /** Row menus of the Content page. Each trigger is named for its row (FR-133). */
-
-const TRIGGER_CLASS = 'shrink-0 text-(--muted) hover:text-(--text) transition-colors p-1'
 
 /**
  * Runs a menu action with focus already back on the menu button. The item that had focus is
@@ -32,9 +32,11 @@ export function ItemMenu({ itemId, title, itemState, onEdit, onDelete, onPublish
   const { trigger, run } = useRowMenu()
   return (
     <Menu>
-      <MenuTrigger ref={trigger} data-testid={`item-menu-trigger-${itemId}`} aria-label={`Opțiuni: ${title}`} className={TRIGGER_CLASS}>
-        <Settings size={14} aria-hidden="true" />
-      </MenuTrigger>
+      <Tooltip label={`Opțiuni: ${title}`}>
+        <MenuTrigger ref={trigger} data-testid={`item-menu-trigger-${itemId}`} aria-label={`Opțiuni: ${title}`} className={ROW_BUTTON}>
+          <EllipsisVertical size={18} aria-hidden="true" />
+        </MenuTrigger>
+      </Tooltip>
       <MenuContent>
         {itemState === 'published'
           ? <MenuItem tone="warning" data-testid={`item-menu-hide-${itemId}`} onSelect={run(onArchive)}>Ascunde</MenuItem>
@@ -58,9 +60,11 @@ export function GroupMenu({ groupId, title, onEdit, onDelete }: {
   const { trigger, run } = useRowMenu()
   return (
     <Menu>
-      <MenuTrigger ref={trigger} data-testid={`group-menu-trigger-${groupId}`} aria-label={`Opțiuni grup: ${title}`} className={TRIGGER_CLASS}>
-        <Settings size={14} aria-hidden="true" />
-      </MenuTrigger>
+      <Tooltip label={`Opțiuni grup: ${title}`}>
+        <MenuTrigger ref={trigger} data-testid={`group-menu-trigger-${groupId}`} aria-label={`Opțiuni grup: ${title}`} className={ROW_BUTTON}>
+          <EllipsisVertical size={18} aria-hidden="true" />
+        </MenuTrigger>
+      </Tooltip>
       <MenuContent>
         <MenuItem data-testid={`group-menu-edit-${groupId}`} onSelect={run(onEdit)}>Editează</MenuItem>
         <MenuItem tone="danger" data-testid={`group-menu-delete-${groupId}`} data-agent-confirm={`Șterge grupul „${title}”`} onSelect={run(onDelete)}>

@@ -3,6 +3,7 @@
  * publish, delete confirmation) and the "Serii" field of the content dialog.
  */
 import { beforeUnloadPrevented, contentItem, stubAdmin, visitAdmin } from '../support/helpers/admin'
+import { pressKey } from '../support/keyboard'
 
 function series(id: string, name: string, extra: Record<string, unknown> = {}) {
   return {
@@ -87,8 +88,12 @@ describe('Serii page', () => {
     cy.get('[data-testid="series-slug-locked-tooltip"]')
       .should('have.text', 'Link-ul seriei nu mai poate fi modificat după prima publicare.')
       .and('not.be.visible')
-    cy.get('[data-testid="series-slug-locked-info"]').focus()
+    // A press opens it, so it also works on a touch screen; Escape hides it, not the dialog (FR-136).
+    cy.get('[data-testid="series-slug-locked-info"]').should('have.attr', 'aria-label', 'Informații despre link').click()
     cy.get('[data-testid="series-slug-locked-tooltip"]').should('be.visible')
+    pressKey('Escape')
+    cy.get('[data-testid="series-slug-locked-tooltip"]').should('not.be.visible')
+    cy.get('[data-testid="series-dialog"]').should('be.visible')
 
     // Saving after publish never sends the slug.
     cy.intercept('PATCH', '/api/admin/series/s1', { ...published, name: 'Fiicele Sarei' }).as('patch')

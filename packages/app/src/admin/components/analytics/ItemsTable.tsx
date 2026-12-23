@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronRight, Download } from 'lucide-react'
+import { Tooltip } from '../../../ui/Tooltip'
 import { api, type ItemAnalytics } from '../../api/client'
 
 interface Props {
@@ -52,7 +53,12 @@ export default function ItemsTable({ items, site, onSelectItem }: Props) {
                   onClick={() => onSelectItem(item.itemId!, item.title)}
                   className="theme-divider hover:bg-(--surface) cursor-pointer transition-colors"
                 >
-                  <td className="px-3 py-2">{item.title}</td>
+                  <td className="px-3 py-2">
+                    {/* The way in by keyboard; its click reaches the row's handler. */}
+                    <button type="button" aria-haspopup="dialog" data-testid={`item-open-${item.itemId}`} className="text-left">
+                      {item.title}
+                    </button>
+                  </td>
                   <td className="px-3 py-2 text-right tabular-nums text-(--muted)">
                     {item.websiteClicks.toLocaleString('ro-RO')}
                   </td>
@@ -67,26 +73,27 @@ export default function ItemsTable({ items, site, onSelectItem }: Props) {
                     {item.clicks.toLocaleString('ro-RO')}
                   </td>
                   <td className="px-3 py-2 text-right text-(--muted)">
-                    <button
-                      data-testid="export-btn"
-                      title="Descarcă CSV"
-                      aria-label={`Descarcă CSV pentru ${item.title}`}
-                      disabled={exporting === item.itemId}
-                      onClick={async (e) => {
-                        e.stopPropagation()
-                        setExporting(item.itemId)
-                        try {
-                          await api.analytics.exportItemClicks(item.itemId!, item.title, site)
-                        } catch (err) {
-                          console.error('Export eșuat', err)
-                        } finally {
-                          setExporting(null)
-                        }
-                      }}
-                      className="hover:text-(--text) transition-colors disabled:opacity-40"
-                    >
-                      <Download size={14} />
-                    </button>
+                    <Tooltip label={`Descarcă CSV pentru ${item.title}`}>
+                      <button
+                        data-testid="export-btn"
+                        aria-label={`Descarcă CSV pentru ${item.title}`}
+                        disabled={exporting === item.itemId}
+                        onClick={async (e) => {
+                          e.stopPropagation()
+                          setExporting(item.itemId)
+                          try {
+                            await api.analytics.exportItemClicks(item.itemId!, item.title, site)
+                          } catch (err) {
+                            console.error('Export eșuat', err)
+                          } finally {
+                            setExporting(null)
+                          }
+                        }}
+                        className="hover:text-(--text) transition-colors disabled:opacity-40"
+                      >
+                        <Download size={14} />
+                      </button>
+                    </Tooltip>
                   </td>
                   <td className="px-3 py-2 text-right text-(--muted)">
                     <ChevronRight size={14} />

@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react'
  * outlet, the phone FAB) can follow it without re-rendering the whole admin tree.
  */
 
-export type DialogKind = 'form' | 'drawer' | 'picker'
+export type DialogKind = 'form' | 'drawer' | 'picker' | 'report' | 'confirm'
 
 export interface DialogEntry {
   el: HTMLDialogElement

@@ -29,14 +29,16 @@ Deployed as a single container on CapRover (the API process also serves the buil
 | Admin pages / components / API client | `packages/app/src/admin/{pages,components,api}/` |
 | Admin menu (sidebar, phone drawer, route guard) | `packages/app/src/admin/navigation.ts` |
 | Admin dialog primitive / unsaved-changes guard | `packages/app/src/admin/components/ui/Dialog.tsx`, `packages/app/src/admin/context/UnsavedChangesContext.tsx` |
-| Shared UI wrappers over ui-sdk (menu, select) | `packages/app/src/ui/` |
+| Shared UI wrappers over ui-sdk (menu, select, switch, tooltip) | `packages/app/src/ui/` |
+| Romanian names of content states and types; shared dialog-form look | `packages/app/src/admin/labels.ts`, `packages/app/src/admin/components/ui/form.tsx` |
 | Public pages / components / hooks | `packages/app/src/public/{pages,components,hooks,context}/` |
 | Public UI string keys | `packages/app/src/public/i18n/keys.ts` |
 | Global styles and theme tokens | `packages/app/src/index.css` |
 | Shared types | `packages/shared/src/index.ts` |
-| Shared runtime helpers (event time, event location, SEO text, UI defaults) | `packages/shared/src/{event-time,event-location,seo,i18n-defaults}.ts` |
+| Shared runtime helpers (event time, event location, SEO text, UI defaults, hero title) | `packages/shared/src/{event-time,event-location,seo,i18n-defaults,hero-title}.ts` |
 | Server-rendered public pages (head, JSON-LD, snapshot), robots, sitemap | `packages/api/src/services/seo/`, `packages/api/src/routes/{pages,robots,sitemap}.ts` |
 | Event feeds (RSS) and llms.txt | `packages/api/src/routes/{feed,llms-txt}.ts`, `packages/api/src/services/{rss,feed-strings,llms-txt}.ts` |
+| Response compression, static `Cache-Control` | `packages/api/src/services/{compression,static-cache}.ts`, `packages/app/scripts/precompress.mjs` |
 | Public base URL / `absoluteUrl()` | `packages/api/src/services/public-url.ts` |
 | Stdio MCP server | `packages/mcp/src/index.ts` |
 | E2E tests | `cypress/e2e/*.cy.ts`, helpers in `cypress/support/` |
@@ -48,7 +50,7 @@ pnpm install          # install all workspaces
 cp example.env .env   # then fill in values; see docs/architecture/configuration.md
 pnpm dev              # Vite app on http://localhost:5173 (proxies /api to :3100)
 pnpm dev:api          # API on http://localhost:3100 (reads ../../.env, needs PostgreSQL)
-pnpm lint             # tsc --noEmit in every package (typecheck only; no formatter/ESLint configured)
+pnpm lint             # tsc --noEmit in every package, plus the app's UI-wrapper check (no formatter/ESLint configured)
 pnpm build            # build the app; pnpm build:api for the API; pnpm build:all for everything
 pnpm test             # Cypress headless; requires `pnpm dev` running on :5173
 pnpm test:unit        # shared + API unit tests (node:test via tsx), no database needed
@@ -58,7 +60,7 @@ pnpm release          # release-it: bumps version, tags, regenerates CHANGELOG.m
 
 Ports: Vite 5173, local API 3100, container 80. Every environment variable is documented in `docs/architecture/configuration.md` — add new ones there, not here.
 
-Testing reality: every Cypress spec stubs the API with `cy.intercept`, so the API does not need to run for `pnpm test`, and backend behaviour is **not** covered by the suite. `pnpm test:unit` covers pure helpers only (e.g. `services/time.ts`, `services/rss.ts`, `packages/shared/src/event-time.ts`); routes and SQL are untested, except `services/series-translation.test.ts`, which is skipped unless `TEST_DATABASE_URL` points at a disposable PostgreSQL. Verify API changes manually (or add tests that exercise them) and say so in your report.
+Testing reality: every Cypress spec stubs the API with `cy.intercept`, so the API does not need to run for `pnpm test`, and backend behaviour is **not** covered by the suite. `pnpm test:unit` covers pure helpers (e.g. `services/time.ts`, `services/rss.ts`, `packages/shared/src/event-time.ts`) and response compression and caching headers (`services/compression.test.ts`); routes and SQL are untested, except `services/series-translation.test.ts`, which is skipped unless `TEST_DATABASE_URL` points at a disposable PostgreSQL. Verify API changes manually (or add tests that exercise them) and say so in your report.
 
 Any `/api/*` request a spec leaves un-stubbed gets a 404 from a catch-all in `cypress/support/e2e.ts` and shows as an `unstubbed` entry in the Cypress command log. It never reaches :3100, so the suite behaves the same whether or not `pnpm dev:api` is running. Stubs in a spec override the catch-all. A spy-only `cy.intercept(...).as()` therefore sees a 404 unless the spec adds a response.
 
@@ -85,7 +87,7 @@ Migration numbers (`NNNN`), ADR numbers and requirement IDs (`FR-NNN`) are only 
 - **Admin UI copy is Romanian.** **Public UI strings** never get hard-coded: add a key to `packages/app/src/public/i18n/keys.ts` and render via `t()` from `useLanguage()` (`public/context/LanguageContext.tsx`) (translations live in the `ui_translations` table).
 - Everything else in the repo — code, comments, docs, commit messages — is **English**.
 - **Sites are data.** Never hard-code site slugs, names or accent colours; read them from the `sites` table / API (`sites.accent` drives per-site colour).
-- **UI components:** use the wrappers in `packages/app/src/ui/` before writing a menu, list or other popup. Import `@ui-sdk/*` only there (ADR-035); its docs ship in `packages/app/node_modules/@ui-sdk/react/docs/`.
+- **UI components:** use the wrappers in `packages/app/src/ui/` before writing a menu, list or other popup. Import `@ui-sdk/*` only there (ADR-035; `pnpm lint` checks it and the popup roles); its docs ship in `packages/app/node_modules/@ui-sdk/react/docs/`.
 - Shared request/response types go in `packages/shared`.
 
 ## Workflow

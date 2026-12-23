@@ -1,5 +1,6 @@
 import { forwardRef, type ReactNode } from 'react'
 import { Menu, X } from 'lucide-react'
+import { Tooltip } from '../../../ui/Tooltip'
 import { useHasModalDialog } from '../ui/DialogStackContext'
 
 export const DRAWER_ID = 'admin-nav-drawer'
@@ -18,19 +19,21 @@ export function FabFace({ open }: { open: boolean }): ReactNode {
 const NavFab = forwardRef<HTMLButtonElement, { open: boolean; onOpen: () => void }>(function NavFab({ open, onOpen }, ref) {
   const modal = useHasModalDialog()
   return (
-    <button
-      ref={ref}
-      type="button"
-      data-testid="nav-fab"
-      hidden={modal}
-      onClick={onOpen}
-      aria-label={open ? 'Închide meniul' : 'Deschide meniul'}
-      aria-expanded={open}
-      aria-controls={DRAWER_ID}
-      className={`${FAB_CLASS} ${modal ? 'hidden' : 'flex'} z-(--z-fab)`}
-    >
-      <FabFace open={open} />
-    </button>
+    <Tooltip label={open ? 'Închide meniul' : 'Deschide meniul'}>
+      <button
+        ref={ref}
+        type="button"
+        data-testid="nav-fab"
+        hidden={modal}
+        onClick={onOpen}
+        aria-label={open ? 'Închide meniul' : 'Deschide meniul'}
+        aria-expanded={open}
+        aria-controls={DRAWER_ID}
+        className={`${FAB_CLASS} ${modal ? 'hidden' : 'flex'} z-(--z-fab)`}
+      >
+        <FabFace open={open} />
+      </button>
+    </Tooltip>
   )
 })
 

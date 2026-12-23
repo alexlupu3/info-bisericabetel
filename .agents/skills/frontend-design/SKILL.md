@@ -114,6 +114,8 @@ Default spacing feel:
 
 Betel motion is **subtle and editorial**, not playful-app UI.
 
+* Popups get their motion from `.ui-popup` (opacity and scale from .97, 150ms in, 100ms out, none under reduced motion). Do not add another.
+
 * Use **one strong moment**: hero load reveal (fade + slight translate + stagger).
 * Hover states: tiny lift, underline, surface step, or image zoom (very subtle).
 * Avoid excessive parallax, bouncy easings, glowing neon, or “startup gradients”.
@@ -124,7 +126,9 @@ Betel motion is **subtle and editorial**, not playful-app UI.
 
 ### Menus, lists and other popups
 
-* Use the wrappers in `packages/app/src/ui/` (`Menu`, `Select`). Never hand-write `role="menu"`, `role="listbox"`, outside-click or Escape handling
+* Use the wrappers in `packages/app/src/ui/` (`Menu`, `Select`, `Switch`, `Tooltip`). Never hand-write popup or switch roles, outside-click or Escape handling; `pnpm lint` rejects the roles and direct ui-sdk imports
+* Every icon-only button has a `Tooltip` with its name; a tooltip never holds the only copy of information
+* `.ui-popup` overrides padding utilities: pad an inner element
 * If a component is missing, add a wrapper there over ui-sdk ([ADR-035](../../../docs/decisions/ADR-035-ui-sdk-behaviour-layer.md)), styled with the tokens and state attributes (`data-highlighted`, `data-selected`)
 * Name every trigger; in a list, name it for its row
 * Keep native `<select>` in admin forms
@@ -139,6 +143,7 @@ Betel motion is **subtle and editorial**, not playful-app UI.
 
 * Borderless blocks: `--surface` + `--sheen`, `--shadow-1`; hover uses `--surface-2` + `--shadow-2`
 * One accent element max (badge/line/icon)
+* Public card titles: 20px with an image, 24px without. No border or coloured edge on cards: the only one allowed is the thick accent bar at the left of the label under a video or image (`.betel-collar-accented`)
 * Strong typography hierarchy inside
 
 ### Links
@@ -148,12 +153,36 @@ Betel motion is **subtle and editorial**, not playful-app UI.
 
 ### Forms (donate / signup)
 
-* Sunken `--field` fill without borders, visible labels/placeholders, and a 2px `--accent-ring` inset bottom line on text-input focus
+* Sunken `--field` fill without borders, visible labels/placeholders; admin fields add a resting 1px `--field-edge` bottom line (`.field-frame` for prefixed fields). A 2px `--accent-ring` inset bottom line on text-input focus
 * Every interactive element keeps a 2px `--accent-ring` `:focus-visible` outline with 2px offset (never raw `--accent`)
 * Dialogs, menus, popovers, toasts and drawers use `--surface-3` + `--sheen`, `--shadow-3`; backdrops use `--scrim`
 * Replace dividers with spacing or alternating `--surface-2` bands; secondary buttons use `--surface-2` (hover `--surface-3`), selected states use a surface step or 3px inset `--accent-ring` bar
 * Forced colors restores 1px `CanvasText` borders; this is the only visible-border exception. See [ADR-028](../../../docs/decisions/ADR-028-borderless-surfaces-and-shadows.md) for the input contrast trade-off
+* Admin dialog forms use the pieces in `packages/app/src/admin/components/ui/form.tsx`
 * Don’t use harsh error red as the primary aesthetic—keep it readable and calm
+
+---
+
+### Public hub layout (chosen 2026-12-23)
+
+The product owner picked: "A. Masthead, but the switcher from B; the title needs to stay on a single line, because it is the brand". The server snapshot prints the same classes.
+
+* Top bar: 44px logo left, the page's navigation right. `.betel-switcher` is a solid surface block, at least 48px high, Franie Bold 16px, site name in `--accent-ink`
+* Hero title `.betel-hero-title`: one line, `min(7rem, 16cqi, 100cqi / var(--title-ems))`; `--title-ems` comes from `heroTitle()` in `packages/shared/src/hero-title.ts`
+* Website link: full `--muted`, underlined at rest
+* Sizes (phone/wider): group and series-page section headings 30/36px in normal case, count at .6em muted; series name 36/60px
+* Footer: 11px text, 44px buttons
+* Never fade public text with opacity
+
+### Admin list (chosen 2026-12-23)
+
+* `.admin-row` has two lines: name, then a 13px muted meta line in normal case. Only the state and "Expirat" are coloured; a site is a dot plus its name (the dot is decorative and keeps the brand colour, the one exception to the raw-accent rule)
+* Phones: 40px targets, name up to two lines
+* Not published: muted name and a 3px dashed `::before` edge (`--warning` draft, `--muted` archived)
+* Group header: bold 16px title in normal case and a summary built with `countLabel()`
+* Row actions sit in a three-dots menu
+* State and type names come from `packages/app/src/admin/labels.ts`
+* Charts use `--chart-1` to `--chart-7`, in stacking order
 
 ---
 

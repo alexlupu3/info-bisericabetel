@@ -6,6 +6,7 @@ import {
   type RefObject,
 } from 'react'
 import { X } from 'lucide-react'
+import { Tooltip } from '../../../ui/Tooltip'
 import { isTopDialog, pushDialog, removeDialog, type DialogKind } from './DialogStackContext'
 import { useScrollLock } from './useScrollLock'
 
@@ -37,6 +38,9 @@ interface DialogProps {
   description?: ReactNode
   layout?: DialogLayout
   kind?: DialogKind
+  /** A warning that needs an answer is an `alertdialog`; name the element that explains it. */
+  role?: 'alertdialog'
+  describedBy?: string
   onRequestClose: (reason: CloseReason) => void
   initialFocusRef?: RefObject<HTMLElement | null>
   /** Element to focus after closing; defaults to the element focused before opening. */
@@ -74,6 +78,8 @@ export default function Dialog({
   description,
   layout = 'centered',
   kind = 'form',
+  role,
+  describedBy,
   onRequestClose,
   initialFocusRef,
   returnFocus,
@@ -154,10 +160,11 @@ export default function Dialog({
       id={id}
       data-testid={testId}
       data-layout={layout}
+      role={role}
       aria-modal="true"
       aria-labelledby={ariaLabel ? undefined : titleId}
       aria-label={ariaLabel}
-      aria-describedby={description ? descId : undefined}
+      aria-describedby={[description && descId, describedBy].filter(Boolean).join(' ') || undefined}
       className={`admin-dialog m-0 p-0 bg-transparent w-full h-full max-w-none max-h-none overflow-hidden
         text-(--text) open:flex ${isDrawer
           ? 'justify-end'
@@ -206,7 +213,7 @@ export default function Dialog({
       >
         <div ref={mainRef} className="flex flex-col flex-1 min-h-0">
           {header && (
-            <div className="flex items-start gap-3 px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] theme-divider shrink-0">
+            <div className="flex items-start gap-3 px-5 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))] shrink-0">
               <div className="flex-1 min-w-0">
                 <h2 id={titleId} className="text-sm font-bold uppercase tracking-widest">{title}</h2>
                 <span aria-hidden="true" className="block w-6 h-0.5 mt-2 bg-(--accent)" />
@@ -214,17 +221,18 @@ export default function Dialog({
                   <p id={descId} className="mt-2 text-xs font-content text-(--muted) truncate">{description}</p>
                 )}
               </div>
-              <button
-                type="button"
-                data-testid={closeTestId}
-                onClick={() => request('close-button')}
-                disabled={closeDisabled}
-                aria-label={closeLabel}
-                title={closeLabel}
-                className="shrink-0 -mr-1 p-1 text-(--muted) hover:text-(--text) transition-colors disabled:opacity-40"
-              >
-                <X size={18} />
-              </button>
+              <Tooltip label={closeLabel}>
+                <button
+                  type="button"
+                  data-testid={closeTestId}
+                  onClick={() => request('close-button')}
+                  disabled={closeDisabled}
+                  aria-label={closeLabel}
+                  className="shrink-0 -mr-2.5 -mt-2.5 inline-flex items-center justify-center size-10 text-(--muted) hover:text-(--text) transition-colors disabled:opacity-40"
+                >
+                  <X size={18} />
+                </button>
+              </Tooltip>
             </div>
           )}
           {!header && title && <h2 id={titleId} className="sr-only">{title}</h2>}
@@ -251,7 +259,7 @@ export function DialogBody({ children, className = '' }: { children: ReactNode; 
 /** The fixed bottom bar of a dialog (sticky on the phone sheet). */
 export function DialogFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] theme-divider bg-(--surface-2) shrink-0">
+    <div className="flex flex-wrap items-center gap-3 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-(--surface-2) shrink-0">
       {children}
     </div>
   )

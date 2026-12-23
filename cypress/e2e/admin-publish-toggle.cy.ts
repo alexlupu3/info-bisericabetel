@@ -1,6 +1,8 @@
 /**
  * Publish toggle switch on content rows
  */
+import { pressKey } from '../support/keyboard'
+
 const ADMIN_URL = '/admin/'
 const mockUser = { id: 'u1', email: 'admin@betel.ro', role: 'admin', mustChangePassword: false }
 const mockToken = 'mock-jwt-token'
@@ -109,6 +111,31 @@ describe('Admin — publish toggle switch', () => {
     cy.get('[data-testid="publish-toggle-item-3"]').should('have.attr', 'aria-checked', 'true')
     cy.wait('@slowPublish')
   })
+
+  for (const key of ['Space', 'Enter'] as const) {
+    it(`toggles once with ${key} and keeps focus and name`, () => {
+      const draftItem = {
+        id: 'item-4', type: 'card', state: 'draft', sites: [],
+        orderPosition: 0, groupId: null, expiresAt: null,
+        data: { title: 'Keyboard Card' }, createdAt: '', updatedAt: '',
+      }
+      setup([draftItem])
+      cy.intercept('POST', '/api/admin/content/item-4/publish', { ...draftItem, state: 'published' }).as('publish')
+      cy.intercept('PATCH', '/api/admin/content/item-4', cy.spy().as('unpublish'))
+      cy.intercept('GET', '/api/admin/content', { items: [{ ...draftItem, state: 'published' }] })
+
+      cy.get('[data-testid="publish-toggle-item-4"]').should('have.attr', 'role', 'switch').focus()
+      pressKey(key)
+      cy.wait('@publish')
+      cy.get('[data-testid="publish-toggle-item-4"]')
+        .should('have.attr', 'aria-checked', 'true')
+        .and('have.focus')
+        .and('have.attr', 'aria-label', 'Publicat: Keyboard Card')
+      cy.get('[data-testid="toast"]').should('contain', 'Publicat')
+      cy.get('@publish.all').should('have.length', 1)
+      cy.get('@unpublish').should('not.have.been.called')
+    })
+  }
 })
 
 describe('Admin — publish/archive via context menu', () => {
@@ -129,7 +156,7 @@ describe('Admin — publish/archive via context menu', () => {
     // Toggle switch is always visible
     cy.get('[data-testid="publish-toggle-item-ctx-1"]').should('exist').and('be.visible')
     // State label is always visible
-    cy.get('[data-testid="content-row-item-ctx-1"]').should('contain.text', 'draft')
+    cy.get('[data-testid="content-state-item-ctx-1"]').should('be.visible').and('have.text', 'Ciornă')
     // Context menu is closed by default
     cy.get('[data-testid="item-menu-publish-item-ctx-1"]').should('not.exist')
   })
@@ -194,6 +221,6 @@ describe('Admin — publish/archive via context menu', () => {
 
     // Toggle and state label are still visible
     cy.get('[data-testid="publish-toggle-item-ctx-2"]').should('exist').and('be.visible')
-    cy.get('[data-testid="content-row-item-ctx-2"]').should('contain.text', 'published')
+    cy.get('[data-testid="content-state-item-ctx-2"]').should('be.visible').and('have.text', 'Publicat')
   })
 })

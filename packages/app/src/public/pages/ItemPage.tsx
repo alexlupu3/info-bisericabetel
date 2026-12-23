@@ -52,15 +52,12 @@ export default function ItemPage() {
 
   return (
     <div className="min-h-full flex flex-col">
-      <PublicHero site={site} />
+      <PublicHero
+        site={site}
+        nav={<BackLink href={backHref} label={t(UI_KEYS.ITEM_BACK_TO_HUB, UI_DEFAULTS[UI_KEYS.ITEM_BACK_TO_HUB])} testId="item-back-link" />}
+      />
 
-      <nav className="theme-divider" aria-label={t(UI_KEYS.NAV_SITES, UI_DEFAULTS[UI_KEYS.NAV_SITES])}>
-        <div className="max-w-4xl mx-auto w-full px-5 py-3">
-          <BackLink href={backHref} label={t(UI_KEYS.ITEM_BACK_TO_HUB, UI_DEFAULTS[UI_KEYS.ITEM_BACK_TO_HUB])} testId="item-back-link" />
-        </div>
-      </nav>
-
-      <main className="flex-1 py-12" aria-label={t(UI_KEYS.SEO_FEED_LABEL, UI_DEFAULTS[UI_KEYS.SEO_FEED_LABEL])} data-testid="item-page">
+      <main className="flex-1 pt-4 pb-12" aria-label={t(UI_KEYS.SEO_FEED_LABEL, UI_DEFAULTS[UI_KEYS.SEO_FEED_LABEL])} data-testid="item-page">
         <div className="max-w-xl mx-auto w-full px-5">
           {isLoading && (
             <div className="animate-pulse space-y-3" data-testid="item-loading">

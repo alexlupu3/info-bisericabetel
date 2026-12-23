@@ -62,3 +62,12 @@ A fourth case required special handling: the SPA fallback in `setNotFoundHandler
 - **Short-lived feature regressions after deploys are eliminated**: the shortlink redirect failure that motivated this change is no longer reproducible after the first page load following a deploy.
 - **Vite bundle caching is maximally efficient**: `immutable` on hash-busted assets means browsers never re-request them until the hash changes (i.e. the file content changes). CDN or intermediate caches also honour this.
 - **`setNotFoundHandler` must always set `no-cache` explicitly**: this is a subtle coupling point. If the SPA fallback handler is ever refactored, ensure the `Cache-Control: no-cache` header is preserved on the reply; otherwise `index.html` can be cached without revalidation by the SPA fallback path.
+
+## Update 2026-12-23: compression, and headers that really apply
+
+Responses were sent uncompressed: the main JavaScript alone was 655 kB on the wire.
+
+- **Built files** are compressed once, by the app's build (`packages/app/scripts/precompress.mjs`): a `.br` and a `.gz` copy beside each JS, CSS, SVG and JSON file over 1 kB. `@fastify/static` picks one from `Accept-Encoding` (`preCompressed`). The best compression level costs nothing per request, which matters with one container; compressing on every request with `@fastify/compress` was rejected for that reason. The copies are written after the service worker's precache list, so they are never precached.
+- **Responses the API makes** (rendered pages, JSON, feeds, sitemap) are gzipped as they are sent, by one `onSend` hook (`packages/api/src/services/compression.ts`). Not compressed: bodies under 1 kB, images, streams, `/mcp` (hijacked replies), and `/api/auth` and `/api/setup`, whose bodies hold tokens (BREACH).
+- **ETags:** a gzipped response carries the weak form (`W/"…"`) of the strong ETag, because its bytes differ. `If-None-Match` is compared weakly, so 304 still works. Every text response has `Vary: Accept-Encoding`.
+- **Bug fixed:** the `Cache-Control` values decided above never reached browsers. `@fastify/static` replaced them with its own `public, max-age=0`, so hashed bundles were revalidated on every visit. The plugin's own header is now off (`cacheControl: false`), also in the SPA fallback; the rules live in `packages/api/src/services/static-cache.ts` and are covered by unit tests.

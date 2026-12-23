@@ -1,7 +1,7 @@
 // Server-rendered HTML snapshot of a public page (spec 03 FR-070, ADR-022).
 //
 // A small, dependency-free mirror of what the SPA renders for the default locale:
-// hero <h1>, the site switcher as plain links, groups as <section> + <h2>, items as
+// hero <h1>, the site switcher as a list of links, groups as <section> + <h2>, items as
 // <article> with headings, <time datetime>, plain-text descriptions, links and images
 // with alt. React replaces it on mount (createRoot, no hydration).
 //
@@ -11,7 +11,7 @@
 
 import {
   UI_DEFAULTS, groupDomIds, groupSlug, itemDisplayTitle, itemPlainText, itemWhen, previewSlots, deckLayer, deckUnder, readLocation,
-  siteAddressLine, tileDate, tileTint, itemSiteSlug, stripMarkdown, stripSeriesPrefix, accentShadeStyle,
+  siteAddressLine, tileDate, tileTint, itemSiteSlug, stripMarkdown, stripSeriesPrefix, accentShadeStyle, heroTitle,
 } from '@betel/shared'
 import { escapeHtml, safeUrl } from './escape.js'
 import { itemImagePath } from './item-image.js'
@@ -176,7 +176,7 @@ function tileDateCover(item: FeedItem, ctx: RenderContext): string {
     + `<span class="betel-title-condensed">${escapeHtml(date.month)}</span></div>`
 }
 
-function renderItem(item: FeedItem, level: 2 | 3, ctx: RenderContext, opts: TileOptions = NO_TILE): string {
+function renderItem(item: FeedItem, level: 2 | 3, ctx: RenderContext, opts: TileOptions = NO_TILE, horizontal = false): string {
   const title = itemDisplayTitle(item)
   const h = `h${level}`
   const id = escapeHtml(item.id)
@@ -192,19 +192,25 @@ function renderItem(item: FeedItem, level: 2 | 3, ctx: RenderContext, opts: Tile
       const arrow = !!link && !cta
       const series = itemSeries(item, ctx)
       const shown = escapeHtml(shownTitle(title ?? '', series))
+      const site = labelSite(item, ctx)
+      const classes = ['relative theme-card bg-(--surface) overflow-hidden', horizontal ? 'flex flex-col sm:flex-row sm:items-start' : '',
+        link ? 'betel-card-link' : ''].filter(Boolean).join(' ')
+      const body = horizontal
+        ? `p-5 flex flex-col justify-between flex-1 gap-3${arrow ? ' pb-8' : ''}`
+        : `p-4${arrow ? ' pb-6' : ''}`
       const heading = link ? `<a ${linkAttrs(link, opts)} class="betel-stretched-link">${shown}</a>` : shown
-      return `<article data-item-id="${id}" class="relative theme-card bg-(--surface) overflow-hidden${link ? ' betel-card-link' : ''}">`
+      return `<article data-item-id="${id}" class="${classes}">`
         + (thumb
-          ? `<div class="relative aspect-video overflow-hidden bg-(--surface)"><img src="${escapeHtml(thumb)}" alt="" width="1600" height="900" ${imageAttrs(ctx)} class="w-full h-full object-cover">`
+          ? `<div class="relative aspect-video overflow-hidden bg-(--surface)${horizontal ? ' sm:w-1/2 shrink-0' : ''}"><img src="${escapeHtml(thumb)}" alt="" width="1600" height="900" ${imageAttrs(ctx)} class="w-full h-full object-cover">`
             + `</div>`
           : (opts.tile ? tileDateCover(item, ctx) : ''))
-        + `<div class="p-4${arrow ? ' pb-6' : ''}"><div>`
-        + `<${h} data-tile="title" class="betel-title-bold text-xl leading-tight ${series.length ? 'mb-0' : 'mb-2'}">${heading}</${h}>`
+        + `<div class="${body}"><div>`
+        + `<${h} data-tile="title" class="betel-title-bold ${thumb ? 'text-xl' : 'text-2xl'} leading-tight ${series.length ? 'mb-0' : 'mb-2'}">${heading}</${h}>`
         + seriesLine(series, { className: 'mb-3', back: opts.back })
         + locationLine(item)
         + whenLine(item)
-        + siteLabelHtml(labelSite(item, ctx))
-        + (text ? `<p data-tile="desc" class="font-content text-sm text-(--muted) leading-relaxed mb-4">${escapeHtml(text)}</p>` : '')
+        + siteLabelHtml(site)
+        + (text ? `<p data-tile="desc" class="font-content text-sm text-(--muted) leading-relaxed${horizontal ? '' : ' mb-4'}">${escapeHtml(text)}</p>` : '')
         + `</div>`
         + (cta ? `<span data-tile="hide" class="self-start inline-block px-4 py-2 text-xs tracking-widest uppercase font-content theme-secondary text-(--text)">${escapeHtml(cta)}</span>` : '')
         + `</div>`
@@ -214,8 +220,8 @@ function renderItem(item: FeedItem, level: 2 | 3, ctx: RenderContext, opts: Tile
     case 'richtext': {
       const text = itemPlainText(item)
       const series = itemSeries(item, ctx)
-      return `<article data-item-id="${id}" data-tile="text" class="theme-card pl-4 pr-4 py-3">`
-        + (title ? `<${h} class="betel-title-bold text-lg leading-tight ${series.length ? 'mb-0' : 'mb-2'}">${escapeHtml(shownTitle(title, series))}</${h}>` : '')
+      return `<article data-item-id="${id}" data-tile="text" class="theme-card p-4">`
+        + (title ? `<${h} class="betel-title-bold text-xl leading-tight ${series.length ? 'mb-0' : 'mb-2'}">${escapeHtml(shownTitle(title, series))}</${h}>` : '')
         + seriesLine(series, { className: 'mb-3', back: opts.back })
         + siteLabelHtml(labelSite(item, ctx))
         + (text ? `<div class="prose-betel"><p>${escapeHtml(text)}</p></div>` : '')
@@ -243,9 +249,10 @@ function renderItem(item: FeedItem, level: 2 | 3, ctx: RenderContext, opts: Tile
       if (!videoId) return ''
       const series = itemSeries(item, ctx)
       const collar = mediaCollar(series, labelSite(item, ctx), opts.back)
-      const player = `<p class="font-content text-sm"><a${opts.back ? ' tabindex="-1"' : ''} href="https://www.youtube.com/watch?v=${escapeHtml(videoId)}">${escapeHtml(title ?? 'YouTube')}</a></p>`
+      // The player's own box, so nothing moves when the app puts the iframe in it (FR-137).
+      const player = `<div class="relative w-full aspect-video bg-(--surface)"><p class="font-content text-sm p-4"><a${opts.back ? ' tabindex="-1"' : ''} href="https://www.youtube.com/watch?v=${escapeHtml(videoId)}">${escapeHtml(title ?? 'YouTube')}</a></p></div>`
       return `<article data-item-id="${id}" data-tile="text">`
-        + (title ? `<${h} class="betel-title-bold text-lg leading-tight mb-2">${escapeHtml(shownTitle(title, series))}</${h}>` : '')
+        + (title ? `<${h} class="betel-title-bold text-xl leading-tight mb-3">${escapeHtml(shownTitle(title, series))}</${h}>` : '')
         + `<div${collar ? ' class="theme-card betel-media-frame"' : ''}>${player}${collar}</div>`
         + `</article>`
     }
@@ -281,8 +288,8 @@ function renderGroup(groupId: string, title: string, items: FeedItem[], preview:
   })
   const showAll = UI_DEFAULTS['section.showAll'].replaceAll('{count}', String(count))
   return `<section aria-labelledby="${escapeHtml(ids.heading)}" id="${escapeHtml(groupSlug(title))}"${collapsible ? ' data-preview="hand"' : ''} class="relative">`
-    + `<header class="flex items-center gap-3 mb-6"><span class="accent-scope block w-4 h-px shrink-0 bg-(--accent-ink)" style="${escapeHtml(accentShadeStyle(ctx.accent))}" aria-hidden="true"></span>`
-    + `<h2 id="${escapeHtml(ids.heading)}" class="betel-title-bold text-sm tracking-widest uppercase">${escapeHtml(title)} <span class="betel-group-count">· ${count}</span></h2>`
+    + `<header class="flex items-baseline gap-4 mb-5 sm:mb-6">`
+    + `<h2 id="${escapeHtml(ids.heading)}" class="betel-title-bold text-3xl sm:text-4xl leading-tight">${escapeHtml(title)} <span class="betel-group-count">· ${count}</span></h2>`
     + (collapsible ? `<span class="betel-deck-count sm:hidden" aria-hidden="true" data-testid="deck-count">1 / ${count}</span>` : '')
     + `</header>`
     + `<ul id="${escapeHtml(ids.list)}" data-preview-list class="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">${lis.join('')}</ul>`
@@ -298,84 +305,109 @@ function renderFeed(ctx: RenderContext): string {
     const text = model.site
       ? UI_DEFAULTS['content.empty.withSite'].replaceAll('{siteName}', model.site.name)
       : UI_DEFAULTS['content.empty.noSite']
-    return `<p class="font-content text-sm text-(--muted) leading-relaxed">${escapeHtml(text)}</p>`
+    return `<div class="flex flex-col items-start gap-3"><span class="accent-scope block w-8 h-[3px] mb-2 bg-(--accent-ink)" style="${escapeHtml(accentShadeStyle(ctx.accent))}" aria-hidden="true"></span>`
+      + `<p class="font-content text-lg text-(--text) leading-relaxed">${escapeHtml(text)}</p>`
+      + `<p class="font-content text-sm text-(--muted) leading-relaxed">${escapeHtml(UI_DEFAULTS['content.empty.hint'])}</p></div>`
   }
-  const blocks = groupFeed(model.items).map(block => {
-    if (block.kind === 'group') return renderGroup(block.groupId, block.title, block.items, block.preview, ctx)
-    return renderItem(block.item, 2, ctx)
+  const blocks = groupFeed(model.items).map((block, i, all) => {
+    const apart = i > 0 && (block.kind === 'group' || all[i - 1].kind === 'group')
+    const html = block.kind === 'group'
+      ? renderGroup(block.groupId, block.title, block.items, block.preview, ctx)
+      : renderItem(block.item, 2, ctx, NO_TILE, true)
+    return `<div${apart ? ' class="pt-6 sm:pt-8"' : ''}>${html}</div>`
   })
-  return `<div class="space-y-8">${blocks.map(b => `<div>${b}</div>`).join('')}</div>`
+  return `<div class="space-y-8">${blocks.join('')}</div>`
 }
 
-function renderHero(model: PageModel): string {
+/** Mirror of PublicHero.tsx: top bar (logo + `nav`) over the one-line brand title and subtitle. */
+function renderHero(model: PageModel, nav: string): string {
   const site = model.kind === 'site' || model.kind === 'item' ? model.site : null
-  const bold = site ? 'BETEL' : 'BISERICA'
-  const light = site ? site.name.toUpperCase() : 'BETEL'
-  const website = safeUrl(model.config.orgWebsite)
-  return `<header class="theme-divider"><div class="max-w-4xl mx-auto w-full px-5 pt-10 pb-8 text-center">`
-    + `<img src="/icons/favicon-dark.svg" alt="" width="54" height="64" class="mb-4 betel-logo">`
-    + `<h1 class="text-4xl leading-none"><span class="betel-title-bold">${escapeHtml(bold)}</span>${site
-      ? `<span class="betel-title-condensed accent-scope text-(--accent-ink)" style="${escapeHtml(accentShadeStyle(site.accent))}">${escapeHtml(light)}</span>`
-      : `<span class="betel-title-condensed">${escapeHtml(light)}</span>`}</h1>`
-    + `<p class="mt-3 font-content text-sm text-(--muted) leading-relaxed">${escapeHtml(UI_DEFAULTS['hero.subtitle'])}</p>`
-    + (website
-      ? `<a href="${escapeHtml(website)}" class="mt-1 inline-block font-content text-xs text-(--muted)">${escapeHtml(website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`
-      : '')
+  const title = heroTitle(site?.name ?? null)
+  return `<header><div class="max-w-4xl mx-auto w-full px-5 pt-4 sm:pt-6 pb-6 sm:pb-8">`
+    + `<div class="flex items-center justify-between gap-5 min-h-12">`
+    + `<img src="/icons/favicon-dark.svg" alt="" width="44" height="44" class="shrink-0 betel-logo betel-logo-bar">`
+    + `<nav class="min-w-0" aria-label="${escapeHtml(UI_DEFAULTS['nav.sites'])}">${nav}</nav></div>`
+    + `<div class="betel-masthead mt-8 sm:mt-12"><h1 class="betel-hero-title" style="--title-ems:${title.ems}"><span class="betel-title-bold">${escapeHtml(title.bold)}</span>${site
+      ? `<span class="betel-title-condensed accent-scope text-(--accent-ink)" style="${escapeHtml(accentShadeStyle(site.accent))}">${escapeHtml(title.light)}</span>`
+      : `<span class="betel-title-condensed">${escapeHtml(title.light)}</span>`}</h1></div>`
+    + `<p class="mt-4 sm:mt-5 font-content text-sm sm:text-base text-(--muted) leading-relaxed">${escapeHtml(UI_DEFAULTS['hero.subtitle'])}</p>`
+    + websiteLink(model, 'text-sm')
     + `</div></header>`
+}
+
+/** The church's website under the hero subtitle and in the brand sign-off. */
+function websiteLink(model: PageModel, size: string): string {
+  const website = safeUrl(model.config.orgWebsite)
+  return website
+    ? `<a href="${escapeHtml(website)}" class="betel-website-link mt-1 ${size}">${escapeHtml(website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`
+    : ''
 }
 
 /** Mirror of BrandSignoff.tsx: the brand block above the footer on pages without the hero. */
 function renderBrandSignoff(model: PageModel): string {
-  const website = safeUrl(model.config.orgWebsite)
-  return `<div class="theme-divider" data-testid="brand-signoff"><div class="max-w-4xl mx-auto w-full px-5 pt-12 pb-6 text-center">`
-    + `<img src="/icons/favicon-dark.svg" alt="" width="34" height="40" class="mb-3 betel-logo betel-logo-sm">`
+  return `<div class="theme-divider" data-testid="brand-signoff"><div class="max-w-4xl mx-auto w-full px-5 pt-12 pb-6">`
+    + `<img src="/icons/favicon-dark.svg" alt="" width="40" height="40" class="mb-3 betel-logo betel-logo-sm">`
     + `<p class="text-2xl leading-none"><span class="betel-title-bold">BISERICA</span><span class="betel-title-condensed">BETEL</span></p>`
     + `<p class="mt-2 font-content text-xs text-(--muted) leading-relaxed">${escapeHtml(UI_DEFAULTS['hero.subtitle'])}</p>`
-    + (website
-      ? `<a href="${escapeHtml(website)}" class="mt-1 inline-block font-content text-xs text-(--muted)">${escapeHtml(website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`
-      : '')
+    + websiteLink(model, 'text-xs')
     + `</div></div>`
 }
 
-function renderNav(model: PageModel): string {
-  if (model.kind === 'series' || model.seriesNotFound) {
-    // Series pages: a slim back link, no hero (the SPA swaps in the visitor's remembered site view).
-    return `<nav aria-label="${escapeHtml(UI_DEFAULTS['nav.sites'])}" data-testid="series-nav">`
-      + `<div class="max-w-4xl mx-auto w-full px-5 pt-4 pb-3"><a href="/" data-testid="series-back-link" class="text-xs tracking-widest uppercase font-content text-(--muted)">${escapeHtml(UI_DEFAULTS['series.backToHub'])}</a></div></nav>`
-  }
+const BACK_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+const CHEVRON_ICON = '<svg class="w-3.5 h-3.5 shrink-0 text-(--muted)" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+
+/** Mirror of the pages' BackLink. */
+function backLink(href: string, label: string, testId = ''): string {
+  return `<a href="${escapeHtml(href)}"${testId ? ` data-testid="${testId}"` : ''} class="inline-flex items-center gap-2 text-xs tracking-widest uppercase font-content text-(--muted)">${BACK_ICON}<span>${escapeHtml(label)}</span></a>`
+}
+
+/** Slim back link of a series page, which has no hero (the SPA swaps in the visitor's remembered site view). */
+function renderSeriesNav(): string {
+  return `<nav aria-label="${escapeHtml(UI_DEFAULTS['nav.sites'])}" data-testid="series-nav">`
+    + `<div class="max-w-4xl mx-auto w-full px-5 pt-4 pb-3">${backLink('/', UI_DEFAULTS['series.backToHub'], 'series-back-link')}</div></nav>`
+}
+
+/**
+ * Navigation in the hero's top bar. Hub and site pages: the site switcher as a <details>, whose
+ * summary is the SPA's trigger block (same size, so nothing moves when the app takes over) and
+ * whose list links every site. Item and not-found pages: a way back to the hub (the item's site
+ * when it has one).
+ */
+function renderHeroNav(model: PageModel): string {
   if (model.kind !== 'hub' && model.kind !== 'site') {
-    // Item and not-found pages: a way back to the hub (the item's site when it has one).
-    const back = model.kind === 'item' && model.site ? `/${model.site.slug}` : '/'
-    return `<nav aria-label="${escapeHtml(UI_DEFAULTS['nav.sites'])}" class="theme-divider">`
-      + `<div class="max-w-4xl mx-auto w-full px-5 py-3"><a href="${escapeHtml(back)}" class="text-xs tracking-widest uppercase font-content text-(--muted)">${escapeHtml(UI_DEFAULTS['item.backToHub'])}</a></div></nav>`
+    return backLink(model.kind === 'item' && model.site ? `/${model.site.slug}` : '/', UI_DEFAULTS['item.backToHub'])
   }
-  const links = [
-    `<li><a href="/">${escapeHtml(UI_DEFAULTS['sites.all'])}</a></li>`,
-    ...model.sites.map(s => `<li><a href="/${escapeHtml(s.slug)}">${escapeHtml(s.name)}</a></li>`),
-  ]
-  return `<nav aria-label="${escapeHtml(UI_DEFAULTS['nav.sites'])}" class="theme-divider">`
-    + `<ul class="max-w-4xl mx-auto w-full px-5 py-3 flex flex-wrap gap-x-4 gap-y-1 text-xs tracking-widest uppercase text-(--muted)">${links.join('')}</ul></nav>`
+  const current = model.kind === 'site' ? model.site : null
+  const link = (href: string, name: string) =>
+    `<li><a href="${escapeHtml(href)}" class="block px-4 py-2 text-xs tracking-widest uppercase text-(--muted)">${escapeHtml(name)}</a></li>`
+  return `<details class="relative"><summary class="betel-switcher">${current
+    ? `<span class="min-w-0 accent-scope text-(--accent-ink)" style="${escapeHtml(accentShadeStyle(current.accent))}">${escapeHtml(current.name)}</span>`
+    : `<span class="min-w-0">${escapeHtml(UI_DEFAULTS['sites.all'])}</span>`}${CHEVRON_ICON}</summary>`
+    + `<ul class="theme-overlay absolute right-0 z-10 mt-1 py-1 min-w-44">${link('/', UI_DEFAULTS['sites.all'])}${model.sites.map(s => link(`/${s.slug}`, s.name)).join('')}</ul></details>`
 }
 
 /** One site's name + address line (+ phone and map links when known): the visible Church data. */
 export function renderSiteAddress(site: PublicSite): string {
   const address = siteAddressLine(site)
-  const parts = [`<a href="/${escapeHtml(site.slug)}" class="font-bold text-(--text)">${escapeHtml(site.name)}</a>`]
+  const parts = [
+    `<span class="accent-scope block w-3 h-0.5 shrink-0 bg-(--accent-ink)" style="${escapeHtml(accentShadeStyle(site.accent))}" aria-hidden="true"></span>`,
+    `<a href="/${escapeHtml(site.slug)}" class="font-bold text-(--text)">${escapeHtml(site.name)}</a>`,
+  ]
   if (address) parts.push(`<span>${escapeHtml(address)}</span>`)
   if (site.telephone?.trim()) {
     parts.push(`<a href="${escapeHtml(telHref(site.telephone))}">${escapeHtml(site.telephone.trim())}</a>`)
   }
   if (hasGeo(site)) parts.push(`<a href="${escapeHtml(siteMapUrl(site))}">Google Maps</a>`)
-  return `<li class="flex flex-wrap gap-x-2">${parts.join(' · ')}</li>`
+  return `<li class="flex flex-wrap items-center gap-x-2 gap-y-0.5">${parts.join(' ')}</li>`
 }
 
 function renderFooter(model: PageModel, footerSites: PublicSite[]): string {
   const year = new Date().getFullYear()
   return `<footer class="theme-divider"><div class="max-w-4xl mx-auto w-full px-5 py-6">`
     + (footerSites.length > 0
-      ? `<ul class="mb-4 space-y-1 text-[10px] tracking-widest uppercase text-(--muted) font-content">${footerSites.map(renderSiteAddress).join('')}</ul>`
+      ? `<ul class="mb-4 space-y-2 text-[11px] tracking-wider uppercase text-(--muted) font-content">${footerSites.map(renderSiteAddress).join('')}</ul>`
       : '')
-    + `<p class="text-[10px] tracking-widest uppercase text-(--muted) font-content">© ${year} ${escapeHtml(UI_DEFAULTS['footer.copyright'])}</p>`
+    + `<div class="flex items-center min-h-11"><p class="text-balance text-[11px] tracking-wider uppercase text-(--muted) font-content">© ${year} ${escapeHtml(UI_DEFAULTS['footer.copyright'])}</p></div>`
     + `</div></footer>`
 }
 
@@ -392,8 +424,7 @@ function renderItemMain(model: PageModel, ctx: RenderContext): string {
 function renderSeriesSection(id: string, title: string, items: FeedItem[], ctx: RenderContext): string {
   if (items.length === 0) return ''
   return `<section aria-labelledby="${id}-heading" data-testid="${id}">`
-    + `<header class="flex items-center gap-3 mb-6"><span class="block w-4 h-px shrink-0 bg-(--text)" aria-hidden="true"></span>`
-    + `<h2 id="${id}-heading" class="betel-title-bold text-sm tracking-widest uppercase">${escapeHtml(title)}</h2></header>`
+    + `<h2 id="${id}-heading" class="betel-title-bold text-3xl sm:text-4xl leading-tight mb-5 sm:mb-6">${escapeHtml(title)}</h2>`
     + `<ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">${items.map(item => `<li>${renderItem(item, 3, ctx)}</li>`).join('')}</ul>`
     + `</section>`
 }
@@ -418,7 +449,7 @@ function renderSeriesMain(model: PageModel, ctx: RenderContext): string {
   const link = safeUrl(series.link)
   const header = `<header class="betel-series-header" data-testid="series-header">`
     + (cover ? `<div class="theme-card aspect-video overflow-hidden mb-6 sm:mb-8" data-testid="series-cover"><img src="${escapeHtml(cover)}" alt="" width="1600" height="900" ${imageAttrs(ctx)} class="w-full h-full object-cover"></div>` : '')
-    + `<h1 class="betel-title-bold text-3xl sm:text-4xl leading-[1.05]" data-testid="series-name">${escapeHtml(series.name)}</h1>`
+    + `<h1 class="betel-title-bold text-4xl sm:text-6xl leading-[1.05] wrap-break-word" data-testid="series-name">${escapeHtml(series.name)}</h1>`
     + `<span class="block w-8 h-px bg-(--text) mt-5 mb-5" aria-hidden="true"></span>`
     + seriesDescriptionHtml(series.description)
     + (link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="betel-series-cta mt-7" data-testid="series-cta">${escapeHtml(series.ctaText?.trim() || UI_DEFAULTS['series.ctaDefault'])}</a>` : '')
@@ -455,9 +486,8 @@ export function renderSnapshot(model: PageModel): string {
 
   // Series pages open on the series (its name is the <h1>); the brand signs off at the bottom.
   return `<div class="min-h-full flex flex-col">`
-    + (seriesPage ? '' : renderHero(model))
-    + renderNav(model)
-    + `<main class="flex-1 ${seriesPage ? 'pt-2 pb-12' : 'py-12'}" aria-label="${escapeHtml(UI_DEFAULTS['seo.feedLabel'])}"><div class="max-w-4xl mx-auto w-full px-5 space-y-10">${main}</div></main>`
+    + (seriesPage ? renderSeriesNav() : renderHero(model, renderHeroNav(model)))
+    + `<main class="flex-1 ${seriesPage ? 'pt-2 pb-12' : 'pt-4 pb-12'}" aria-label="${escapeHtml(UI_DEFAULTS['seo.feedLabel'])}"><div class="max-w-4xl mx-auto w-full px-5 space-y-10">${main}</div></main>`
     + (seriesPage ? renderBrandSignoff(model) : '')
     + renderFooter(model, footerSites)
     + `</div>`

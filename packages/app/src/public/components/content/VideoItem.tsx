@@ -50,7 +50,7 @@ export default function VideoItem({ item, showSiteLabel = false, siteLabelRule =
   return (
     <article data-item-id={item.id} data-tile="text">
       {d.title && (
-        <Heading className="betel-title-bold text-lg leading-tight mb-2">{displayTitle(d.title, series)}</Heading>
+        <Heading className="betel-title-bold text-xl leading-tight mb-3">{displayTitle(d.title, series)}</Heading>
       )}
       {/* One wrapper in both states: the collar can appear after the series names load, and
           re-parenting the iframe would reload the player mid-playback. */}

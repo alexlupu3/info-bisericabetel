@@ -5,11 +5,13 @@ import {
   SERIES_CTA_MAX, SERIES_DESCRIPTION_MAX, SERIES_NAME_MAX, SERIES_SLUG_MAX,
   SERIES_ERRORS, slugifySeries, validateSeriesFields, validateSeriesSlug,
 } from '@betel/shared'
+import { Tooltip } from '../../../ui/Tooltip'
 import { api, type AdminSeries, type SeriesInput } from '../../api/client'
 import { useToast } from '../../context/ToastContext'
 import ImagePicker from '../content/ImagePicker'
 import { isSameValue } from '../content/form-model'
 import { DialogBody, DialogFooter } from '../ui/Dialog'
+import { BUTTON_DANGER, BUTTON_PRIMARY, BUTTON_QUIET, FIELD, FIELD_HINT, FIELD_SELECT, FieldLabel } from '../ui/form'
 import MarkdownEditor from '../ui/MarkdownEditor'
 import { seriesErrorMessage } from './series-errors'
 
@@ -53,9 +55,6 @@ const SLUG_ERRORS: readonly string[] = [
   SERIES_ERRORS.slugPattern, SERIES_ERRORS.slugLength, SERIES_ERRORS.slugInUse, SERIES_ERRORS.slugLocked,
 ]
 const isSlugError = (message: string) => SLUG_ERRORS.some(e => message.includes(e))
-
-const LABEL = 'block text-xs tracking-widest uppercase text-(--muted) font-content mb-1'
-const INPUT = 'w-full bg-(--field) px-3 py-2 text-base font-content'
 
 const DISCARD_TRANSLATION = 'Ai modificări nesalvate în traducerea curentă. Renunți la ele?'
 
@@ -203,20 +202,20 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
 
   return (
     <div className="flex flex-col flex-1 min-h-0" data-testid={isEdit ? 'series-edit-form' : 'series-create-form'}>
-      <DialogBody className="space-y-4">
+      <DialogBody className="space-y-5">
         {isEdit && languages.length > 0 && (
-          <div className="flex items-center gap-3 flex-wrap">
-            <div>
-              <label htmlFor="series-locale" className={LABEL}>Limbă</label>
+          <div className="flex items-end gap-x-4 gap-y-2 flex-wrap">
+            <div className="w-full sm:w-auto">
+              <FieldLabel htmlFor="series-locale">Limbă</FieldLabel>
               <select id="series-locale" value={transLocale} onChange={e => changeLocale(e.target.value)}
                 data-testid="series-locale-select"
-                className="bg-(--field) px-3 py-2 text-base font-content">
+                className={FIELD_SELECT}>
                 <option value="">Română (original)</option>
                 {languages.map(l => <option key={l.code} value={l.code}>{l.name}</option>)}
               </select>
             </div>
             {translations && translations.length > 0 && (
-              <div className="flex items-center gap-1.5 pt-4">
+              <div className="flex items-center gap-1.5 sm:pb-2.5">
                 <span className="text-xs text-(--muted) font-content">Traduceri:</span>
                 {translations.map(t => (
                   <span key={t.locale}
@@ -235,10 +234,10 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
         {error && <p role="alert" data-testid="series-form-error" className="text-(--danger) text-sm font-content">{error}</p>}
 
         {isTranslating ? (
-          <div className="space-y-4">
+          <div className="space-y-5">
             {translatable.map(f => (
               <div key={f.key}>
-                <label htmlFor={`series-trans-${f.key}`} className={LABEL}>{f.label}</label>
+                <FieldLabel htmlFor={`series-trans-${f.key}`}>{f.label}</FieldLabel>
                 {f.multiline ? (
                   // One editor per language: its undo history never reaches another translation.
                   <MarkdownEditor key={transLocale} id={`series-trans-${f.key}`} rows={6} maxLength={f.maxLength}
@@ -252,7 +251,7 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
                     onChange={e => setTransForm(p => ({ ...p, [f.key]: e.target.value }))}
                     placeholder={series?.[f.key] ?? ''}
                     data-testid={`series-trans-${f.key}`}
-                    className={`${INPUT} placeholder:text-(--muted)/40`} />
+                    className={`${FIELD} placeholder:text-(--muted)/40`} />
                 )}
               </div>
             ))}
@@ -260,12 +259,12 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
           </div>
         ) : (<>
           <div>
-            <label htmlFor="series-name" className={LABEL}>Nume *</label>
+            <FieldLabel htmlFor="series-name">Nume *</FieldLabel>
             <input id="series-name" value={form.name} maxLength={SERIES_NAME_MAX}
               onChange={e => setName(e.target.value)}
               placeholder="ex. Girls Gathering"
               data-testid="series-name-input"
-              className={INPUT} />
+              className={FIELD} />
           </div>
 
           <SlugField
@@ -277,7 +276,7 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
           />
 
           <div>
-            <label htmlFor="series-description" className={LABEL}>Descriere</label>
+            <FieldLabel htmlFor="series-description">Descriere</FieldLabel>
             <MarkdownEditor id="series-description" rows={6} maxLength={SERIES_DESCRIPTION_MAX}
               value={form.description}
               onChange={description => set({ description })}
@@ -286,27 +285,27 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
           </div>
 
           <ImagePicker
-            label="Imagine copertă (opțional)"
+            label="Imagine copertă" note="(opțional)"
             value={form.coverImage}
             onChange={url => set({ coverImage: url })}
             testId="series-cover-input"
           />
 
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-col sm:flex-row gap-5 sm:gap-3">
             <div className="flex-1">
-              <label htmlFor="series-link" className={LABEL}>Link (opțional)</label>
+              <FieldLabel htmlFor="series-link" note="(opțional)">Link</FieldLabel>
               <input id="series-link" value={form.link} placeholder="https://..."
                 onChange={e => set({ link: e.target.value })}
                 data-testid="series-link-input"
-                className={INPUT} />
+                className={FIELD} />
             </div>
             <div className="flex-1">
-              <label htmlFor="series-cta" className={LABEL}>Text buton (opțional)</label>
+              <FieldLabel htmlFor="series-cta" note="(opțional)">Text buton</FieldLabel>
               <input id="series-cta" value={form.ctaText} maxLength={SERIES_CTA_MAX}
                 placeholder="ex. Intră în grupul de WhatsApp"
                 onChange={e => set({ ctaText: e.target.value })}
                 data-testid="series-cta-input"
-                className={INPUT} />
+                className={FIELD} />
             </div>
           </div>
         </>)}
@@ -314,18 +313,17 @@ export default function SeriesForm({ series, onCancel, onSaved, onDirtyChange, o
       <DialogFooter>
         {isTranslating && translations?.some(t => t.locale === transLocale) && (
           <button type="button" onClick={removeTranslation} disabled={busy}
-            className="px-4 py-2 text-xs tracking-widest uppercase font-content text-(--danger) hover:opacity-80 transition-colors disabled:opacity-40">
+            className={BUTTON_DANGER}>
             Șterge traducerea
           </button>
         )}
         <div className="ml-auto flex items-center gap-3">
           <button type="button" onClick={onCancel} disabled={busy} data-testid="series-dialog-cancel"
-            className="px-4 py-2 text-xs tracking-widest uppercase font-content text-(--muted) hover:text-(--text) transition-colors disabled:opacity-40">
+            className={BUTTON_QUIET}>
             Anulează
           </button>
           <button type="button" onClick={submit} disabled={!canSubmit} data-testid="series-submit-btn"
-            className="px-5 py-2 bg-(--text) text-(--bg) text-xs tracking-widest uppercase font-content
-                        hover:bg-(--accent) hover:text-(--on-accent) transition-colors disabled:opacity-40 disabled:pointer-events-none">
+            className={BUTTON_PRIMARY}>
             {busy ? 'Se salvează…' : isTranslating ? 'Salvează traducerea' : isEdit ? 'Salvează' : 'Salvează ciorna'}
           </button>
         </div>
@@ -349,16 +347,16 @@ function SlugField({ slug, locked, editing, onEdit, onChange }: {
   if (editing && !locked) {
     return (
       <div>
-        <label htmlFor="series-slug" className={LABEL}>Adresă (slug) *</label>
-        <div className="flex items-baseline bg-(--field) focus-within:shadow-[inset_0_-2px_0_var(--accent-ring)]">
+        <FieldLabel htmlFor="series-slug">Adresă (slug) *</FieldLabel>
+        <div className="field-frame flex items-baseline">
           <span className="pl-3 text-sm font-content text-(--muted) select-none" aria-hidden="true">/serie/</span>
           <input id="series-slug" value={slug} maxLength={SERIES_SLUG_MAX} autoFocus
             aria-describedby="series-slug-hint"
             onChange={e => onChange(e.target.value.toLowerCase())}
             data-testid="series-slug-input"
-            className="series-slug-input flex-1 min-w-0 bg-transparent pr-3 pl-0.5 py-2 text-base font-content" />
+            className="flex-1 min-w-0 pr-3 pl-0.5 py-2 text-base font-content" />
         </div>
-        <p id="series-slug-hint" data-testid="series-slug-hint" className="mt-1 text-xs text-(--muted) font-content">
+        <p id="series-slug-hint" data-testid="series-slug-hint" className={FIELD_HINT}>
           Litere mici, cifre și cratime. Se poate schimba până la prima publicare.
         </p>
       </div>
@@ -366,27 +364,19 @@ function SlugField({ slug, locked, editing, onEdit, onChange }: {
   }
   return (
     <div data-testid="series-slug-preview">
-      <span className={LABEL}>Link</span>
+      <FieldLabel>Link</FieldLabel>
       <div className="flex items-center gap-2 min-w-0">
         <p className="min-w-0 truncate text-sm font-content text-(--muted)" data-testid="series-slug-url">
           {host}/serie/<span className="text-(--text)">{slug || '…'}</span>
         </p>
         {locked ? (
-          <span className="relative group inline-flex shrink-0">
-            <button type="button" aria-describedby="series-slug-locked"
-              data-testid="series-slug-locked-info"
-              className="w-7 h-7 inline-flex items-center justify-center text-(--muted) hover:text-(--text) cursor-help">
+          <Tooltip label="Link-ul seriei nu mai poate fi modificat după prima publicare." toggleable
+            testId="series-slug-locked-tooltip">
+            <button type="button" data-testid="series-slug-locked-info" aria-label="Informații despre link"
+              className="shrink-0 w-7 h-7 inline-flex items-center justify-center text-(--muted) hover:text-(--text) cursor-help">
               <Info size={15} aria-hidden="true" />
-              <span className="sr-only">Informații despre link</span>
             </button>
-            <span id="series-slug-locked" role="tooltip" data-testid="series-slug-locked-tooltip"
-              className="pointer-events-none absolute left-1/2 bottom-full mb-1 -translate-x-1/2 w-60 px-3 py-2 z-20
-                         bg-(--surface-3) theme-shadow-3 text-xs font-content text-(--text) text-center
-                         opacity-0 invisible transition-opacity group-hover:opacity-100 group-hover:visible
-                         group-focus-within:opacity-100 group-focus-within:visible">
-              Link-ul seriei nu mai poate fi modificat după prima publicare.
-            </span>
-          </span>
+          </Tooltip>
         ) : (
           <button type="button" onClick={onEdit} data-testid="series-slug-edit"
             className="shrink-0 inline-flex items-center gap-1.5 px-2 py-1 text-[10px] tracking-widest uppercase font-content

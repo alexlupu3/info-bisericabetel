@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import MediaLibraryModal from './MediaLibraryModal'
 import { authFetch } from '../../api/client'
+import { FieldLabel } from '../ui/form'
 
 // ── Image picker ────────────────────────────────────────────────────────────────
 
-export default function ImagePicker({ label, value, onChange, testId }: {
+export default function ImagePicker({ label, note, value, onChange, testId }: {
   label: string
+  /** Quiet text after the label, e.g. "(opțional)". */
+  note?: string
   value: string
   onChange: (url: string) => void
   testId?: string
@@ -44,26 +47,24 @@ export default function ImagePicker({ label, value, onChange, testId }: {
 
   return (
     <div>
-      <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
-        {label}
-      </label>
+      <FieldLabel note={note}>{label}</FieldLabel>
 
       {value ? (
         <div className="space-y-2">
           <img src={value} alt="" data-testid={testId} className="max-h-32 object-cover opacity-80" />
           <div className="flex gap-2">
-            <label className="px-3 py-1.5 theme-secondary text-xs tracking-widest uppercase font-content cursor-pointer hover:bg-(--surface-3) transition-colors"
+            <label className="inline-flex items-center px-3 min-h-10 theme-secondary text-xs tracking-widest uppercase font-content cursor-pointer hover:bg-(--surface-3) transition-colors"
                    data-testid="upload-btn">
               {uploading ? '…' : 'Înlocuiește'}
               <input type="file" accept="image/*" className="hidden"
                 onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(f) }} />
             </label>
             <button type="button" onClick={() => setShowLibrary(true)}
-              className="px-3 py-1.5 theme-secondary text-xs tracking-widest uppercase font-content hover:bg-(--surface-3) transition-colors">
+              className="px-3 min-h-10 theme-secondary text-xs tracking-widest uppercase font-content hover:bg-(--surface-3) transition-colors">
               Librărie
             </button>
             <button type="button" onClick={() => onChange('')}
-              className="px-3 py-1.5 text-xs tracking-widest uppercase font-content text-(--muted) hover:text-(--text) transition-colors">
+              className="px-3 min-h-10 text-xs tracking-widest uppercase font-content text-(--muted) hover:text-(--text) transition-colors">
               Șterge
             </button>
           </div>
@@ -83,14 +84,14 @@ export default function ImagePicker({ label, value, onChange, testId }: {
               ? <span className="text-sm font-content text-(--muted)">Se încarcă…</span>
               : <>
                   <span className="text-sm font-content text-(--muted)">Trage imaginea aici</span>
-                  <span className="text-xs font-content text-(--muted) opacity-60">sau click pentru upload</span>
+                  <span className="text-xs font-content text-(--muted)">sau click pentru upload</span>
                 </>
             }
             <input type="file" accept="image/*" className="hidden"
               onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(f) }} />
           </label>
           <button type="button" onClick={() => setShowLibrary(true)}
-            className="w-full px-3 py-1.5 theme-secondary text-xs tracking-widest uppercase font-content hover:bg-(--surface-3) transition-colors">
+            className="w-full px-3 min-h-10 theme-secondary text-xs tracking-widest uppercase font-content hover:bg-(--surface-3) transition-colors">
             Alege din librărie
           </button>
         </div>

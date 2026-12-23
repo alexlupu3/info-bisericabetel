@@ -202,6 +202,17 @@
   :root.admin-theme {
     --accent: #b24300;
     --on-accent: #ffffff;
+    /* Resting bottom line of form fields: at least 3:1 on every surface and on --field. */
+    --field-edge: #74747e;
+    /* Chart layers, in stacking order: 3:1 or more on every panel surface, neighbours apart for
+       protan and deutan viewers too. The first is the admin accent. */
+    --chart-1: var(--accent);
+    --chart-2: #aa6ecd;
+    --chart-3: #108968;
+    --chart-4: #6a08ba;
+    --chart-5: #f13286;
+    --chart-6: #2a64f8;
+    --chart-7: #892361;
     --bg: #e6e6ea;
     --surface: #ffffff;
     --surface-2: #f4f4f6;
@@ -233,6 +244,13 @@
     :root.admin-theme:not([data-theme='light']) {
       --accent: #ff7824;
       --on-accent: #000000;
+      --field-edge: #8a8a94;
+      --chart-2: #0196b0;
+      --chart-3: #fe396c;
+      --chart-4: #9079fe;
+      --chart-5: #469a6a;
+      --chart-6: #d351df;
+      --chart-7: #b6753b;
       --bg: #070708;
       --surface: #1f1f23;
       --surface-2: #2a2a30;
@@ -258,6 +276,13 @@
   :root.admin-theme[data-theme='dark'] {
     --accent: #ff7824;
     --on-accent: #000000;
+    --field-edge: #8a8a94;
+    --chart-2: #0196b0;
+    --chart-3: #fe396c;
+    --chart-4: #9079fe;
+    --chart-5: #469a6a;
+    --chart-6: #d351df;
+    --chart-7: #b6753b;
     --bg: #070708;
     --surface: #1f1f23;
     --surface-2: #2a2a30;
@@ -380,6 +405,93 @@
     }
   }
 
+  /* ── Content rows and group headers (spec 14) ─────────────────
+   Name over a quiet meta line. Phones: the menu sits by the name and the other controls by the
+   meta line, so the name keeps almost the whole width. */
+  .admin-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto 2.5rem;
+    grid-template-areas:
+      'handle name name menu'
+      'icon meta actions actions';
+    align-items: center;
+    padding: 0.125rem 0.25rem;
+  }
+  .admin-row-name {
+    grid-area: name;
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding-block: 0.375rem;
+    text-align: left;
+  }
+  .admin-row-meta {
+    grid-area: meta;
+    padding-block: 0.25rem;
+  }
+  .admin-row-actions {
+    grid-area: actions;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 2.5rem;
+  }
+  /* The buttons sit against the text, where an outer ring would cover it. */
+  :root .admin-row .admin-row-button:focus-visible {
+    outline-offset: -2px;
+  }
+  :root .admin-row .admin-row-name:focus-visible {
+    outline-offset: 0;
+  }
+  @media (min-width: 40rem) {
+    .admin-row {
+      grid-template-columns: auto 2rem minmax(0, 1fr) auto auto;
+      grid-template-areas:
+        'handle icon name actions menu'
+        'handle icon meta actions menu';
+      padding: 0.625rem 0.75rem;
+    }
+    .admin-row-name {
+      min-height: 1.5rem;
+      padding-block: 0;
+      margin-inline: 0.5rem 1rem;
+    }
+    .admin-row-meta {
+      padding-block: 0;
+      margin-inline: 0.5rem 1rem;
+    }
+    .admin-row-actions {
+      gap: 0.25rem;
+      margin-right: 0.25rem;
+      min-height: 0;
+    }
+  }
+  /* What is not live: a muted name and a dashed edge, amber for drafts. The edge is painted, not a
+   border (ADR-028), and moves over for the solid bar of a highlighted or dragged row (FR-112). */
+  .admin-row[data-state='draft'] {
+    --row-edge: var(--warning);
+  }
+  .admin-row[data-state]:not([data-state='published'])::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--row-edge, var(--muted)) 0 6px,
+      transparent 6px 10px
+    );
+    pointer-events: none;
+  }
+  .admin-row[data-state]:is([data-highlight='true'], .theme-selected)::before {
+    left: 5px;
+  }
+  .admin-row[data-state]:not([data-state='published'])
+    .admin-row-name:not(:hover) {
+    color: var(--muted);
+  }
+
   /* Reduced motion: the highlight is static while it lasts. */
   @media (prefers-reduced-motion: reduce) {
     :root.admin-theme [data-highlight='true'] {
@@ -415,15 +527,22 @@
   }
 
   /* ── Betel logo (white SVG, inverted in light mode) ─────────── */
-  .betel-logo-sm {
-    height: 2.5rem;
-  }
-
   .betel-logo {
     display: inline-block;
     height: 4rem;
     width: auto;
     filter: invert(1);
+  }
+
+  /* After .betel-logo (same specificity), so the smaller sizes win. */
+  .betel-logo-bar {
+    height: 2.75rem;
+    /* The empty side of the artwork: the mark lines up with the title. */
+    margin-left: -0.375rem;
+  }
+  .betel-logo-sm {
+    height: 2.5rem;
+    margin-left: -0.34rem;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -472,6 +591,86 @@
     font-weight: 200;
     font-style: italic;
     letter-spacing: 0.04em;
+  }
+
+  /* The hero's brand title is always one line. --title-ems is its width at a font size of 1
+   (heroTitle() in @betel/shared, printed by the app and the server snapshot), so dividing the
+   masthead's width by it gives the size that just fits; short names stop at 16 % of the width
+   and at 7rem. */
+  .betel-masthead {
+    container-type: inline-size;
+  }
+  .betel-hero-title {
+    font-size: min(7rem, 16cqi, calc(100cqi / var(--title-ems)));
+    line-height: 1;
+    white-space: nowrap;
+    /* The B's side bearing: its stem lines up with the text below. */
+    margin-left: -0.055em;
+  }
+  /* Only the title's own line box counts, so a font swap never changes its height. */
+  .betel-hero-title > span {
+    line-height: 0;
+  }
+  /* Until the condensed font loads: an italic squeezed to its width, so the line fits then too. */
+  @font-face {
+    font-family: 'Betel Condensed Fallback';
+    src:
+      local('Arial Italic'), local('Arial-ItalicMT'), local('Roboto Italic'),
+      local('Roboto-Italic'), local('Liberation Sans Italic');
+    size-adjust: 70%;
+  }
+  .betel-hero-title .betel-title-condensed {
+    font-family:
+      'Franie-CondensedXLight-Italic', 'Betel Condensed Fallback',
+      'Arial Narrow', sans-serif;
+  }
+
+  /* The church's website, under the hero subtitle and in the brand sign-off. */
+  .betel-website-link {
+    display: inline-block;
+    padding-block: 0.25rem;
+    font-family: Lato, sans-serif;
+    color: var(--muted);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition: color 200ms ease;
+  }
+  @media (hover: hover) {
+    .betel-website-link:hover {
+      color: var(--text);
+    }
+  }
+
+  /* Site switcher in the top bar: a solid block naming the current site. A long name wraps. */
+  .betel-switcher {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding: 0.5rem 1rem;
+    background: var(--surface);
+    box-shadow: var(--sheen), var(--shadow-1);
+    color: var(--text);
+    font-family: 'Franie-SBold', Arial, sans-serif;
+    font-size: 1rem;
+    line-height: 1.2;
+    text-align: left;
+    cursor: pointer;
+    list-style: none;
+    transition:
+      background-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+  .betel-switcher::-webkit-details-marker {
+    display: none;
+  }
+  @media (hover: hover) {
+    .betel-switcher:hover {
+      background: var(--surface-2);
+      box-shadow: var(--sheen), var(--shadow-2);
+    }
   }
 
   /* The signature at label size: an item's site ("BETEL" + site name) on its card. */
@@ -639,13 +838,16 @@
   /* Heading count "· N" (FR-101), every viewport. */
   .betel-group-count {
     font-family: 'Franie-SLight', Arial, sans-serif;
+    font-size: 0.6em;
     font-weight: 300;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
     color: var(--muted);
   }
 
   /* Deck position "2 / 7", at the end of the heading row while collapsed. */
   .betel-deck-count {
+    flex: none;
     margin-left: auto;
     font-family: 'Franie-SLight', Arial, sans-serif;
     font-size: 0.75rem;
@@ -1082,6 +1284,12 @@ input, select, textarea, button, dialog, hr { border: 0; }
 input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea {
   background: var(--field);
 }
+/* Admin fields show where they are at rest too: a quiet bottom line, which the focus line below
+   replaces (spec 14). `.field-frame` is a field made of several parts, such as a prefix and an
+   input. `:where()` keeps the focus rule stronger. */
+:where(:root.admin-theme :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea, .markdown-editor, .field-frame)) {
+  box-shadow: inset 0 -1px 0 var(--field-edge);
+}
 input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):focus, textarea:focus {
   box-shadow: inset 0 -2px 0 var(--accent-ring);
 }
@@ -1089,6 +1297,8 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):focus, text
   outline: 2px solid var(--accent-ring);
   outline-offset: 2px;
 }
+/* A dialog with nothing to focus yet focuses its content, which is not a control. */
+:root [data-dialog-content]:focus-visible { outline: none; }
 .theme-card.theme-selected { background: var(--surface-2); }
 .theme-overlay { background: var(--surface-3); }
 .theme-shadow-3 { box-shadow: var(--sheen), var(--shadow-3); }
@@ -1101,6 +1311,15 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):focus, text
   color: var(--text);
   max-height: var(--available-height);
   overflow-y: auto;
+}
+/* A short fade from the trigger's side. Closed content stays mounted until the exit ends. */
+@media (prefers-reduced-motion: no-preference) {
+  .ui-popup {
+    transform-origin: var(--transform-origin);
+    transition: opacity 150ms ease-out, scale 150ms ease-out;
+  }
+  .ui-popup:is([data-starting-style], [data-ending-style]) { opacity: 0; scale: 0.97; }
+  .ui-popup[data-ending-style] { transition-duration: 100ms; pointer-events: none; }
 }
 .ui-option { cursor: pointer; }
 .ui-option[data-highlighted] { background: var(--surface-2); }
@@ -1258,9 +1477,10 @@ input[type="color"]::-moz-color-swatch { border: 0; }
   color: color-mix(in srgb, var(--muted) 45%, transparent);
 }
 
-/* Series slug: the wrapper carries the focus line (prefix + input read as one field). */
-:root .series-slug-input:focus-visible { outline: none; }
-:root .series-slug-input:focus { box-shadow: none; }
+/* A field made of a prefix and an input: the frame carries the fill and both lines. */
+.field-frame { background: var(--field); }
+.field-frame:focus-within { box-shadow: inset 0 -2px 0 var(--accent-ring); }
+.field-frame > input { background: transparent !important; box-shadow: none !important; outline: none !important; }
 /* Heading picker: each option previewed in its prose style. */
 .markdown-heading-preview { font-family: 'Franie-SBold', Arial, sans-serif; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
 .markdown-heading-preview-1 { font-size: 1.35rem; }

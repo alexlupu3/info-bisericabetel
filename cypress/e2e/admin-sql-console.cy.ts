@@ -1,6 +1,8 @@
 /**
  * Super-admin SQL console: double-confirm warning modal, results and validation errors
  */
+import { pressKey } from '../support/keyboard'
+
 const SQL_URL = '/admin/sql'
 const mockToken = 'mock-jwt-token'
 const mockSites = [{ slug: 'centru', name: 'Centru', accent: '#3b82f6' }]
@@ -87,6 +89,36 @@ describe('Admin — SQL console (super-admin only)', () => {
       cy.get('[data-testid="sql-confirm-cancel"]').click()
       cy.get('[data-testid="sql-confirm-modal"]').should('not.exist')
       cy.get('@runSql').should('not.have.been.called')
+    })
+
+    it('is an alert dialog: focus starts on cancel, Escape cancels and returns the focus', () => {
+      cy.intercept('POST', '/api/admin/sql', cy.spy().as('runSql'))
+      cy.get('[data-testid="sql-editor"]').type('select 1')
+      cy.get('[data-testid="sql-run"]').focus().click()
+      cy.get('dialog[open][data-testid="sql-confirm-modal"]')
+        .should('have.attr', 'role', 'alertdialog')
+        .and('have.attr', 'aria-describedby', 'sql-confirm-body')
+      cy.get('[data-testid="sql-confirm-cancel"]').should('have.focus')
+      cy.get('[data-testid="sql-confirm-run"]').click()
+      pressKey('Escape')
+      cy.get('dialog[open]').should('not.exist')
+      cy.get('[data-testid="sql-run"]').should('have.focus')
+      cy.get('@runSql').should('not.have.been.called')
+    })
+
+    it('keeps the focus on the run button while a confirmed query runs and after it', () => {
+      cy.intercept('POST', '/api/admin/sql', {
+        delay: 400,
+        body: { command: 'SELECT', columns: [], rows: [], rowCount: 0, truncated: false, durationMs: 3 },
+      }).as('runSql')
+      cy.get('[data-testid="sql-editor"]').type('select 1')
+      cy.get('[data-testid="sql-run"]').focus().click()
+      cy.get('[data-testid="sql-confirm-run"]').click()
+      cy.get('[data-testid="sql-confirm-run"]').click()
+      cy.get('[data-testid="sql-run"]').should('have.attr', 'aria-disabled', 'true').and('have.focus')
+      cy.wait('@runSql')
+      cy.get('[data-testid="sql-run"]').should('not.have.attr', 'aria-disabled')
+      cy.get('[data-testid="sql-run"]').should('have.focus')
     })
 
     it('sends readOnly=false when writes are allowed', () => {

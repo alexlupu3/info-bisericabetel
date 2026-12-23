@@ -179,9 +179,12 @@ export default function SqlConsolePage() {
           <button
             data-testid="sql-run"
             onClick={requestRun}
-            disabled={!query.trim() || run.isPending}
+            disabled={!query.trim()}
+            // Not `disabled` while it runs: the focus is back here after confirming and must stay.
+            aria-disabled={run.isPending || undefined}
             className="px-5 py-2 bg-(--text) text-(--bg) text-xs tracking-widest uppercase font-content
-                       hover:opacity-90 transition-opacity disabled:opacity-30">
+                       hover:opacity-90 transition-opacity disabled:opacity-30
+                       aria-disabled:opacity-30 aria-disabled:cursor-default">
             {run.isPending ? 'Se rulează…' : 'Rulează'}
           </button>
         </div>

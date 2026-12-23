@@ -12,6 +12,13 @@ const item = (id: string, extra: Record<string, unknown> = {}) => ({
   createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-01T00:00:00.000Z', ...extra,
 })
 
+/** The hint is a description beside the constant name, readable before the tooltip opens. */
+const expectPinHint = (id: string) =>
+  cy.get(`[data-testid="pin-toggle-${id}"]`).invoke('attr', 'aria-describedby').then(tip => {
+    cy.get(`[id="${tip}"]`).should('have.attr', 'role', 'tooltip')
+      .and('have.text', 'Apare primul în previzualizarea grupului pe telefon')
+  })
+
 function setup(items: object[]) {
   cy.intercept('GET', '/api/auth/me', mockUser).as('me')
   cy.intercept('GET', '/api/admin/content', { items }).as('content')
@@ -37,8 +44,7 @@ describe('Admin — pin a group item to the phone preview', () => {
       .and('have.attr', 'aria-label', 'Fixează pe mobil')
       .and('not.contain.text', 'Fixat')
     cy.get('[data-testid="pin-toggle-a"] svg').should('have.attr', 'fill', 'none')
-    cy.get('[data-testid="pin-toggle-a"]')
-      .and('have.attr', 'title', 'Apare primul în previzualizarea grupului pe telefon')
+    expectPinHint('a')
     cy.intercept('GET', '/api/admin/content', { items: [item('a', { pinnedInGroup: true }), item('b'), { ...item('root'), groupId: null }] })
     cy.get('[data-testid="pin-toggle-a"]').click()
     cy.wait('@patch').its('request.body').should('deep.equal', { pinnedInGroup: true })
@@ -52,7 +58,7 @@ describe('Admin — pin a group item to the phone preview', () => {
   it('every pinned item leads the deck: no "first three" hint (regression)', () => {
     cy.viewport(1280, 800)
     setup(['a', 'b', 'c', 'd'].map(id => item(id, { pinnedInGroup: true })))
-    cy.get('[data-testid="pin-toggle-d"]').should('have.attr', 'title', 'Apare primul în previzualizarea grupului pe telefon')
+    expectPinHint('d')
     cy.get('[data-testid^="pin-hint-"]').should('not.exist')
   })
 

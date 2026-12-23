@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { LOCATION_MAX_LENGTH, LOCATION_SOFT_LENGTH } from '@betel/shared'
 import { api, type ContentItem, type Group, type Site } from '../../api/client'
 import { useToast } from '../../context/ToastContext'
+import { typeLabel } from '../../labels'
 import ShortLinksTab from './ShortLinksTab'
 import ImagePicker from './ImagePicker'
 import MarkdownEditor from '../ui/MarkdownEditor'
@@ -13,6 +14,7 @@ import SeriesPicker from '../series/SeriesPicker'
 import { seriesErrorMessage } from '../series/series-errors'
 import { CONTENT_TYPES, formToPayload, itemToForm, isSameValue, type FormData } from './form-model'
 import { DialogBody, DialogFooter } from '../ui/Dialog'
+import { BUTTON_DANGER, BUTTON_PRIMARY, BUTTON_QUIET, Choice, ChoiceGroup, FIELD, FIELD_HINT, FIELD_SELECT, FieldLabel } from '../ui/form'
 
 // ── Translatable fields per content type ──────────────────────────────────────
 
@@ -40,7 +42,7 @@ const TRANSLATABLE_FIELDS: Record<string, Array<{ key: string; label: string; mu
 function LocationCounter({ value, testId }: { value: string; testId: string }) {
   const long = value.length > LOCATION_SOFT_LENGTH
   return (
-    <p className="mt-1 text-xs font-content">
+    <p className="mt-1.5 text-xs font-content">
       <span data-testid={testId} className={long ? 'text-(--accent)' : 'text-(--muted)'}>
         {value.length} / {LOCATION_MAX_LENGTH}
       </span>
@@ -58,9 +60,9 @@ function nonEmpty(values: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(values).filter(([, v]) => v))
 }
 
-const LOCALE_IMAGE_FIELDS: Record<string, Array<{ key: string; label: string }>> = {
-  card:   [{ key: 'thumbnail', label: 'Miniatură (per limbă)' }],
-  poster: [{ key: 'imageUrl', label: 'Imagine (per limbă)' }],
+const LOCALE_IMAGE_FIELDS: Record<string, Array<{ key: string; label: string; note: string }>> = {
+  card:   [{ key: 'thumbnail', label: 'Miniatură', note: '(per limbă)' }],
+  poster: [{ key: 'imageUrl', label: 'Imagine', note: '(per limbă)' }],
 }
 
 // ── Content form ───────────────────────────────────────────────────────────────
@@ -212,11 +214,11 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
          data-testid={isEdit ? 'edit-form' : 'create-form'}>
       {/* Tab bar — only shown when editing an existing item */}
       {isEdit && (
-        <div className="flex theme-divider px-2 shrink-0">
+        <div className="flex px-5 pb-2 shrink-0">
           <button
             onClick={() => setActiveTab('edit')}
             data-testid="tab-edit"
-            className={`px-4 py-2.5 text-xs tracking-widest uppercase font-content transition-colors
+            className={`px-4 min-h-10 text-xs tracking-widest uppercase font-content transition-colors
               ${activeTab === 'edit'
                 ? 'theme-selected text-(--accent)'
                 : 'text-(--muted) hover:text-(--text)'}`}
@@ -226,7 +228,7 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
           <button
             onClick={() => setActiveTab('short-links')}
             data-testid="tab-short-links"
-            className={`flex items-center gap-1.5 px-4 py-2.5 text-xs tracking-widest uppercase font-content transition-colors
+            className={`flex items-center gap-1.5 px-4 min-h-10 text-xs tracking-widest uppercase font-content transition-colors
               ${activeTab === 'short-links'
                 ? 'theme-selected text-(--accent)'
                 : 'text-(--muted) hover:text-(--text)'}`}
@@ -249,7 +251,7 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
           </DialogBody>
           <DialogFooter>
             <button type="button" onClick={onCancel} data-testid="content-dialog-cancel"
-              className="ml-auto px-4 py-2 text-xs tracking-widest uppercase font-content text-(--muted) hover:text-(--text) transition-colors">
+              className={`ml-auto ${BUTTON_QUIET}`}>
               Închide
             </button>
           </DialogFooter>
@@ -258,18 +260,19 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
 
       {/* Edit tab (or create form) */}
       {(!isEdit || activeTab === 'edit') && (<>
-      <DialogBody className="space-y-4">
+      <DialogBody className="space-y-5">
 
       {/* Language selector — only in edit mode and when non-default languages exist */}
       {isEdit && nonDefaultLanguages.length > 0 && (
-        <div className="flex items-center gap-3 flex-wrap">
-          <div>
-            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Limbă</label>
+        <div className="flex items-end gap-x-4 gap-y-2 flex-wrap">
+          <div className="w-full sm:w-auto">
+            <FieldLabel htmlFor="content-locale">Limbă</FieldLabel>
             <select
+              id="content-locale"
               value={transLocale}
               onChange={e => changeLocale(e.target.value)}
               data-testid="translation-locale-select"
-              className="bg-(--field) px-3 py-2 text-base font-content">
+              className={FIELD_SELECT}>
               <option value="">Română (original)</option>
               {nonDefaultLanguages.map(l => (
                 <option key={l.code} value={l.code}>{l.name}</option>
@@ -278,7 +281,7 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
           </div>
           {/* Translation status badges */}
           {existingTranslations && existingTranslations.translations.length > 0 && (
-            <div className="flex items-center gap-1.5 pt-4">
+            <div className="flex items-center gap-1.5 sm:pb-2.5">
               <span className="text-xs text-(--muted) font-content">Traduceri:</span>
               {existingTranslations.translations.map(t => (
                 <span
@@ -300,10 +303,10 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
 
       {/* Translation mode — show translatable text fields and optional locale-specific images */}
       {isTranslating ? (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {form.type === 'richtext' && (
             <div>
-              <label htmlFor="trans-richtext" className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Conținut</label>
+              <FieldLabel htmlFor="trans-richtext">Conținut</FieldLabel>
               {/* One editor per language: its undo history never reaches another translation. */}
               <RichtextEditor key={transLocale} id="trans-richtext"
                 title={transForm.title ?? ''}
@@ -312,17 +315,16 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
                 titlePlaceholder={getOriginalValue('title') || 'Titlu (opțional)'}
                 bodyPlaceholder={getOriginalValue('body').split('\n')[0]}
                 testId="trans-body-input" />
-              <p className="mt-1 text-xs text-(--muted) font-content">Prima linie (Titlu 1) este titlul blocului.</p>
+              <p className={FIELD_HINT}>Prima linie (Titlu 1) este titlul blocului.</p>
             </div>
           )}
           {(TRANSLATABLE_FIELDS[form.type] ?? []).filter(() => form.type !== 'richtext').map(field => (
             <div key={field.key}>
-              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
-                {field.label}
-              </label>
+              <FieldLabel htmlFor={`trans-${field.key}`}>{field.label}</FieldLabel>
               {field.multiline ? (
                 <MarkdownEditor
                   key={transLocale}
+                  id={`trans-${field.key}`}
                   value={transForm[field.key] ?? ''}
                   onChange={v => setTrans(field.key, v)}
                   placeholder={getOriginalValue(field.key)}
@@ -332,12 +334,13 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
                   testId={`trans-${field.key}-input`} />
               ) : (
                 <input
+                  id={`trans-${field.key}`}
                   value={transForm[field.key] ?? ''}
                   onChange={e => setTrans(field.key, e.target.value)}
                   placeholder={getOriginalValue(field.key)}
                   maxLength={field.maxLength}
                   data-testid={`trans-${field.key}-input`}
-                  className="w-full bg-(--field) px-3 py-2 text-base font-content placeholder:text-(--muted)/40" />
+                  className={`${FIELD} placeholder:text-(--muted)/40`} />
               )}
               {field.maxLength && <LocationCounter value={transForm[field.key] ?? ''} testId={`trans-${field.key}-counter`} />}
             </div>
@@ -346,6 +349,7 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
             <ImagePicker
               key={field.key}
               label={field.label}
+              note={field.note}
               value={transForm[field.key] ?? ''}
               onChange={url => setTrans(field.key, url)}
               testId={`trans-${field.key}-input`}
@@ -356,60 +360,58 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
         {/* Original form — unchanged */}
         {!isEdit && (
           <div>
-            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Tip</label>
-            <select value={form.type} onChange={e => set({ type: e.target.value })}
+            <FieldLabel htmlFor="content-type">Tip</FieldLabel>
+            <select id="content-type" value={form.type} onChange={e => set({ type: e.target.value })}
               data-testid="create-type-select"
-              className="bg-(--field) px-3 py-2 text-base font-content">
-              {CONTENT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+              className={FIELD_SELECT}>
+              {CONTENT_TYPES.map(t => <option key={t} value={t}>{typeLabel(t)}</option>)}
             </select>
           </div>
         )}
 
         {form.type === 'card' && (
           <div>
-            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
-              Titlu{form.type === 'card' ? ' *' : ' (opțional)'}
-            </label>
-            <input value={form.title} onChange={e => set({ title: e.target.value })}
+            <FieldLabel htmlFor="content-title">Titlu *</FieldLabel>
+            <input id="content-title" value={form.title} onChange={e => set({ title: e.target.value })}
               data-testid="create-title-input"
-              className="w-full bg-(--field) px-3 py-2 text-base font-content" />
+              className={FIELD} />
           </div>
         )}
 
         {form.type === 'richtext' && (
           <div>
-            <label htmlFor="content-body" className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Conținut *</label>
+            <FieldLabel htmlFor="content-body">Conținut *</FieldLabel>
             <RichtextEditor id="content-body" title={form.title} body={form.body}
               onChange={(title, body) => set({ title, body })}
               testId="create-body-input" />
-            <p className="mt-1 text-xs text-(--muted) font-content">Prima linie (Titlu 1) este titlul blocului.</p>
+            <p className={FIELD_HINT}>Prima linie (Titlu 1) este titlul blocului.</p>
           </div>
         )}
 
         {form.type === 'card' && (<>
           <ImagePicker
-            label="Miniatură (opțional)"
+            label="Miniatură" note="(opțional)"
             value={form.thumbnail}
             onChange={url => set({ thumbnail: url })}
             testId="create-thumbnail-input"
           />
           <div>
-            <label htmlFor="content-description" className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Descriere</label>
+            <FieldLabel htmlFor="content-description">Descriere</FieldLabel>
             <MarkdownEditor id="content-description" value={form.description} onChange={description => set({ description })}
               testId="create-description-input" rows={3} newlines="commonmark" />
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-col sm:flex-row gap-5 sm:gap-3">
             <div className="flex-1">
-              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Link CTA</label>
-              <input value={form.link} onChange={e => set({ link: e.target.value })} placeholder="https://..."
+              <FieldLabel htmlFor="content-link">Link CTA</FieldLabel>
+              <input id="content-link" value={form.link} onChange={e => set({ link: e.target.value })} placeholder="https://..."
                 data-testid="create-link-input"
-                className="w-full bg-(--field) px-3 py-2 text-base font-content" />
+                className={FIELD} />
             </div>
             <div className="flex-1">
-              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Text buton (opțional)</label>
-              <input value={form.cta} onChange={e => set({ cta: e.target.value })} placeholder="ex: Înregistrează-te"
+              <FieldLabel htmlFor="content-cta" note="(opțional)">Text buton</FieldLabel>
+              <input id="content-cta" value={form.cta} onChange={e => set({ cta: e.target.value })} placeholder="ex: Înregistrează-te"
                 data-testid="create-cta-input"
-                className="w-full bg-(--field) px-3 py-2 text-base font-content" />
+                className={FIELD} />
             </div>
           </div>
           <SiteLinkOverrides form={form} set={set} availableSites={availableSites} />
@@ -417,11 +419,11 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
 
         {form.type === 'poster' && (<>
           <div>
-            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Nume (admin)</label>
-            <input value={form.name} onChange={e => set({ name: e.target.value })}
+            <FieldLabel htmlFor="content-name" note="(admin)">Nume</FieldLabel>
+            <input id="content-name" value={form.name} onChange={e => set({ name: e.target.value })}
               placeholder="ex: Poster Paște 2025"
               data-testid="create-poster-name-input"
-              className="w-full bg-(--field) px-3 py-2 text-base font-content" />
+              className={FIELD} />
           </div>
           <ImagePicker
             label="Imagine *"
@@ -430,33 +432,33 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
             testId="create-image-url-input"
           />
           <div>
-            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Link (opțional)</label>
-            <input value={form.link} onChange={e => set({ link: e.target.value })} placeholder="https://..."
-              className="w-full bg-(--field) px-3 py-2 text-base font-content" />
+            <FieldLabel htmlFor="content-link" note="(opțional)">Link</FieldLabel>
+            <input id="content-link" value={form.link} onChange={e => set({ link: e.target.value })} placeholder="https://..."
+              className={FIELD} />
           </div>
           <SiteLinkOverrides form={form} set={set} availableSites={availableSites} />
         </>)}
 
         {form.type === 'video' && (<>
           <div>
-            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">URL YouTube *</label>
-            <input value={form.url} onChange={e => set({ url: e.target.value })}
+            <FieldLabel htmlFor="content-url">URL YouTube *</FieldLabel>
+            <input id="content-url" value={form.url} onChange={e => set({ url: e.target.value })}
               placeholder="https://youtu.be/... sau ID"
               data-testid="create-url-input"
-              className="w-full bg-(--field) px-3 py-2 text-base font-content" />
+              className={FIELD} />
           </div>
           <div>
-            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Titlu (opțional)</label>
-            <input value={form.title} onChange={e => set({ title: e.target.value })}
-              className="w-full bg-(--field) px-3 py-2 text-base font-content" />
+            <FieldLabel htmlFor="content-title" note="(opțional)">Titlu</FieldLabel>
+            <input id="content-title" value={form.title} onChange={e => set({ title: e.target.value })}
+              className={FIELD} />
           </div>
         </>)}
 
         {/* Shared date fields — available for all content types */}
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-x-3 gap-y-5">
           <div className="flex-1 min-w-40">
-            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Dată (opțional)</label>
-            <input type="date" value={form.date}
+            <FieldLabel htmlFor="content-date" note="(opțional)">Dată</FieldLabel>
+            <input id="content-date" type="date" value={form.date}
               onChange={e => {
                 const v = e.target.value
                 // An end date the new start date would pass is dropped, never kept as a
@@ -469,20 +471,20 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
                 })
               }}
               data-testid="create-date-input"
-              className="w-full bg-(--field) px-3 py-2 text-base font-content" />
+              className={FIELD} />
           </div>
           {form.date && (
             <div className="flex-1 min-w-40">
-              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Până la (opțional)</label>
-              <input type="date" value={form.endDate} min={form.date}
+              <FieldLabel htmlFor="content-end-date" note="(opțional)">Până la</FieldLabel>
+              <input id="content-end-date" type="date" value={form.endDate} min={form.date}
                 onChange={e => {
                   const v = e.target.value
                   set({ endDate: v, startTime: !v || v === form.date ? form.startTime : '' })
                 }}
                 data-testid="create-end-date-input"
-                className="w-full bg-(--field) px-3 py-2 text-base font-content" />
+                className={FIELD} />
               {form.endDate && form.endDate !== form.date && (
-                <p data-testid="start-time-multiday-hint" className="mt-1 text-xs text-(--muted) font-content">
+                <p data-testid="start-time-multiday-hint" className={FIELD_HINT}>
                   Ora de început se poate seta doar pentru evenimente de o singură zi.
                 </p>
               )}
@@ -490,11 +492,11 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
           )}
           {form.date && (!form.endDate || form.endDate === form.date) && (
             <div className="flex-1 min-w-40">
-              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Ora de început (opțional)</label>
-              <input type="time" step="60" value={form.startTime} onChange={e => set({ startTime: e.target.value })}
+              <FieldLabel htmlFor="content-start-time" note="(opțional)">Ora de început</FieldLabel>
+              <input id="content-start-time" type="time" step="60" value={form.startTime} onChange={e => set({ startTime: e.target.value })}
                 data-testid="create-start-time-input"
-                className="w-full bg-(--field) px-3 py-2 text-base font-content" />
-              <p className="mt-1 text-xs text-(--muted) font-content">Ora României, doar pentru evenimente de o singură zi.</p>
+                className={FIELD} />
+              <p className={FIELD_HINT}>Ora României, doar pentru evenimente de o singură zi.</p>
             </div>
           )}
         </div>
@@ -502,63 +504,45 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
         {/* Event location (spec 07): cards only, directly below the dates row */}
         {form.type === 'card' && (
           <div>
-            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">Loc de desfășurare (opțional)</label>
-            <input value={form.location} onChange={e => set({ location: e.target.value })}
+            <FieldLabel htmlFor="content-location" note="(opțional)">Loc de desfășurare</FieldLabel>
+            <input id="content-location" value={form.location} onChange={e => set({ location: e.target.value })}
               maxLength={LOCATION_MAX_LENGTH} placeholder="ex: Sala mare, etaj 1"
               data-testid="create-location-input"
-              className="w-full bg-(--field) px-3 py-2 text-base font-content" />
+              className={FIELD} />
             <LocationCounter value={form.location} testId="create-location-counter" />
           </div>
         )}
 
         <div className="space-y-3">
-          <label className="flex items-center gap-1.5 cursor-pointer" title="Ascunde din vizualizarea tuturor locațiilor">
-            <input type="checkbox" checked={form.exclusiveSite !== null}
-              onChange={e => set(e.target.checked
-                ? { exclusiveSite: availableSites[0]?.slug ?? null }
-                : { exclusiveSite: null })}
-              data-testid="exclusive-toggle"
-              className="accent-(--accent)" />
-            <span className="text-xs tracking-widest uppercase text-(--muted) font-content">
-              Exclusiv unei locații <span className="normal-case text-(--muted)">(ascunde din vizualizarea tuturor locațiilor)</span>
-            </span>
-          </label>
+          <Choice
+            label="Exclusiv unei locații"
+            hint="Ascunde elementul din vizualizarea tuturor locațiilor."
+            hintId="content-exclusive-hint"
+            checked={form.exclusiveSite !== null}
+            onChange={e => set(e.target.checked
+              ? { exclusiveSite: availableSites[0]?.slug ?? null }
+              : { exclusiveSite: null })}
+            data-testid="exclusive-toggle"
+          />
 
           {form.exclusiveSite === null ? (
-            <div>
-              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-2">
-                Locații <span className="normal-case text-(--muted)">(gol = toate)</span>
-              </label>
-              <div className="flex gap-4">
-                {availableSites.map(s => (
-                  <label key={s.slug} className="flex items-center gap-1.5 cursor-pointer">
-                    <input type="checkbox" checked={form.sites.includes(s.slug)}
-                      onChange={() => toggleSite(s.slug)}
-                      data-testid={`site-check-${s.slug}`}
-                      className="accent-(--accent)" />
-                    <span className="text-xs font-content">{s.name}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
+            <ChoiceGroup label="Locații" note="(gol = toate)">
+              {availableSites.map(s => (
+                <Choice key={s.slug} label={s.name}
+                  checked={form.sites.includes(s.slug)}
+                  onChange={() => toggleSite(s.slug)}
+                  data-testid={`site-check-${s.slug}`} />
+              ))}
+            </ChoiceGroup>
           ) : (
-            <div>
-              <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-2">
-                Locație <span className="normal-case text-(--muted)">(obligatoriu)</span>
-              </label>
-              <div className="flex gap-4">
-                {availableSites.map(s => (
-                  <label key={s.slug} className="flex items-center gap-1.5 cursor-pointer">
-                    <input type="radio" name="exclusive-site"
-                      checked={form.exclusiveSite === s.slug}
-                      onChange={() => set({ exclusiveSite: s.slug })}
-                      data-testid={`exclusive-site-radio-${s.slug}`}
-                      className="accent-(--accent)" />
-                    <span className="text-xs font-content">{s.name}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
+            <ChoiceGroup label="Locație" note="(obligatoriu)">
+              {availableSites.map(s => (
+                <Choice key={s.slug} label={s.name} type="radio" name="exclusive-site"
+                  checked={form.exclusiveSite === s.slug}
+                  onChange={() => set({ exclusiveSite: s.slug })}
+                  data-testid={`exclusive-site-radio-${s.slug}`} />
+              ))}
+            </ChoiceGroup>
           )}
         </div>
 
@@ -583,20 +567,19 @@ export default function ContentForm({ item, groups, availableSites, defaultGroup
             } catch (e: any) { setError(e.message) } finally { setBusy(false) }
           }}
           disabled={busy}
-          className="px-4 py-2 text-xs tracking-widest uppercase font-content text-(--danger) hover:opacity-80 transition-colors disabled:opacity-40">
+          className={BUTTON_DANGER}>
             Șterge traducerea
           </button>
         )}
         <div className="ml-auto flex items-center gap-3">
           <button type="button" onClick={onCancel} disabled={busy} data-testid="content-dialog-cancel"
-            className="px-4 py-2 text-xs tracking-widest uppercase font-content text-(--muted) hover:text-(--text) transition-colors disabled:opacity-40">
+            className={BUTTON_QUIET}>
             Anulează
           </button>
           <button type="button" onClick={submit}
             disabled={busy || (form.exclusiveSite !== null && !availableSites.find(s => s.slug === form.exclusiveSite))}
             data-testid="create-submit-btn"
-            className="px-5 py-2 bg-(--text) text-(--bg) text-xs tracking-widest uppercase font-content
-                        hover:bg-(--accent) hover:text-(--on-accent) transition-colors disabled:opacity-40 disabled:pointer-events-none">
+            className={BUTTON_PRIMARY}>
             {busy ? 'Se salvează…' : isTranslating ? 'Salvează traducerea' : isEdit ? 'Salvează' : 'Creează'}
           </button>
         </div>
