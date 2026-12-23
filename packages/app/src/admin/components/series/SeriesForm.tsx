@@ -351,13 +351,13 @@ function SlugField({ slug, locked, editing, onEdit, onChange }: {
     return (
       <div>
         <label htmlFor="series-slug" className={LABEL}>Adresă (slug) *</label>
-        <div className="flex items-baseline bg-(--field) focus-within:shadow-[inset_0_-2px_0_var(--accent-ring)]">
+        <div className="field-frame flex items-baseline">
           <span className="pl-3 text-sm font-content text-(--muted) select-none" aria-hidden="true">/serie/</span>
           <input id="series-slug" value={slug} maxLength={SERIES_SLUG_MAX} autoFocus
             aria-describedby="series-slug-hint"
             onChange={e => onChange(e.target.value.toLowerCase())}
             data-testid="series-slug-input"
-            className="series-slug-input flex-1 min-w-0 bg-transparent pr-3 pl-0.5 py-2 text-base font-content" />
+            className="flex-1 min-w-0 pr-3 pl-0.5 py-2 text-base font-content" />
         </div>
         <p id="series-slug-hint" data-testid="series-slug-hint" className="mt-1 text-xs text-(--muted) font-content">
           Litere mici, cifre și cratime. Se poate schimba până la prima publicare.

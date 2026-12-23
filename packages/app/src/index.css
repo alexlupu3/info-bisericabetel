@@ -202,6 +202,8 @@
   :root.admin-theme {
     --accent: #b24300;
     --on-accent: #ffffff;
+    /* Resting bottom line of form fields: at least 3:1 on every surface and on --field. */
+    --field-edge: #74747e;
     --bg: #e6e6ea;
     --surface: #ffffff;
     --surface-2: #f4f4f6;
@@ -233,6 +235,7 @@
     :root.admin-theme:not([data-theme='light']) {
       --accent: #ff7824;
       --on-accent: #000000;
+      --field-edge: #8a8a94;
       --bg: #070708;
       --surface: #1f1f23;
       --surface-2: #2a2a30;
@@ -258,6 +261,7 @@
   :root.admin-theme[data-theme='dark'] {
     --accent: #ff7824;
     --on-accent: #000000;
+    --field-edge: #8a8a94;
     --bg: #070708;
     --surface: #1f1f23;
     --surface-2: #2a2a30;
@@ -1166,6 +1170,12 @@ input, select, textarea, button, dialog, hr { border: 0; }
 input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea {
   background: var(--field);
 }
+/* Admin fields show where they are at rest too: a quiet bottom line, which the focus line below
+   replaces (spec 14). `.field-frame` is a field made of several parts, such as a prefix and an
+   input. `:where()` keeps the focus rule stronger. */
+:where(:root.admin-theme :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea, .markdown-editor, .field-frame)) {
+  box-shadow: inset 0 -1px 0 var(--field-edge);
+}
 input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):focus, textarea:focus {
   box-shadow: inset 0 -2px 0 var(--accent-ring);
 }
@@ -1342,9 +1352,10 @@ input[type="color"]::-moz-color-swatch { border: 0; }
   color: color-mix(in srgb, var(--muted) 45%, transparent);
 }
 
-/* Series slug: the wrapper carries the focus line (prefix + input read as one field). */
-:root .series-slug-input:focus-visible { outline: none; }
-:root .series-slug-input:focus { box-shadow: none; }
+/* A field made of a prefix and an input: the frame carries the fill and both lines. */
+.field-frame { background: var(--field); }
+.field-frame:focus-within { box-shadow: inset 0 -2px 0 var(--accent-ring); }
+.field-frame > input { background: transparent !important; box-shadow: none !important; outline: none !important; }
 /* Heading picker: each option previewed in its prose style. */
 .markdown-heading-preview { font-family: 'Franie-SBold', Arial, sans-serif; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
 .markdown-heading-preview-1 { font-size: 1.35rem; }
