@@ -47,6 +47,11 @@ Nine specs (eight shipped) for parallel implementation; ownership, reserved IDs 
 - ~~**Section preview on phones**~~ **[done — 2026-11-04]** — long groups collapse into a swipeable deck of 2 preview tiles with "see all" and a floating "show less" on phones; item counts in group headings; admin pins choose the cards in front. Reworked 2026-11-05 after user testing (two-tile swipeable deck instead of a fanned hand of 3, per-group opt-out; 2026-11-06 swipe moves one card between two piles). FR-096–FR-104, FR-115, ADR-026, BR-055–BR-059, migrations `0015`, `0016`. Follow-ups not scheduled: MCP pinning, expand/collapse analytics.
 - ~~**Admin sidebar and content dialog**~~ **[done — 2026-11-04]** — grouped, role-aware sidebar (icon rail on desktop, FAB drawer on phones) replacing the top bar; item and group create/edit in accessible modal dialogs with leave-page protection. FR-105–FR-114, ADR-027, BR-060. Follow-ups not scheduled: move `ItemDailyModal` and `SqlConfirmModal` onto `Dialog`, remove the legacy `/admin/groups` route, replace `UnsavedChangesProvider` with `useBlocker` if the app moves to a data router.
 
+### Shared UI components and design pass [specified — 2026-12-23]
+Follows the ui-sdk foundation (ADR-035). Order and working rules in [`specs/README.md`](specs/README.md#ui-components-phase-specs-1114).
+- **Phase 3:** remaining hand-written popups, shared switch and tooltip. Specs 11 and 12, FR-135–FR-136.
+- **Phase 4:** visual redesign of the public hub, then the admin, mockups first. Specs 13 and 14, FR-137–FR-138.
+
 ### Series (Serii) [stages 1 + 2 done — 2026-12-03]
 Site-independent labels for ministries and recurring gatherings (Mom to Mom, Girls Gathering, Young Professionals, Familii, Fiicele Sarei, El-Betel), each with a public home page of its upcoming events and its other current items. FR-116–FR-129, BR-065–BR-069, ADR-029, migration `0017_series.sql`.
 - **Stages 1 + 2 (spec 10) — done 2026-12-03:** series entity and admin page, assignment on any content item (up to two series), public page `/serie/:slug` (site-exclusive items included, undated items too), the series under card titles and in a bottom collar on posters and videos (with the site), a new card reading order, server rendering, `EventSeries` JSON-LD, per-series RSS, sitemap, `llms.txt`, MCP.

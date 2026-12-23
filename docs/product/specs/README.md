@@ -17,9 +17,13 @@ Specs live in this folder until they are implemented. Each spec proposes its edi
 | 7 | ~~07-event-location.md~~ **shipped 2026-10-29** (spec removed; see git history) — optional free-text event location on cards, shown under the date/time with a map-pin glyph | Content model (event location) | FR-090 – FR-094 | none (ADR-026 later assigned to spec 8) | none (JSONB) |
 | 8 | ~~08-section-preview.md~~ **shipped 2026-11-04** (spec removed; see git history) — phones: long groups collapse into a swipeable deck of 2 preview tiles with "see all" (reworked 2026-11-05); group item counts; admin pins for the deck; per-group opt-out | Public group rendering (phone), group-item pin | FR-096 – FR-104, FR-115 | ADR-026 (Accepted) | `0015_content_pinned_in_group.sql`, `0016_group_section_preview.sql` (shipped) |
 | 9 | ~~09-admin-sidebar-and-create-modal.md~~ **shipped 2026-11-04** (spec removed; see git history) — grouped, role-aware admin sidebar (rail on desktop, FAB drawer on phones) and item/group create/edit in modal dialogs | Admin shell / navigation, admin dialogs | FR-105 – FR-114 | ADR-027 (Accepted) | none |
-| 10 | ~~10-series.md~~ **shipped 2026-12-03** (spec removed; see git history) — Series: site-independent labels for ministries (Mom to Mom, Girls Gathering…) with a public page `/serie/:slug` of every current item (upcoming events first), the series under card titles and in a poster/video collar, `EventSeries` JSON-LD, per-series RSS, MCP | Series (entity, public page, admin assignment chips, public series names and media collar) | FR-116 – FR-130 (FR-130: the admin Markdown editor, ADR-032; FR-131 is admin sessions; FR-132 – FR-134 reserved, unused) | ADR-029 (Accepted) | `0017_series.sql` (shipped) |
+| 10 | ~~10-series.md~~ **shipped 2026-12-03** (spec removed; see git history) — Series: site-independent labels for ministries (Mom to Mom, Girls Gathering…) with a public page `/serie/:slug` of every current item (upcoming events first), the series under card titles and in a poster/video collar, `EventSeries` JSON-LD, per-series RSS, MCP | Series (entity, public page, admin assignment chips, public series names and media collar) | FR-116 – FR-130 (FR-130: the admin Markdown editor, ADR-032; FR-131 is admin sessions; FR-132 – FR-134 were released: FR-132 accent shades, FR-133 keyboard popups, FR-134 MCP series tools in PR #36) | ADR-029 (Accepted) | `0017_series.sql` (shipped) |
+| 11 | [11-menu-rollout.md](11-menu-rollout.md) — series picker and editor heading menu on the shared `Menu` | Shared UI components | FR-135 | none | none |
+| 12 | [12-switch-and-tooltip.md](12-switch-and-tooltip.md) — `Switch` and `Tooltip` wrappers, lint guard against hand-written popups | Shared UI components | FR-136 | none | none |
+| 13 | [13-public-design-pass.md](13-public-design-pass.md) — visual redesign of the public hub, mockups first | Public look, popup motion | FR-137 | none reserved | none |
+| 14 | [14-admin-design-pass.md](14-admin-design-pass.md) — visual redesign of the Content page and forms, mockups first | Admin look, admin labels | FR-138 | none reserved | none |
 
-Business rules: each spec uses its own BR block — 1 → BR-020–024, 2 → BR-025–029, 3 → BR-030–034, 4 → BR-035–039, 5 → BR-040–044, 6 → BR-045–046 (BR-047–049 reserved, unused), 7 → BR-050–054 (BR-054 reserved, unused), 8 → BR-055–059, 9 → BR-060–064 (BR-061–064 reserved, unused; BR-060 shipped), 10 → BR-065–069 (BR-016–019 left free for unplanned work).
+Business rules: each spec uses its own BR block — 1 → BR-020–024, 2 → BR-025–029, 3 → BR-030–034, 4 → BR-035–039, 5 → BR-040–044, 6 → BR-045–046 (BR-047–049 reserved, unused), 7 → BR-050–054 (BR-054 reserved, unused), 8 → BR-055–059, 9 → BR-060–064 (BR-061–064 reserved, unused; BR-060 shipped), 10 → BR-065–069, 11–14 → none (BR-016–019 left free for unplanned work).
 
 Numbering notes: FR-095 is taken by the admin light/dark theme requirement; spec 8 uses FR-096 – FR-104 and FR-115 (the per-group opt-out, added after FR-114 shipped). FR-049 and ADR-018 are taken by the SQL console, merged to `main` in PR #18 (migration `0012_sql_console_role.sql`); ADR-017 and BR-015 are taken by `fix/timezone-handling` (timezone policy, `services/time.ts`, `app/dates.ts`), merged to `main` in PR #17; spec 4 builds on it. ADR-028 is taken by the borderless-surfaces decision (merged in PR #28), which is why spec 10 uses ADR-029; the poster/video collar shares that theme's surface layer instead of a 1 px frame (FR-122). Migration numbers are provisional — whoever merges second renumbers to the next free file (see `AGENTS.md` → Database migrations).
 
@@ -59,6 +63,26 @@ One owner per concern. A non-owner spec **consumes** the concern by referencing 
 | First path segment `serie` (`/serie/:slug`, `/serie/:slug/feed.xml`) — reserved in `RESERVED_SEGMENTS`; a future site-creation flow (FR-019) must reject it | 10 Series | — |
 
 Server routes outside the SPA that need a service-worker denylist entry (1 adds them): `/s/*` (exists), `/robots.txt`, `/sitemap.xml` (3), `/feed.xml`, `/*/feed.xml`, `/llms.txt` (2), `/serie/*/feed.xml` (10, shipped: `vite.config.ts` already carries it in both `navigateFallbackDenylist` and `server.proxy`; spec 1's replacement `DENYLIST` in `packages/app/src/pwa/denylist.ts` must include `/^\/serie\/[^/]+\/feed\.xml$/`, and the proxy entry must stay).
+
+## UI components phase (specs 11–14)
+
+Follows the accent shades (ADR-034), the React 19 and Tailwind 4 upgrade and the ui-sdk foundation (ADR-035, PR #35). Order: **11 → 12 → 13 → 14**, one PR each unless the spec says otherwise. 12's guard needs 11; 14 changes the same rows as 12. The product owner chose on 2026-12-22 to keep the design work (13, 14) after 11 and 12.
+
+**Before 11 starts:** the site switcher and one row menu should be checked on a real phone, in Safari and with VoiceOver (see `memory/open-questions.md`). It was the agreed condition for rolling ui-sdk out further. Ask the product owner whether it is done.
+
+Rules for all four:
+- Import `@ui-sdk/*` only in `packages/app/src/ui/`. Its docs ship in `packages/app/node_modules/@ui-sdk/react/docs/components/`. The version is pinned; upgrading is a separate PR.
+- Keep our `Dialog`, the toasts and native `<select>` elements in admin forms.
+- Use the `frontend-design` skill for UI work, and the `knowledge-base-steward` agent before implementing and before committing.
+
+Learned in Phase 2:
+- A menu item is gone once the menu closes. If its action opens a dialog, focus the trigger first (`useRowMenu()` in `RowMenus.tsx`), or the dialog has nothing to return focus to.
+- An action that returns a promise keeps the menu open until it settles. Return nothing.
+- `Dialog` ignores a handled Escape only when it comes from an element with `data-slot` (every ui-sdk part has one). The Markdown editor marks every Escape as handled, so do not widen that rule.
+- Popups are full width inside, so focus rings on options are inset.
+- Test keys with `pressKey()` (`cypress/support/keyboard.ts`); Cypress's own key events are synthetic. A ui-sdk list ignores keys for about 20 ms after opening, so wait briefly first.
+- The full Cypress suite takes about 2 minutes as four parallel `cypress run --spec` processes, against about 5.5 in one.
+- Compare `pnpm build` output before and after. Public entry JavaScript after Phase 2: 211.8 kB gzip; admin chunk: 347.8 kB.
 
 ## Fixed contracts
 

@@ -205,6 +205,13 @@ Implemented 2026-12-03; ADR-029; migration `0017_series.sql`. Code: `packages/sh
 ### Planned Features (specs pending implementation)
 Specified in [`docs/product/specs/`](specs/README.md); each spec is the detailed source until its feature ships, when the requirement moves to its permanent section above with an implementation date. Amendments to existing requirements (FR-002, FR-023, FR-025, FR-046, FR-048) are listed in each spec's "Doc integration" section and are applied with the code.
 
+#### Shared UI Components and Design Pass
+Specs: [11](specs/11-menu-rollout.md), [12](specs/12-switch-and-tooltip.md), [13](specs/13-public-design-pass.md), [14](specs/14-admin-design-pass.md); ADR-035.
+- FR-135: The series picker and the Markdown editor's heading menu work fully from the keyboard, return focus sensibly and use the shared menu. **[Planned]**
+- FR-136: Icon-only admin buttons show their name on hover and keyboard focus, the publish switch is a shared component, and a lint check rejects hand-written popup roles. **[Planned]**
+- FR-137: The public hub gets an approved visual redesign within the Betel style, with readable contrast and quiet popup motion. **[Planned]**
+- FR-138: The admin Content page and its forms get an approved visual redesign, with states and content types in Romanian. **[Planned]**
+
 #### PWA, Install Invite & Push Notifications
 Spec: [01-pwa.md](specs/01-pwa.md); ADR-019, ADR-020.
 - FR-050: The public hub must be a complete installable PWA on Android and iOS: manifest with `id`, `scope`, `lang`, screenshots, `any` + `maskable` icons and an Apple touch icon; iOS splash screens (light/dark) and home-screen metas; safe-area aware layout. **[Planned]**
