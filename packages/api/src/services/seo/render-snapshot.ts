@@ -251,7 +251,8 @@ function renderItem(item: FeedItem, level: 2 | 3, ctx: RenderContext, opts: Tile
       if (!videoId) return ''
       const series = itemSeries(item, ctx)
       const collar = mediaCollar(series, labelSite(item, ctx), opts.back)
-      const player = `<p class="font-content text-sm"><a${opts.back ? ' tabindex="-1"' : ''} href="https://www.youtube.com/watch?v=${escapeHtml(videoId)}">${escapeHtml(title ?? 'YouTube')}</a></p>`
+      // The player's own box, so nothing moves when the app puts the iframe in it (FR-137).
+      const player = `<div class="relative w-full aspect-video bg-(--surface)"><p class="font-content text-sm p-4"><a${opts.back ? ' tabindex="-1"' : ''} href="https://www.youtube.com/watch?v=${escapeHtml(videoId)}">${escapeHtml(title ?? 'YouTube')}</a></p></div>`
       return `<article data-item-id="${id}" data-tile="text">`
         + (title ? `<${h} class="betel-title-bold text-xl leading-tight mb-3">${escapeHtml(shownTitle(title, series))}</${h}>` : '')
         + `<div${collar ? ' class="theme-card betel-media-frame"' : ''}>${player}${collar}</div>`

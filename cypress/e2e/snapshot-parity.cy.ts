@@ -56,6 +56,8 @@ function looks(root: ParentNode) {
     cards: Array.from(root.querySelectorAll<HTMLElement>('article[data-item-id]')).map(a =>
       `${a.dataset.itemId}: ${classes(a)} | ${classes(a.querySelector('h2, h3'))} | ${a.style.getPropertyValue('--accent-ink-light')}`),
     headings: Array.from(root.querySelectorAll('section h2')).map(classes),
+    // The snapshot has no iframe, but keeps the player's space.
+    players: Array.from(root.querySelectorAll('article[data-tile="text"] .aspect-video')).map(classes),
     blocks: Array.from(root.querySelectorAll('main .space-y-8 > div')).map(classes),
   }
 }
@@ -72,6 +74,7 @@ function compare(path: string, siteSlug: string | null) {
     // The app reads the page's accent from <html>; the snapshot puts it on the card itself.
     const pageShade = (l: ReturnType<typeof looks>) => ({ ...l, cards: l.cards.map(c => siteSlug ? c.replace(' accent-scope', '').replace(/\| #?\w*$/, '|') : c) })
     const snapshotLooks = pageShade(looks(parsed))
+    expect(snapshotLooks.players).to.have.length(1)
     expect(snapshotGroups.headings).to.deep.equal(['Grupuri · 2', 'Evenimente · 4'])
     expect(snapshotGroups.slots).to.deep.equal(['p-ev-1=1', 'p-ev-2=next-1', 'p-ev-3=0', 'p-ev-4=next-2'])
 
