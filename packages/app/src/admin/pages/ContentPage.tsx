@@ -386,7 +386,7 @@ export default function ContentPage() {
   }
 
   return (
-    <div className="p-6">
+    <div className="px-4 py-6 sm:p-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold">Conținut</h1>
         <div className="flex gap-2 flex-wrap">
@@ -466,8 +466,8 @@ export default function ContentPage() {
           </div>
         </SortableContext>
         <DragOverlay>
-          {activeGroup && <GroupBlockOverlay title={activeGroup.title} />}
-          {activeItem  && <ContentRowOverlay item={activeItem} />}
+          {activeGroup && <GroupBlockOverlay entry={activeGroup} availableSites={availableSites} />}
+          {activeItem  && <ContentRowOverlay item={activeItem} availableSites={availableSites} />}
         </DragOverlay>
       </DndContext>
 

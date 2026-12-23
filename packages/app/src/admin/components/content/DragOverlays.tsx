@@ -1,29 +1,33 @@
-import { GripVertical } from 'lucide-react'
-import type { ContentItem } from '../../api/client'
-import { stateLabel } from '../../labels'
+import { ChevronRight, GripVertical } from 'lucide-react'
+import type { ContentItem, Site } from '../../api/client'
 import ContentTypeIcon from './ContentTypeIcon'
-import { stateColor } from './list-model'
+import { GroupMeta, ItemMeta } from './RowMeta'
+import { GROUP_TITLE, ROW_BUTTON, rowName, type GroupEntry } from './list-model'
 
-/** What follows the pointer while an item or a group is dragged. */
+/** What follows the pointer while an item or a group is dragged: the row without its controls. */
 
-export function ContentRowOverlay({ item }: { item: ContentItem }) {
+const Handle = () => <span className={`[grid-area:handle] ${ROW_BUTTON}`}><GripVertical size={16} /></span>
+
+export function ContentRowOverlay({ item, availableSites }: { item: ContentItem; availableSites: Site[] }) {
   return (
-    <li className="flex items-center gap-4 theme-selected px-4 py-3 opacity-90 list-none">
-      <span className="shrink-0 text-(--muted) p-1"><GripVertical size={16} /></span>
+    <div className="admin-row theme-selected opacity-95" data-state={item.state} data-testid="drag-preview">
+      <Handle />
       <ContentTypeIcon type={item.type} />
-      <span className="flex-1 text-sm font-content truncate">{(item.data as any).title ?? (item.data as any).name ?? (item.data as any).url ?? item.id}</span>
-      <span className={`text-xs font-content uppercase tracking-widest shrink-0 ${stateColor(item.state)}`}>{stateLabel(item.state)}</span>
-    </li>
+      <span className="admin-row-name font-content text-[0.9375rem] leading-snug">
+        <span className="line-clamp-2 sm:line-clamp-1 wrap-anywhere">{rowName(item)}</span>
+      </span>
+      <ItemMeta item={item} availableSites={availableSites} />
+    </div>
   )
 }
 
-export function GroupBlockOverlay({ title }: { title: string }) {
+export function GroupBlockOverlay({ entry, availableSites }: { entry: GroupEntry; availableSites: Site[] }) {
   return (
-    <div className="theme-selected opacity-90">
-      <div className="flex items-center gap-2 px-3 py-2">
-        <span className="text-(--muted) p-1"><GripVertical size={16} /></span>
-        <span className="text-xs tracking-widest uppercase font-content font-bold">{title}</span>
-      </div>
+    <div className="admin-row theme-selected opacity-95" data-testid="drag-preview">
+      <Handle />
+      <span className={`[grid-area:icon] ${ROW_BUTTON}`}><ChevronRight size={16} /></span>
+      <span className={`admin-row-name ${GROUP_TITLE}`}><span className="wrap-anywhere">{entry.title}</span></span>
+      <GroupMeta id={`${entry.id}-preview`} items={entry.items} sites={entry.sites} availableSites={availableSites} />
     </div>
   )
 }

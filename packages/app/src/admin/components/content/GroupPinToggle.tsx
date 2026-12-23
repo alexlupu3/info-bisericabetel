@@ -3,6 +3,7 @@ import { Pin } from 'lucide-react'
 import { Tooltip } from '../../../ui/Tooltip'
 import { api, type ContentItem } from '../../api/client'
 import { useToast } from '../../context/ToastContext'
+import { ROW_BUTTON } from './list-model'
 
 const QUERY_KEY = ['admin-content']
 
@@ -37,22 +38,19 @@ export default function GroupPinToggle({ item }: { item: ContentItem }) {
   })
 
   return (
-    <div className="flex items-center gap-2 shrink-0">
-      {/* Icon only: an outline pin, filled once pinned. The name stays constant for screen
-          readers; aria-pressed says whether it is on. */}
-      <Tooltip label="Apare primul în previzualizarea grupului pe telefon">
-        <button
-          type="button"
-          aria-pressed={pinned}
-          aria-label="Fixează pe mobil"
-          data-testid={`pin-toggle-${item.id}`}
-          onClick={() => mutation.mutate(!pinned)}
-          className={`inline-flex items-center justify-center w-7 h-7 transition-colors
-            ${pinned ? 'text-(--accent)' : 'text-(--muted) hover:text-(--text)'}`}
-        >
-          <Pin size={15} aria-hidden="true" fill={pinned ? 'currentColor' : 'none'} />
-        </button>
-      </Tooltip>
-    </div>
+    // Icon only: an outline pin, filled once pinned. The name stays constant for screen
+    // readers; aria-pressed says whether it is on.
+    <Tooltip label="Apare primul în previzualizarea grupului pe telefon">
+      <button
+        type="button"
+        aria-pressed={pinned}
+        aria-label="Fixează pe mobil"
+        data-testid={`pin-toggle-${item.id}`}
+        onClick={() => mutation.mutate(!pinned)}
+        className={ROW_BUTTON}
+      >
+        <Pin size={16} aria-hidden="true" fill={pinned ? 'currentColor' : 'none'} className={pinned ? 'text-(--accent)' : undefined} />
+      </button>
+    </Tooltip>
   )
 }

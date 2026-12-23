@@ -121,10 +121,11 @@ describe('Content rows say their type and sites as text', () => {
     it(`at ${name} width`, () => {
       cy.viewport(width, 800)
       byId('content-row-a').contains('.sr-only', 'Text').should('not.have.css', 'display', 'none')
-      byId('content-row-a').contains('.sr-only', 'Locații: Nord, Sud').should('not.have.css', 'display', 'none')
       spokenText('content-row-a').should('contain', 'Text').and('contain', 'Locații: Nord, Sud')
       spokenText('content-row-b').should('contain', 'Poster').and('contain', 'Exclusiv Sud')
       spokenText('group-block-g').should('contain', 'Locație: Nord')
+      // Site names are visible now: they are said once, not again in a hidden copy.
+      spokenText('content-row-a').then(text => expect(text!.split('Nord')).to.have.length(2))
     })
   }
 })

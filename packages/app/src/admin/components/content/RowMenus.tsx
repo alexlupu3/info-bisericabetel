@@ -1,11 +1,10 @@
 import { useRef } from 'react'
-import { Settings } from 'lucide-react'
+import { EllipsisVertical } from 'lucide-react'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../../ui/Menu'
 import { Tooltip } from '../../../ui/Tooltip'
+import { ROW_BUTTON } from './list-model'
 
 /** Row menus of the Content page. Each trigger is named for its row (FR-133). */
-
-const TRIGGER_CLASS = 'shrink-0 text-(--muted) hover:text-(--text) transition-colors p-1'
 
 /**
  * Runs a menu action with focus already back on the menu button. The item that had focus is
@@ -34,8 +33,8 @@ export function ItemMenu({ itemId, title, itemState, onEdit, onDelete, onPublish
   return (
     <Menu>
       <Tooltip label={`Opțiuni: ${title}`}>
-        <MenuTrigger ref={trigger} data-testid={`item-menu-trigger-${itemId}`} aria-label={`Opțiuni: ${title}`} className={TRIGGER_CLASS}>
-          <Settings size={14} aria-hidden="true" />
+        <MenuTrigger ref={trigger} data-testid={`item-menu-trigger-${itemId}`} aria-label={`Opțiuni: ${title}`} className={ROW_BUTTON}>
+          <EllipsisVertical size={18} aria-hidden="true" />
         </MenuTrigger>
       </Tooltip>
       <MenuContent>
@@ -62,8 +61,8 @@ export function GroupMenu({ groupId, title, onEdit, onDelete }: {
   return (
     <Menu>
       <Tooltip label={`Opțiuni grup: ${title}`}>
-        <MenuTrigger ref={trigger} data-testid={`group-menu-trigger-${groupId}`} aria-label={`Opțiuni grup: ${title}`} className={TRIGGER_CLASS}>
-          <Settings size={14} aria-hidden="true" />
+        <MenuTrigger ref={trigger} data-testid={`group-menu-trigger-${groupId}`} aria-label={`Opțiuni grup: ${title}`} className={ROW_BUTTON}>
+          <EllipsisVertical size={18} aria-hidden="true" />
         </MenuTrigger>
       </Tooltip>
       <MenuContent>

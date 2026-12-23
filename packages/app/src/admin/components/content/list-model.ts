@@ -142,6 +142,11 @@ export function rowName(item: { id: string; type: string; data: Record<string, u
     ?? (text ? (text.length > 60 ? `${text.slice(0, 60)}…` : text) : null) ?? item.id
 }
 
+/** An icon button on a row or group header: at least 40 px on phones and touch screens. */
+export const ROW_BUTTON = 'admin-row-button inline-flex items-center justify-center shrink-0 size-10 sm:size-8 pointer-coarse:size-10 text-(--muted) hover:text-(--text) transition-colors'
+
+export const GROUP_TITLE = 'font-bold text-base leading-snug'
+
 /** Text colour of an item's state. */
 export function stateColor(state: string): string {
   return state === 'published' ? 'text-(--success)'

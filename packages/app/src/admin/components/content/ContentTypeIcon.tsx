@@ -13,7 +13,7 @@ export default function ContentTypeIcon({ type }: { type: string }) {
   const Icon = ICONS[type] ?? SquareAsterisk
   const label = typeLabel(type)
   return (
-    <span className="relative w-8 shrink-0 flex items-center text-(--muted)">
+    <span className="relative [grid-area:icon] flex items-center justify-center text-(--muted)">
       <span title={label} aria-hidden="true"><Icon size={16} /></span>
       <span className="sr-only">{label}</span>
     </span>

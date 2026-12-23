@@ -6,8 +6,8 @@ import type { ContentItem, Site } from '../../api/client'
 import { Tooltip } from '../../../ui/Tooltip'
 import ContentRow from './ContentRow'
 import { GroupMenu } from './RowMenus'
-import SiteCircles from './SiteCircles'
-import type { GroupEntry } from './list-model'
+import { GroupMeta } from './RowMeta'
+import { GROUP_TITLE, ROW_BUTTON, type GroupEntry } from './list-model'
 
 /** A group on the Content page: its header and, when open, its sortable items. */
 export default function GroupBlock({ entry, availableSites, isCollapsed, onToggleCollapse, highlightedId, onEdit, onEditGroup, onPublish, onArchive, onDelete, onDuplicate, onTogglePublish, onDeleteGroup, onAddContent, onSortChronological }: {
@@ -47,10 +47,10 @@ export default function GroupBlock({ entry, availableSites, isCollapsed, onToggl
          className={`transition-colors ${isOver ? 'theme-selected' : 'theme-card'}`}
          data-testid={`group-block-${entry.id}`}
          data-highlight={highlightedId === entry.id ? 'true' : undefined}>
-      <div className="flex items-center gap-2 px-3 py-2 theme-divider">
+      <div className="admin-row">
         <Tooltip label="Reordonează grup">
           <button ref={setActivatorNodeRef} {...listeners} {...attributes}
-            className="shrink-0 cursor-grab active:cursor-grabbing text-(--muted) hover:text-(--text) transition-colors p-1"
+            className={`[grid-area:handle] cursor-grab active:cursor-grabbing ${ROW_BUTTON}`}
             aria-label="Reordonează grup">
             <GripVertical size={16} />
           </button>
@@ -60,37 +60,43 @@ export default function GroupBlock({ entry, availableSites, isCollapsed, onToggl
             onClick={onToggleCollapse}
             data-testid={`collapse-toggle-${entry.id}`}
             aria-label={isCollapsed ? 'Extinde grup' : 'Restrânge grup'}
-            className="shrink-0 text-(--muted) hover:text-(--text) transition-colors p-1 text-xs leading-none">
-            {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+            className={`[grid-area:icon] ${ROW_BUTTON}`}>
+            {isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
           </button>
         </Tooltip>
         <button
           onClick={onEditGroup}
           data-testid={`group-name-${entry.id}`}
-          className="flex-1 text-xs tracking-widest uppercase font-content font-bold text-left hover:text-(--accent) transition-colors cursor-pointer"
-        >{entry.title}</button>
-        <SiteCircles sites={entry.sites} exclusiveSite={null} availableSites={availableSites} />
-        <Tooltip label="Sortează cronologic">
-          <button
-            onClick={onSortChronological}
-            data-testid={`group-sort-chronological-${entry.id}`}
-            className="text-(--muted) hover:text-(--text) transition-colors p-1"
-            aria-label="Sortează cronologic"
-          >
-            <ArrowUpDown size={14} />
-          </button>
-        </Tooltip>
-        <Tooltip label="Adaugă conținut în grup">
-          <button
-            onClick={onAddContent}
-            data-testid={`group-add-content-${entry.id}`}
-            className="text-(--muted) hover:text-(--text) transition-colors p-1"
-            aria-label="Adaugă conținut în grup"
-          >
-            <Plus size={14} />
-          </button>
-        </Tooltip>
-        <GroupMenu groupId={entry.id} title={entry.title} onEdit={onEditGroup} onDelete={onDeleteGroup} />
+          className={`admin-row-name ${GROUP_TITLE} hover:text-(--accent) transition-colors`}
+        >
+          <span className="wrap-anywhere">{entry.title}</span>
+        </button>
+        <GroupMeta id={entry.id} items={entry.items} sites={entry.sites} availableSites={availableSites} />
+        <div className="admin-row-actions">
+          <Tooltip label="Sortează cronologic">
+            <button
+              onClick={onSortChronological}
+              data-testid={`group-sort-chronological-${entry.id}`}
+              className={ROW_BUTTON}
+              aria-label="Sortează cronologic"
+            >
+              <ArrowUpDown size={16} />
+            </button>
+          </Tooltip>
+          <Tooltip label="Adaugă conținut în grup">
+            <button
+              onClick={onAddContent}
+              data-testid={`group-add-content-${entry.id}`}
+              className={ROW_BUTTON}
+              aria-label="Adaugă conținut în grup"
+            >
+              <Plus size={16} />
+            </button>
+          </Tooltip>
+        </div>
+        <div className="[grid-area:menu]">
+          <GroupMenu groupId={entry.id} title={entry.title} onEdit={onEditGroup} onDelete={onDeleteGroup} />
+        </div>
       </div>
 
       {!isCollapsed && (
