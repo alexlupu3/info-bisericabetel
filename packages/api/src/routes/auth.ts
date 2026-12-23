@@ -1,13 +1,24 @@
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import bcrypt from 'bcryptjs'
 import { eq } from 'drizzle-orm'
+import { PASSWORD_ERRORS, passwordProblem } from '@betel/shared'
 import { db } from '../db/client.js'
 import { users } from '../db/schema.js'
 import { ACCESS_TOKEN_TTL, REFRESH_COOKIE, REFRESH_COOKIE_PATH } from '../services/admin-session-policy.js'
 import {
   createSession, purgeExpiredSessions, refreshSession, revokeSession, revokeUserSessions,
 } from '../services/admin-sessions.js'
+import { AttemptLimiter } from '../services/attempt-limiter.js'
+import { sendTooManyRequests } from '../services/request-limits.js'
 import { publicBaseUrl } from '../services/public-url.js'
+
+// Wrong passwords for one account from one visitor (FR-149.3). Keyed by both, so a stranger
+// elsewhere cannot lock an admin out.
+const failedLogins = new AttemptLimiter({ max: 5, windowMs: 15 * 60 * 1000 })
+
+// Compared when the email is unknown, so the answer takes as long as for a wrong password
+// (FR-149.4). Hash of a discarded random value, at the cost used for real passwords.
+const DUMMY_HASH = '$2b$12$UH18p4iP5s0nzsv7sYrFIeIfFxbes.4fLH6LzLO1HpTd17FT4kZDS'
 
 interface LoginBody {
   email: string
@@ -37,22 +48,25 @@ export async function authRoutes(app: FastifyInstance) {
     reply.clearCookie(REFRESH_COOKIE, { path: REFRESH_COOKIE_PATH })
   }
 
-  app.post<{ Body: LoginBody }>('/auth/login', async (req, reply) => {
-    const { email, password } = req.body
+  app.post<{ Body: LoginBody }>('/auth/login', {
+    config: { rateLimit: { max: 30, timeWindow: '15 minutes' } },
+  }, async (req, reply) => {
+    const { email, password } = req.body ?? {}
 
-    if (!email || !password) {
+    if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
       return reply.code(400).send({ error: 'email and password are required' })
     }
 
-    const [user] = await db.select().from(users).where(eq(users.email, email))
-    if (!user) {
-      return reply.code(401).send({ error: 'Invalid credentials' })
-    }
+    const attemptKey = `${req.ip} ${email.trim().toLowerCase()}`
+    const retryAfter = failedLogins.take(attemptKey)
+    if (retryAfter > 0) return sendTooManyRequests(reply, retryAfter)
 
-    const valid = await bcrypt.compare(password, user.passwordHash)
-    if (!valid) {
+    const [user] = await db.select().from(users).where(eq(users.email, email))
+    const valid = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH)
+    if (!user || !valid) {
       return reply.code(401).send({ error: 'Invalid credentials' })
     }
+    failedLogins.clear(attemptKey)
 
     const token = signAccessToken(user)
     if (req.body.session !== false) {
@@ -75,14 +89,14 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.post<{ Body: { currentPassword: string; newPassword: string } }>(
     '/auth/change-password',
-    { preHandler: [app.authenticate] },
+    { preHandler: [app.authenticate], config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } },
     async (req, reply) => {
-      const { currentPassword, newPassword } = req.body
+      const { currentPassword, newPassword } = req.body ?? {}
       const userId = (req.user as { sub: string }).sub
 
-      if (!newPassword || newPassword.length < 8) {
-        return reply.code(400).send({ error: 'New password must be at least 8 characters' })
-      }
+      const problem = passwordProblem(newPassword)
+      if (problem) return reply.code(400).send({ error: `New ${PASSWORD_ERRORS[problem]}` })
+      if (typeof currentPassword !== 'string') return reply.code(400).send({ error: 'Current password is incorrect' })
 
       const [user] = await db.select().from(users).where(eq(users.id, userId))
       if (!user) return reply.code(404).send({ error: 'User not found' })

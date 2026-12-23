@@ -6,7 +6,6 @@ import jwt from '@fastify/jwt'
 import cookie from '@fastify/cookie'
 import multipart from '@fastify/multipart'
 import fastifyStatic from '@fastify/static'
-import rateLimit from '@fastify/rate-limit'
 import { sitesRoutes } from './routes/sites.js'
 import { contentRoutes } from './routes/content.js'
 import { authRoutes } from './routes/auth.js'
@@ -40,6 +39,7 @@ import { initPublicBaseUrl } from './services/public-url.js'
 import { loadTemplate } from './services/seo/template.js'
 import { seoCache } from './services/seo/cache.js'
 import { registerCompression } from './services/compression.js'
+import { registerRequestLimits, trustProxyHops } from './services/request-limits.js'
 import { staticCacheControl } from './services/static-cache.js'
 import { fillInCoverInfo } from './services/cover-image.js'
 import { runMigrations } from './db/migrate.js'
@@ -67,14 +67,14 @@ async function start() {
   await runMigrations()
   await fillInCoverInfo().catch(err => console.error('series cover fill-in failed', err))
 
-  const app = Fastify({ logger: true })
+  const app = Fastify({ logger: true, trustProxy: trustProxyHops() })
 
   registerCompression(app)
   await app.register(cors, { origin: true })
   await app.register(jwt, { secret: JWT_SECRET! })
   await app.register(cookie)
   await app.register(multipart)
-  await app.register(rateLimit, { global: false })
+  await registerRequestLimits(app)
 
   // Serve uploaded media files at /uploads/ — also decorates reply.sendFile()
   await app.register(fastifyStatic, {

@@ -53,6 +53,7 @@ services:
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
+      TRUST_PROXY_HOPS: 0   # nothing sits in front of the local stack
       PORT: 80
       DATABASE_URL: postgresql://betel:${DB_PASSWORD}@db:5432/info_bisericabetel
       JWT_SECRET: ${STAGING_JWT_SECRET:-${JWT_SECRET:?Set JWT_SECRET in .env}}
