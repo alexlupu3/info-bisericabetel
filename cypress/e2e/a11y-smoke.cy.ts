@@ -74,8 +74,6 @@ describe('Site accents stay readable (ADR-033)', () => {
       expect(html.getPropertyValue('--accent-ring').trim(), 'focus ring').to.eq(html.getPropertyValue('--accent-ink').trim())
       const hairline = $name[0].ownerDocument.querySelector('[data-testid="content-empty"] > span')!
       expect(hex(getComputedStyle(hairline).backgroundColor), 'hairline').to.eq(ink)
-      const switcher = $name[0].ownerDocument.querySelector('[data-testid="site-switcher-trigger"] span')!
-      expect(hex(getComputedStyle(switcher).color), 'switcher').to.eq(ink)
     })
   })
 

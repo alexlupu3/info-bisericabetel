@@ -2,16 +2,22 @@ import type { Site } from '@betel/shared'
 import { useLanguage } from '../context/LanguageContext'
 import { useTheme } from '../hooks/useTheme'
 import { UI_DEFAULTS, UI_KEYS } from '../i18n/keys'
+import { seoNames } from '../initial-data'
 import LanguageSwitcher from './LanguageSwitcher'
 import SiteAddressList from './SiteAddressList'
 
+/** Site addresses, the church's website, copyright and display controls. Mirrored by renderFooter() in render-snapshot.ts. */
 export default function PublicFooter({ sites }: { sites: Site[] }) {
   const { t } = useLanguage()
   const { theme, toggle } = useTheme()
+  const website = seoNames().orgWebsite ?? 'https://bisericabetel.com'
   return (
     <footer className="theme-divider">
       <div className="max-w-4xl mx-auto w-full px-5 py-6">
         <SiteAddressList sites={sites} />
+        <a href={website} target="_blank" rel="noopener noreferrer" className="betel-website-link text-sm" data-testid="footer-website-link">
+          {website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
+        </a>
         <div className="flex items-center justify-between gap-4 min-h-11">
           <p className="text-balance text-[11px] tracking-wider uppercase text-(--muted) font-content">
             {`© ${new Date().getFullYear()} ${t(UI_KEYS.FOOTER_COPYRIGHT, UI_DEFAULTS[UI_KEYS.FOOTER_COPYRIGHT])}`}

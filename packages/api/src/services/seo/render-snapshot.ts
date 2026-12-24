@@ -324,6 +324,7 @@ function renderFeed(ctx: RenderContext): string {
 function renderHero(model: PageModel, nav: string): string {
   const site = model.kind === 'site' || model.kind === 'item' ? model.site : null
   const title = heroTitle(site?.name ?? null)
+  const lead = model.kind === 'hub' || model.kind === 'site'
   return `<header><div class="max-w-4xl mx-auto w-full px-5 pt-4 sm:pt-6 pb-6 sm:pb-8">`
     + `<div class="flex items-center justify-between gap-5 min-h-12">`
     + `<img src="/icons/favicon-dark.svg" alt="" width="44" height="44" class="shrink-0 betel-logo betel-logo-bar">`
@@ -331,16 +332,15 @@ function renderHero(model: PageModel, nav: string): string {
     + `<div class="betel-masthead mt-8 sm:mt-12"><h1 class="betel-hero-title" style="--title-ems:${title.ems}"><span class="betel-title-bold">${escapeHtml(title.bold)}</span>${site
       ? `<span class="betel-title-condensed accent-scope text-(--accent-ink)" style="${escapeHtml(accentShadeStyle(site.accent))}">${escapeHtml(title.light)}</span>`
       : `<span class="betel-title-condensed">${escapeHtml(title.light)}</span>`}</h1></div>`
-    + `<p class="mt-4 sm:mt-5 font-content text-sm sm:text-base text-(--muted) leading-relaxed">${escapeHtml(UI_DEFAULTS['hero.subtitle'])}</p>`
-    + websiteLink(model, 'text-sm')
+    + `<p class="${lead ? 'betel-hero-lead mt-5 sm:mt-7' : 'mt-4 sm:mt-5 font-content text-sm sm:text-base text-(--muted) leading-relaxed'}">${escapeHtml(UI_DEFAULTS['hero.subtitle'])}</p>`
     + `</div></header>`
 }
 
-/** The church's website under the hero subtitle and in the brand sign-off. */
-function websiteLink(model: PageModel, size: string): string {
+/** The church's website, in the footer. */
+function websiteLink(model: PageModel): string {
   const website = safeUrl(model.config.orgWebsite)
   return website
-    ? `<a href="${escapeHtml(website)}" class="betel-website-link mt-1 ${size}">${escapeHtml(website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`
+    ? `<a href="${escapeHtml(website)}" class="betel-website-link text-sm">${escapeHtml(website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`
     : ''
 }
 
@@ -350,12 +350,12 @@ function renderBrandSignoff(model: PageModel): string {
     + `<img src="/icons/favicon-dark.svg" alt="" width="40" height="40" class="mb-3 betel-logo betel-logo-sm">`
     + `<p class="text-2xl leading-none"><span class="betel-title-bold">BISERICA</span><span class="betel-title-condensed">BETEL</span></p>`
     + `<p class="mt-2 font-content text-xs text-(--muted) leading-relaxed">${escapeHtml(UI_DEFAULTS['hero.subtitle'])}</p>`
-    + websiteLink(model, 'text-xs')
     + `</div></div>`
 }
 
 const BACK_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-const CHEVRON_ICON = '<svg class="w-3.5 h-3.5 shrink-0 text-(--muted)" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+const PIN_ICON = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.25"/></svg>'
+const CHEVRON_ICON = '<svg class="w-3 h-3 shrink-0" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
 /** Mirror of the pages' BackLink. */
 function backLink(href: string, label: string, testId = ''): string {
@@ -370,7 +370,7 @@ function renderSeriesNav(): string {
 
 /**
  * Navigation in the hero's top bar. Hub and site pages: the site switcher as a <details>, whose
- * summary is the SPA's trigger block (same size, so nothing moves when the app takes over) and
+ * summary is the SPA's trigger (same size, so nothing moves when the app takes over) and
  * whose list links every site. Item and not-found pages: a way back to the hub (the item's site
  * when it has one).
  */
@@ -381,9 +381,7 @@ function renderHeroNav(model: PageModel): string {
   const current = model.kind === 'site' ? model.site : null
   const link = (href: string, name: string) =>
     `<li><a href="${escapeHtml(href)}" class="block px-4 py-2 text-xs tracking-widest uppercase text-(--muted)">${escapeHtml(name)}</a></li>`
-  return `<details class="relative"><summary class="betel-switcher">${current
-    ? `<span class="min-w-0 accent-scope text-(--accent-ink)" style="${escapeHtml(accentShadeStyle(current.accent))}">${escapeHtml(current.name)}</span>`
-    : `<span class="min-w-0">${escapeHtml(UI_DEFAULTS['sites.all'])}</span>`}${CHEVRON_ICON}</summary>`
+  return `<details class="relative"><summary class="betel-switcher">${PIN_ICON}<span class="min-w-0">${escapeHtml(current?.name ?? UI_DEFAULTS['sites.all'])}</span>${CHEVRON_ICON}</summary>`
     + `<ul class="theme-overlay absolute right-0 z-10 mt-1 py-1 min-w-44">${link('/', UI_DEFAULTS['sites.all'])}${model.sites.map(s => link(`/${s.slug}`, s.name)).join('')}</ul></details>`
 }
 
@@ -408,6 +406,7 @@ function renderFooter(model: PageModel, footerSites: PublicSite[]): string {
     + (footerSites.length > 0
       ? `<ul class="mb-4 space-y-2 text-[11px] tracking-wider uppercase text-(--muted) font-content">${footerSites.map(renderSiteAddress).join('')}</ul>`
       : '')
+    + websiteLink(model)
     + `<div class="flex items-center min-h-11"><p class="text-balance text-[11px] tracking-wider uppercase text-(--muted) font-content">© ${year} ${escapeHtml(UI_DEFAULTS['footer.copyright'])}</p></div>`
     + `</div></footer>`
 }

@@ -2,17 +2,16 @@ import type { CSSProperties, ReactNode } from 'react'
 import { heroTitle, type Site } from '@betel/shared'
 import { useLanguage } from '../context/LanguageContext'
 import { UI_DEFAULTS, UI_KEYS } from '../i18n/keys'
-import { seoNames } from '../initial-data'
 
 /**
  * Hero of the hub and item pages: a top bar (logo, then the page's navigation on the right) over
- * the masthead, whose title is the page's only <h1> (FR-072) and always one line. Mirrored by
- * renderHero() in packages/api/src/services/seo/render-snapshot.ts.
+ * the masthead, whose title is the page's only <h1> (FR-072) and always one line. With `lead`
+ * (the hub), the line that says what the hub is for is a large subtitle; on item pages it stays
+ * small, so the item comes first. Mirrored by renderHero() in packages/api/src/services/seo/render-snapshot.ts.
  */
-export default function PublicHero({ site, nav }: { site: Site | null; nav: ReactNode }) {
+export default function PublicHero({ site, nav, lead = false }: { site: Site | null; nav: ReactNode; lead?: boolean }) {
   const { t } = useLanguage()
   const title = heroTitle(site?.name ?? null)
-  const website = seoNames().orgWebsite ?? 'https://bisericabetel.com'
 
   return (
     <header>
@@ -33,18 +32,12 @@ export default function PublicHero({ site, nav }: { site: Site | null; nav: Reac
             </span>
           </h1>
         </div>
-        <p className="mt-4 sm:mt-5 font-content text-sm sm:text-base text-(--muted) leading-relaxed" data-testid="hero-subtitle">
+        <p
+          className={lead ? 'betel-hero-lead mt-5 sm:mt-7' : 'mt-4 sm:mt-5 font-content text-sm sm:text-base text-(--muted) leading-relaxed'}
+          data-testid="hero-subtitle"
+        >
           {t(UI_KEYS.HERO_SUBTITLE, UI_DEFAULTS[UI_KEYS.HERO_SUBTITLE])}
         </p>
-        <a
-          href={website}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="betel-website-link mt-1 text-sm"
-          data-testid="hero-website-link"
-        >
-          {website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
-        </a>
       </div>
     </header>
   )

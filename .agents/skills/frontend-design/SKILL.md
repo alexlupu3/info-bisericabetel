@@ -175,9 +175,10 @@ A series can set the page's background and text per mode, so anything on `/serie
 
 ### Public hub layout (chosen 2026-12-23)
 
-The product owner picked: "A. Masthead, but the switcher from B; the title needs to stay on a single line, because it is the brand". The server snapshot prints the same classes.
+The product owner picked: "A. Masthead, but the switcher from B; the title needs to stay on a single line, because it is the brand". The server snapshot prints the same classes. On 2026-12-24 they replaced the switcher block with a discreet control, enlarged the subtitle and moved the website link to the footer.
 
-* Top bar: 44px logo left, the page's navigation right. `.betel-switcher` is a solid surface block, at least 48px high, Franie Bold 16px, site name in `--accent-ink`
+* Top bar: 44px logo left, the page's navigation right. `.betel-switcher` is plain text in the voice of the back link: pin, site name, chevron, Lato 12px uppercase in `--muted`, no surface or accent (the title carries the colour), 44px tap area
+* Subtitle `.betel-hero-lead` on the hub and site pages: Franie Light, 22 to 32px, `--text`; small and muted on item pages
 * Hero title `.betel-hero-title`: one line, `min(7rem, 16cqi, 100cqi / var(--title-ems))`; `--title-ems` comes from `heroTitle()` in `packages/shared/src/hero-title.ts`
 * Website link: full `--muted`, underlined at rest
 * Sizes (phone/wider): group and series-page section headings 30/36px in normal case, count at .6em muted; series name 36/60px

@@ -1,16 +1,14 @@
 import { useLanguage } from '../context/LanguageContext'
 import { UI_DEFAULTS, UI_KEYS } from '../i18n/keys'
-import { seoNames } from '../initial-data'
 
 /**
- * The brand block (logo, BISERICA BETEL, subtitle, website) as a sign-off above the footer, for
+ * The brand block (logo, BISERICA BETEL, subtitle) as a sign-off above the footer, for
  * pages that open straight on their own content instead of the hero (series pages). Not a
  * heading: the page's <h1> is its own title. Mirrored by renderBrandSignoff() in
  * packages/api/src/services/seo/render-snapshot.ts.
  */
 export default function BrandSignoff() {
   const { t } = useLanguage()
-  const website = seoNames().orgWebsite ?? 'https://bisericabetel.com'
   return (
     <div className="theme-divider" data-testid="brand-signoff">
       <div className="max-w-4xl mx-auto w-full px-5 pt-12 pb-6">
@@ -21,15 +19,6 @@ export default function BrandSignoff() {
         <p className="mt-2 font-content text-xs text-(--muted) leading-relaxed">
           {t(UI_KEYS.HERO_SUBTITLE, UI_DEFAULTS[UI_KEYS.HERO_SUBTITLE])}
         </p>
-        <a
-          href={website}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="betel-website-link mt-1 text-xs"
-          data-testid="brand-signoff-website"
-        >
-          {website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
-        </a>
       </div>
     </div>
   )

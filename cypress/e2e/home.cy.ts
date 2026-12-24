@@ -41,8 +41,10 @@ describe('Home page', () => {
       .and('contain', 'Rămâi la curent cu programul și activitățile bisericii Betel')
   })
 
-  it('renders the website link below the subtitle', () => {
-    cy.get('[data-testid="hero-website-link"]')
+  it('renders the website link in the footer, not in the hero', () => {
+    cy.get('header a[href*="bisericabetel.com"]').should('not.exist')
+    cy.get('footer [data-testid="footer-website-link"]')
+      .scrollIntoView()
       .should('be.visible')
       .and('have.attr', 'href', 'https://bisericabetel.com')
       .and('contain', 'bisericabetel.com')

@@ -34,7 +34,8 @@ export default function SiteSwitcher({ activeSite, onSelect }: Props) {
         aria-label={t(UI_KEYS.SITES_SELECT_LABEL, UI_DEFAULTS[UI_KEYS.SITES_SELECT_LABEL])}
         className="betel-switcher group"
       >
-        <SelectValue className={value === ALL ? 'min-w-0' : 'min-w-0 text-(--accent-ink)'} />
+        <PinIcon />
+        <SelectValue className="min-w-0" />
         <ChevronDown />
       </SelectTrigger>
       <SelectContent align="end">
@@ -60,10 +61,26 @@ function SiteDot({ accent }: { accent: string | null }) {
   )
 }
 
+function PinIcon() {
+  return (
+    <svg
+      className="w-3.5 h-3.5 shrink-0"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      aria-hidden="true"
+    >
+      <path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z" strokeLinejoin="round" />
+      <circle cx="12" cy="9.5" r="2.25" />
+    </svg>
+  )
+}
+
 function ChevronDown() {
   return (
     <svg
-      className="w-3.5 h-3.5 shrink-0 text-(--muted) transition-transform duration-150 group-data-open:rotate-180"
+      className="w-3 h-3 shrink-0 transition-transform duration-150 group-data-open:rotate-180"
       viewBox="0 0 12 12"
       fill="none"
       stroke="currentColor"

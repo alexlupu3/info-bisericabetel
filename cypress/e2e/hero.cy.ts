@@ -1,6 +1,6 @@
 /**
- * Public hero (FR-137): the one-line brand title, the site switcher block and the contrast of the
- * website link.
+ * Public hero (FR-137): the one-line brand title, the quiet site switcher, the large
+ * subtitle and the contrast of the website link.
  */
 import { contrastRatio } from '../../packages/shared/src/accent'
 import { LANGUAGES_FIXTURE, SITES_FIXTURE, stubPublicBasics } from '../support/helpers/public'
@@ -69,7 +69,7 @@ describe('Public hero', () => {
   for (const theme of ['light', 'dark'] as const) {
     it(`the subtitle and website link clear 4.5:1 in ${theme} mode`, () => {
       visit('/', theme)
-      for (const id of ['hero-subtitle', 'hero-website-link']) {
+      for (const id of ['hero-subtitle', 'footer-website-link']) {
         cy.get(`[data-testid="${id}"]`).should($el => {
           const style = getComputedStyle($el[0])
           expect(style.opacity).to.eq('1')
@@ -98,7 +98,7 @@ describe('Public hero', () => {
     })
   }
 
-  it('the site switcher names the current site on a block at least 44 px tall', () => {
+  it('the site switcher names the current site in plain muted text, at least 44 px tall', () => {
     for (const width of [320, 1280]) {
       cy.viewport(width, 800)
       for (const [path, name] of [['/', 'Toate locațiile'], ['/centru', 'Centru'], ['/nord', LONG.name]]) {
@@ -108,7 +108,24 @@ describe('Public hero', () => {
           expect(box.height).to.be.at.least(44)
           expect(box.width).to.be.at.least(44)
           expect(box.right).to.be.at.most(width)
+          const style = getComputedStyle($el[0])
+          expect(style.backgroundColor, 'no block').to.eq('rgba(0, 0, 0, 0)')
+          expect(style.boxShadow, 'no shadow').to.eq('none')
+          const page = getComputedStyle($el[0].ownerDocument.body).backgroundColor
+          expect(contrastRatio(hex(style.color), hex(page))).to.be.at.least(4.5)
           expect($el[0].scrollWidth, 'name not cut off').to.be.at.most($el[0].clientWidth)
+        })
+      }
+    }
+  })
+
+  it('the subtitle is large on the hub and site pages', () => {
+    for (const [width, min] of [[320, 22], [1280, 32]]) {
+      cy.viewport(width, 800)
+      for (const path of ['/', '/centru']) {
+        visit(path)
+        cy.get('[data-testid="hero-subtitle"]').should($el => {
+          expect(parseFloat(getComputedStyle($el[0]).fontSize), `${path} at ${width}px`).to.be.at.least(min)
         })
       }
     }

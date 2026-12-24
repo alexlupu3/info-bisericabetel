@@ -44,7 +44,7 @@ export default function HomePage() {
   return (
     <div className="min-h-full flex flex-col">
       {/* ── Top bar (logo, site switcher) and masthead ─────────── */}
-      <PublicHero site={site} nav={<SiteSwitcher activeSite={activeSite} onSelect={selectSite} />} />
+      <PublicHero lead site={site} nav={<SiteSwitcher activeSite={activeSite} onSelect={selectSite} />} />
 
       {/* ── Content feed ─────────────────────────────────────── */}
       <main className="flex-1 pt-4 pb-12" aria-label={t(UI_KEYS.SEO_FEED_LABEL, UI_DEFAULTS[UI_KEYS.SEO_FEED_LABEL])} data-testid="content-feed">
