@@ -73,7 +73,7 @@ function compare(path: string, siteSlug: string | null) {
     const snapshotGroups = groupMarkup(parsed)
     const snapshotLooks = looks(parsed)
     expect(snapshotLooks.players).to.have.length(1)
-    expect(snapshotGroups.headings).to.deep.equal(['Grupuri · 2', 'Evenimente · 4'])
+    expect(snapshotGroups.headings).to.deep.equal(['Grupuri', 'Evenimente'])
     expect(snapshotGroups.slots).to.deep.equal(['p-ev-1=1', 'p-ev-2=next-1', 'p-ev-3=0', 'p-ev-4=next-2'])
 
     cy.visit(path)

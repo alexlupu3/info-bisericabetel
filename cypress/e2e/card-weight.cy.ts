@@ -27,18 +27,15 @@ describe('Feed hierarchy', () => {
   beforeEach(() => stubPublicBasics())
 
   for (const width of [375, 1280]) {
-    it(`a group heading is larger than its card titles, in normal case, with a quieter count, at ${width} px`, () => {
+    it(`a group heading is larger than its card titles, in normal case, without an item count, at ${width} px`, () => {
       cy.viewport(width, 800)
       visit('/')
       cy.get('section h2').should($h2 => {
-        expect($h2.text()).to.eq('Evenimente · 3')
+        expect($h2.text()).to.eq('Evenimente')
         expect(getComputedStyle($h2[0]).textTransform).to.eq('none')
         for (const title of Array.from($h2[0].closest('section')!.querySelectorAll('h3'))) {
           expect(size($h2) / parseFloat(getComputedStyle(title).fontSize)).to.be.at.least(1.25)
         }
-        const count = $h2.find('.betel-group-count')
-        expect(size(count)).to.be.lessThan(size($h2))
-        expect(getComputedStyle(count[0]).color).not.to.eq(getComputedStyle($h2[0]).color)
       })
     })
   }

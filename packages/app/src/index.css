@@ -844,16 +844,6 @@
    fanned and overlapping (pure CSS, so the first paint is already collapsed); swiping the top
    tile deals the next ones (useSectionPreview.ts, which mirrors the slot geometry in SLOTS). */
 
-  /* Heading count "· N" (FR-101), every viewport. */
-  .betel-group-count {
-    font-family: 'Franie-SLight', Arial, sans-serif;
-    font-size: 0.6em;
-    font-weight: 300;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-    color: var(--muted);
-  }
-
   /* Deck position "2 / 7", at the end of the heading row while collapsed. */
   .betel-deck-count {
     flex: none;

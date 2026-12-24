@@ -180,8 +180,8 @@ The product owner picked: "A. Masthead, but the switcher from B; the title needs
 * Top bar: 44px logo left, the page's navigation right. `.betel-switcher` is plain text in the voice of the back link: pin, site name, chevron, Lato 12px uppercase in `--muted`, no surface or accent (the title carries the colour), 44px tap area
 * Subtitle `.betel-hero-lead` on the hub and site pages: Franie Light, 22 to 32px, `--text`; small and muted on item pages
 * Hero title `.betel-hero-title`: one line, `min(7rem, 16cqi, 100cqi / var(--title-ems))`; `--title-ems` comes from `heroTitle()` in `packages/shared/src/hero-title.ts`
-* Website link: full `--muted`, underlined at rest
-* Sizes (phone/wider): group and series-page section headings 30/36px in normal case, count at .6em muted; series name 36/60px
+* Website link: in the footer, 14px, full `--muted`, underlined at rest
+* Sizes (phone/wider): group and series-page section headings 30/36px in normal case, without an item count; series name 36/60px
 * Footer: 11px text, 44px buttons
 * Never fade public text with opacity
 

@@ -263,7 +263,7 @@ function renderItem(item: FeedItem, level: 2 | 3, ctx: RenderContext, opts: Tile
 }
 
 /**
- * Mirror of GroupBlock.tsx in its initial (collapsed) state: heading count (FR-101), and for
+ * Mirror of GroupBlock.tsx in its initial (collapsed) state: the title alone (FR-101), and for
  * groups of 4+ that did not opt out the deck markup (data-preview / data-slot, every item as a
  * tile, the tiles lying under the back tile (data-under="next", data-depth="1|2" on the two whose edge shows), the back tile hidden from keyboard and screen readers with the pointer-only overlay),
  * the deck counter and the "Vezi toate · N" button (FR-096 – FR-102). The collapse itself is
@@ -290,7 +290,7 @@ function renderGroup(groupId: string, title: string, items: FeedItem[], preview:
   const showAll = UI_DEFAULTS['section.showAll'].replaceAll('{count}', String(count))
   return `<section aria-labelledby="${escapeHtml(ids.heading)}" id="${escapeHtml(groupSlug(title))}"${collapsible ? ' data-preview="hand"' : ''} class="relative">`
     + `<header class="flex items-baseline gap-4 mb-5 sm:mb-6">`
-    + `<h2 id="${escapeHtml(ids.heading)}" class="betel-title-bold text-3xl sm:text-4xl leading-tight">${escapeHtml(title)} <span class="betel-group-count">· ${count}</span></h2>`
+    + `<h2 id="${escapeHtml(ids.heading)}" class="betel-title-bold text-3xl sm:text-4xl leading-tight">${escapeHtml(title)}</h2>`
     + (collapsible ? `<span class="betel-deck-count sm:hidden" aria-hidden="true" data-testid="deck-count">1 / ${count}</span>` : '')
     + `</header>`
     + `<ul id="${escapeHtml(ids.list)}" data-preview-list class="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">${lis.join('')}</ul>`

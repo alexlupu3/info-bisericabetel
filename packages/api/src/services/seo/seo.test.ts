@@ -211,7 +211,7 @@ test('snapshot: one h1, group titles h2 and items h3, root items h2, first image
   const html = renderSnapshot(model)
   assert.equal(html.match(/<h1/g)?.length, 1)
   assert.match(html, /<h2 [^>]*>Item 00000000-0000-4000-8000-000000000011<\/h2>/)
-  assert.match(html, /<h2 [^>]*>Grup <span class="betel-group-count">· 2<\/span><\/h2>/)
+  assert.match(html, /<h2 [^>]*>Grup<\/h2>/)
   // A group of 2 never collapses (FR-096): no hand markup, no button.
   assert.doesNotMatch(html, /data-preview=|data-slot=|data-hand-expand|aria-expanded/)
   assert.match(html, /<h3 [^>]*>Item 00000000-0000-4000-8000-000000000012<\/h3>/)
@@ -231,7 +231,7 @@ test('snapshot: a group of 4+ prints the collapsed hand (spec 08, FR-096 – FR-
   ]
   const html = renderSnapshot(buildPageModel({ kind: 'hub', path: '/', baseUrl: BASE, config, sites, languages, items }))
   assert.match(html, /<section aria-labelledby="group-g-title" id="evenimente" data-preview="hand"/)
-  assert.match(html, /Evenimente <span class="betel-group-count">· 4<\/span><\/h2>/)
+  assert.match(html, /Evenimente<\/h2>/)
   // Pinned D is the top tile, A is behind it; B and C have no slot.
   const list = html.slice(html.indexOf('<ul id="group-g-items"'), html.indexOf('</ul>', html.indexOf('group-g-items')))
   assert.equal(list.match(/<li[ >]/g)?.length, 4)
@@ -261,7 +261,7 @@ test('snapshot: a group that opted out of the preview stays a plain list', () =>
   const html = renderSnapshot(buildPageModel({ kind: 'hub', path: '/', baseUrl: BASE, config, sites, languages, items }))
   assert.match(html, /<section aria-labelledby="group-g-title" id="evenimente" class="relative">/)
   assert.doesNotMatch(html, /data-slot=|data-preview="hand"|betel-hand-button|deck-count/)
-  assert.match(html, /Evenimente <span class="betel-group-count">· 4<\/span>/)
+  assert.match(html, /Evenimente<\/h2>/)
 })
 
 test('sitemap: hub, site pages and each visible item once, lastmod from updatedAt', () => {

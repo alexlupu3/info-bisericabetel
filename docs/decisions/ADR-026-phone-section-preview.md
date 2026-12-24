@@ -46,3 +46,4 @@ Consequences: swiping adds gesture code and a state beyond expanded/collapsed th
 ## Update History
 
 - 2026-12-03: Series in deck tiles (ADR-029, FR-122, FR-098). Card tiles follow the new card order: title (clamped to 3 lines, 2 when a series is shown), the series as one ellipsised line of plain text, then the location and date rows. Poster tiles become a flex column whose series collar keeps its height while the image fills the rest and crops from its own bottom. In collapsed tiles series names are plain text, not links, so the gestures above are unchanged; the switch keys on the collapsed phone state, not on `previewTile`, so desktop and expanded groups render links.
+- 2026-12-24: Group headings no longer show "· N" (FR-101). The deck's "N / total" counter and the "Vezi toate · N" button stay.

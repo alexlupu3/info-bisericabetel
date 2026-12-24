@@ -66,7 +66,7 @@ describe('Section preview — phone pair of tiles', () => {
   it('collapses a long group into 2 tiles with the pinned item on top', () => {
     visitWith(feed())
     section('evenimente').should('have.attr', 'data-preview', 'hand')
-    section('evenimente').find('h2').should('have.text', 'Evenimente · 5')
+    section('evenimente').find('h2').should('have.text', 'Evenimente')
     section('evenimente').find('[data-testid="deck-count"]').should('have.text', '1 / 5').and('have.attr', 'aria-hidden', 'true')
     li('E').should('have.attr', 'data-slot', '0').and('be.visible').and('not.have.attr', 'aria-hidden')
     li('A').should('have.attr', 'data-slot', '1').and('be.visible').and('have.attr', 'aria-hidden', 'true')
@@ -535,11 +535,11 @@ describe('Section preview — phone pair of tiles', () => {
     const OFF = { groupId: 'g-off', groupTitle: 'Anunțuri', groupPreview: false }
     visitWith([...feed(), ...['1', '2', '3', '4', '5'].map(n => card(`O${n}`, OFF, { title: `Anunț ${n}` }))])
     section('comunitate').should('not.have.attr', 'data-preview')
-    section('comunitate').find('h2').should('have.text', 'Comunitate · 3')
+    section('comunitate').find('h2').should('have.text', 'Comunitate')
     section('comunitate').find('li').should('have.length', 3).each($li => cy.wrap($li).should('be.visible'))
     section('comunitate').find('button').should('not.exist')
     section('anunturi').should('not.have.attr', 'data-preview')
-    section('anunturi').find('h2').should('have.text', 'Anunțuri · 5')
+    section('anunturi').find('h2').should('have.text', 'Anunțuri')
     section('anunturi').find('li').should('have.length', 5).each($li => cy.wrap($li).should('be.visible').and('not.have.attr', 'data-slot'))
     section('anunturi').find('button, [data-testid="deck-count"]').should('not.exist')
     cy.get('[data-item-id="R"]').should('be.visible').closest('section').should('not.exist')
@@ -549,7 +549,7 @@ describe('Section preview — phone pair of tiles', () => {
   it('shows the full grid on desktop with the count and no buttons (regression)', () => {
     cy.viewport(1000, 800)
     visitWith(feed())
-    section('evenimente').find('h2').should('have.text', 'Evenimente · 5')
+    section('evenimente').find('h2').should('have.text', 'Evenimente')
     ;['A', 'B', 'C', 'D', 'E'].forEach(id => li(id).should('be.visible').and('not.have.attr', 'aria-hidden'))
     li('A').find('a').should('not.have.attr', 'tabindex')
     cy.contains('button', 'Vezi toate').should('not.be.visible')
