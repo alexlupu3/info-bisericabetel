@@ -16,6 +16,7 @@ import ChangePasswordPage from './pages/ChangePasswordPage'
 import ContentPage from './pages/ContentPage'
 import SeriesPage from './pages/SeriesPage'
 import UsersPage from './pages/UsersPage'
+import EmailPage from './pages/EmailPage'
 import GroupsPage from './pages/GroupsPage'
 import LocationsPage from './pages/LocationsPage'
 import MediaPage from './pages/MediaPage'
@@ -24,6 +25,8 @@ import ErrorLogsPage from './pages/ErrorLogsPage'
 import AnalyticsPage from './pages/AnalyticsPage'
 import ArchivePage from './pages/ArchivePage'
 import TranslationsPage from './pages/TranslationsPage'
+import SetPasswordPage from './pages/SetPasswordPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import SetupPage from './pages/SetupPage'
 import SqlConsolePage from './pages/SqlConsolePage'
 
@@ -65,6 +68,7 @@ const PAGE_ELEMENTS: Record<NavItemId, ReactNode> = {
   analytics: <PageContainer><AnalyticsPage /></PageContainer>,
   locations: <PageContainer><LocationsPage /></PageContainer>,
   users: <PageContainer><UsersPage /></PageContainer>,
+  email: <PageContainer><EmailPage /></PageContainer>,
   translations: <PageContainer><TranslationsPage /></PageContainer>,
   logs: <LogsPage />,
   'error-logs': <ErrorLogsPage />,
@@ -73,6 +77,11 @@ const PAGE_ELEMENTS: Record<NavItemId, ReactNode> = {
 
 function Shell() {
   const { user, loading, offline, retry } = useAuth()
+  const { pathname } = useLocation()
+
+  // Above every sign-in check: these also work where someone else is signed in.
+  if (/^\/admin\/set-password\/?$/.test(pathname)) return <SetPasswordPage />
+  if (/^\/admin\/forgot-password\/?$/.test(pathname)) return <ForgotPasswordPage />
 
   if (loading) return <div className="min-h-full flex items-center justify-center">
     <span className="text-(--muted) text-sm font-content">Loading…</span>

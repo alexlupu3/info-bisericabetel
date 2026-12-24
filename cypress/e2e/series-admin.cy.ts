@@ -164,7 +164,7 @@ describe('Serii page', () => {
     cy.get('[data-testid="series-description-input"]').type('Despre grup')
     cy.get('[data-testid="markdown-heading-menu"]').should('have.text', 'Text normal').click()
     ;[0, 1, 2, 3, 4, 5, 6].forEach(l => cy.get(`[data-testid="markdown-heading-option-${l}"]`).should('be.visible'))
-    cy.get('[data-testid="series-description-input"]').type('{esc}', { force: true })
+    pressKey('Escape')
     cy.get('[data-testid="markdown-heading-option-1"]').should('not.exist')
     cy.get('[data-testid="series-dialog"]').should('be.visible')
 

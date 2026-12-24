@@ -20,8 +20,8 @@ export async function sitemapRoute(app: FastifyInstance) {
       const seriesLists = await Promise.all((await listPublicSeries(DEFAULT_LOCALE)).map(async s => {
         const found = await findSeriesBySlug(s.slug, DEFAULT_LOCALE)
         if (!found) return null
-        const { events, items } = await listSeriesContent({ seriesId: found.id, locale: DEFAULT_LOCALE })
-        return { slug: found.slug, updatedAt: found.updatedAt, items: [...events, ...items] }
+        const { events, featured, items } = await listSeriesContent({ seriesId: found.id, locale: DEFAULT_LOCALE })
+        return { slug: found.slug, updatedAt: found.updatedAt, items: [...events, ...featured, ...items] }
       }))
       const entries = sitemapEntries(allItems, siteLists, seriesLists.filter(s => s !== null))
       return { status: 200, body: sitemapXml(entries), contentType: 'application/xml; charset=utf-8' }

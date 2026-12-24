@@ -1,13 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Language } from '@betel/shared'
+import type { Language, PublicSeries } from '@betel/shared'
 import { readSeoConfig } from './organization.js'
 import { buildPageModel, groupFeed, type FeedItem, type PublicSite } from './page-model.js'
 import { buildStructuredData } from './structured-data.js'
 import { renderHead } from './render-head.js'
 import { renderSnapshot } from './render-snapshot.js'
 import { parseTemplate } from './template.js'
-import { renderPage } from './render-page.js'
+import { initialData, renderPage } from './render-page.js'
 import { registerHeadTags } from './head-tags.js'
 import { serializeJsonForScript, escapeHtml } from './escape.js'
 import { sitemapEntries, sitemapXml } from './sitemap.js'
@@ -302,14 +302,15 @@ test('sitemap: one entry per published series, lastmod = newest of the series an
 
 const SERIES = {
   slug: 'girls-gathering', name: 'Girls Gathering', description: 'Seri pentru **fete**.\nVino și tu.',
-  coverImage: null, link: 'https://chat.whatsapp.com/abc', ctaText: null,
+  coverImage: null, coverWidth: null, coverHeight: null, coverTransparent: false, theme: null,
+  link: 'https://chat.whatsapp.com/abc', ctaText: null,
 }
 const SERIES_NAMES = { 'girls-gathering': 'Girls Gathering', 'fiicele-sarei': 'Fiicele Sarei', draft: undefined as never }
 
-function seriesModel(events: FeedItem[], items: FeedItem[]) {
+function seriesModel(events: FeedItem[], items: FeedItem[], featured: FeedItem[] = [], extra: Partial<PublicSeries> = {}) {
   return buildPageModel({
     kind: 'series', path: '/serie/girls-gathering', baseUrl: BASE, config, sites, languages,
-    series: SERIES, seriesContent: { events, items }, seriesNames: { 'girls-gathering': 'Girls Gathering', 'fiicele-sarei': 'Fiicele Sarei' },
+    series: { ...SERIES, ...extra }, seriesContent: { events, featured, items }, seriesNames: { 'girls-gathering': 'Girls Gathering', 'fiicele-sarei': 'Fiicele Sarei' },
   })
 }
 
@@ -360,7 +361,7 @@ test('series page: EventSeries with eligible subEvents only, Church of each even
 test('series page: empty state, meta fallback, sections omitted; unknown series is a 404 with series wording', () => {
   const model = buildPageModel({
     kind: 'series', path: '/serie/girls-gathering', baseUrl: BASE, config, sites, languages,
-    series: { ...SERIES, description: '' }, seriesContent: { events: [], items: [] },
+    series: { ...SERIES, description: '' }, seriesContent: { events: [], featured: [], items: [] },
   })
   const html = renderSnapshot(model)
   assert.match(html, /data-testid="series-empty"/)
@@ -429,10 +430,45 @@ test('series page: subEvent is not capped at 100 events', () => {
 test('series page: an unusable stored cover falls back to the logo instead of failing the render', () => {
   const model = buildPageModel({
     kind: 'series', path: '/serie/girls-gathering', baseUrl: BASE, config, sites, languages,
-    series: { ...SERIES, coverImage: 'uploads/x.jpg' }, seriesContent: { events: [], items: [] }, seriesNames: {},
+    series: { ...SERIES, coverImage: 'uploads/x.jpg' }, seriesContent: { events: [], featured: [], items: [] }, seriesNames: {},
   })
   const head = renderHead(model)
   assert.ok(head.tags.includes(`${BASE}${config.orgLogoPath}`) || head.tags.includes(config.orgLogoPath))
   const node = (buildStructuredData(model)!['@graph'] as any[]).find(n => n['@type'] === 'EventSeries')
   assert.match(node.image, /^https?:\/\//)
+})
+
+test('series page: featured items are rendered and named, but are not part of the series (spec 15, BR-072)', () => {
+  const own = item(UUID(1), { exclusiveSite: 'centru', series: ['girls-gathering'], data: { startDate: '2099-02-01' } })
+  const other = item(UUID(2), { series: ['girls-gathering'] })
+  const conference = item(UUID(3), { exclusiveSite: 'vest', series: ['fiicele-sarei'], data: { startDate: '2099-01-01' } })
+  const model = seriesModel([own], [other], [conference])
+  assert.deepEqual(model.items.map(i => i.id), [UUID(1), UUID(2)])
+  assert.equal(model.seriesNames['fiicele-sarei'], 'Fiicele Sarei')
+  const node = (buildStructuredData(model)!['@graph'] as any[]).find(n => n['@type'] === 'EventSeries')
+  assert.deepEqual(node.subEvent.map((e: any) => e['@id']), [`${BASE}/i/${UUID(1)}#event`])
+  const html = renderSnapshot(model)
+  const order = ['series-upcoming', 'series-featured', 'series-more'].map(id => html.indexOf(`data-testid="${id}"`))
+  assert.ok(order.every(i => i > 0) && order[0] < order[1] && order[1] < order[2])
+  // The footer lists the sites of the series' own events only.
+  assert.doesNotMatch(html.slice(html.indexOf('<footer')), /Str\. Vestului/)
+  assert.doesNotMatch(renderSnapshot(seriesModel([], [], [conference])), /data-testid="series-empty"/)
+})
+
+test('series page: cover proportions, frame and theme (spec 15)', () => {
+  const theme = { light: { background: '#1b5e3c', text: '#f5e6c8' }, dark: { background: '#0b3d24', text: '#f5e6c8' } }
+  const html = renderSnapshot(seriesModel([], [], [], { coverImage: '/uploads/a.webp', coverWidth: 1600, coverHeight: 200, coverTransparent: true, theme: { ...theme, dark: { background: '#2f6b4a', text: '#ffffff' } } }))
+  assert.match(html, /^<div class="min-h-full flex flex-col" data-series-theme="" style="--series-bg-light:#1b5e3c;--series-bg-dark:#2f6b4a;/)
+  assert.match(html, /<div class="mx-auto mb-6 sm:mb-8" style="aspect-ratio:1600 \/ 200;width:min\(100%, 1600px, calc\(max\(70svh, 20rem\) \* 8\)\)" data-testid="series-cover"><img src="\/uploads\/a.webp" alt="" width="1600" height="200"/)
+  // An unknown size keeps the frame and has no box; a stored theme that fails BR-070 is ignored.
+  const plain = renderSnapshot(seriesModel([], [], [], { coverImage: 'https://x.test/a.jpg', theme: { ...theme, light: { background: '#ffffff', text: '#000000' } } }))
+  assert.match(plain, /<div class="theme-card mx-auto mb-6 sm:mb-8" data-testid="series-cover"><img src="https:\/\/x.test\/a.jpg" alt="" (?!width)/)
+  assert.doesNotMatch(plain, /data-series-theme/)
+})
+
+test('series page: the app is seeded with every list the snapshot shows (FR-144)', () => {
+  const model = seriesModel([], [], [])
+  const featured = [{ id: 'f1' }] as FeedItem[]
+  const data = initialData({ ...model, seriesContent: { events: [], featured, items: [] } })
+  assert.deepEqual(data.seriesPage, { series: model.series, events: [], featured, items: [] })
 })

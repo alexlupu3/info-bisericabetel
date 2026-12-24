@@ -2,6 +2,7 @@
  * One-time bootstrap: create the first super-admin user.
  * Usage: tsx src/scripts/seed-admin.ts <email> <password>
  */
+import { PASSWORD_ERRORS, passwordProblem } from '@betel/shared'
 import bcrypt from 'bcryptjs'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
@@ -14,6 +15,9 @@ async function main() {
     process.exit(1)
   }
 
+  const problem = passwordProblem(password)
+  if (problem) { console.error(PASSWORD_ERRORS[problem]); process.exit(1) }
+
   const url = process.env.DATABASE_URL
   if (!url) { console.error('DATABASE_URL not set'); process.exit(1) }
 
@@ -22,7 +26,7 @@ async function main() {
 
   const hash = await bcrypt.hash(password, 12)
   const [user] = await db.insert(users).values({
-    email,
+    email: email.trim().toLowerCase(),
     passwordHash: hash,
     role: 'super-admin',
     mustChangePassword: false,

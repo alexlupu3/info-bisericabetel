@@ -1,4 +1,5 @@
-import { pgTable, text, uuid, integer, timestamp, jsonb, boolean, index, primaryKey, unique, doublePrecision } from 'drizzle-orm/pg-core'
+import type { EmailErrorKind, EmailKind } from '@betel/shared'
+import { pgTable, text, uuid, integer, smallint, timestamp, jsonb, boolean, index, primaryKey, unique, doublePrecision } from 'drizzle-orm/pg-core'
 
 export const sites = pgTable('sites', {
   slug:      text('slug').primaryKey(),
@@ -36,6 +37,8 @@ export const users = pgTable('users', {
   passwordHash:       text('password_hash').notNull(),
   role:               text('role').notNull().default('admin'),
   mustChangePassword: boolean('must_change_password').notNull().default(true),
+  /** Invited by email and no password chosen yet (0020_account_emails). */
+  invitePending:      boolean('invite_pending').notNull().default(false),
   createdAt:          timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt:          timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
@@ -191,6 +194,15 @@ export const series = pgTable('series', {
   name:             text('name').notNull(),
   description:      text('description').notNull().default(''),
   coverImage:       text('cover_image'),
+  /** Read from the uploaded file (services/cover-image.ts); null for an external URL. */
+  coverWidth:       integer('cover_width'),
+  coverHeight:      integer('cover_height'),
+  coverTransparent: boolean('cover_transparent').notNull().default(false),
+  /** Page theme (BR-070): all four are set, or none. */
+  themeLightBackground: text('theme_light_background'),
+  themeLightText:       text('theme_light_text'),
+  themeDarkBackground:  text('theme_dark_background'),
+  themeDarkText:        text('theme_dark_text'),
   link:             text('link'),
   ctaText:          text('cta_text'),
   state:            text('state').$type<'draft' | 'published'>().notNull().default('draft'),
@@ -208,6 +220,15 @@ export const contentSeries = pgTable('content_series', {
   index('content_series_series_idx').on(t.seriesId),
 ])
 
+// Items shown on a series page without belonging to it (spec 15, BR-071 / BR-072).
+export const seriesFeaturedItems = pgTable('series_featured_items', {
+  seriesId:      uuid('series_id').notNull().references(() => series.id, { onDelete: 'cascade' }),
+  contentItemId: uuid('content_item_id').notNull().references(() => contentItems.id, { onDelete: 'cascade' }),
+}, t => [
+  primaryKey({ columns: [t.seriesId, t.contentItemId] }),
+  index('series_featured_items_item_idx').on(t.contentItemId),
+])
+
 export const seriesTranslations = pgTable('series_translations', {
   id:          uuid('id').primaryKey().defaultRandom(),
   seriesId:    uuid('series_id').notNull().references(() => series.id, { onDelete: 'cascade' }),
@@ -218,4 +239,44 @@ export const seriesTranslations = pgTable('series_translations', {
   updatedAt:   timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, t => [
   unique().on(t.seriesId, t.locale),
+])
+
+// Account emails (spec 16, 0020_account_emails). `email_settings` holds at most one row.
+export const emailSettings = pgTable('email_settings', {
+  id:           smallint('id').primaryKey().default(1),
+  provider:     text('provider').notNull().default('brevo'),
+  apiKeyCipher: text('api_key_cipher'),
+  /** Last 4 characters of the key. */
+  apiKeyHint:   text('api_key_hint'),
+  fromName:     text('from_name').notNull().default(''),
+  fromEmail:    text('from_email').notNull().default(''),
+  replyTo:      text('reply_to'),
+  enabled:      boolean('enabled').notNull().default(false),
+  /** Last successful test; cleared when the key or the sender changes. */
+  testedAt:     timestamp('tested_at', { withTimezone: true }),
+  updatedAt:    timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+export const accountTokens = pgTable('account_tokens', {
+  tokenHash: text('token_hash').primaryKey(),
+  userId:    uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  purpose:   text('purpose').$type<'reset' | 'invite'>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+}, t => [
+  index('account_tokens_user_id_idx').on(t.userId),
+])
+
+export const emailLog = pgTable('email_log', {
+  id:         uuid('id').primaryKey().defaultRandom(),
+  kind:       text('kind').$type<EmailKind>().notNull(),
+  userId:     uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+  recipient:  text('recipient').notNull(),
+  status:     text('status').$type<'sent' | 'failed'>().notNull(),
+  errorKind:  text('error_kind').$type<EmailErrorKind>(),
+  detail:     text('detail'),
+  providerId: text('provider_id'),
+  createdAt:  timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, t => [
+  index('email_log_created_idx').on(t.createdAt),
 ])

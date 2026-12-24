@@ -15,11 +15,12 @@ export const REFRESH_COOKIE = 'betel_refresh'
 /** The cookie is only sent to the auth endpoints, never to content or media routes. */
 export const REFRESH_COOKIE_PATH = '/api/auth'
 
-export function generateRefreshToken(): string {
+/** Random token for a refresh cookie or an account link; only its hash is stored. */
+export function generateToken(): string {
   return randomBytes(32).toString('base64url')
 }
 
-export function hashRefreshToken(token: string): string {
+export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex')
 }
 

@@ -40,5 +40,5 @@ Forces: editors should stay signed in for weeks on their own devices; a stolen c
 - A leaked access token still works for up to 15 minutes, and role changes take up to 15 minutes to apply.
 - The long-lived secret is out of reach of scripts, but the access token remains in `localStorage` (XSS can read it). The cookie is `SameSite=Strict` and scoped to `/api/auth`, so CSRF against other admin routes does not apply; a cross-site call to `/api/auth/logout` can at most end a session.
 - Rotating `JWT_SECRET` no longer signs editors out: access tokens become invalid and are re-issued from the refresh cookie. To force everyone out, delete the rows in `admin_sessions`.
-- `POST /api/auth/login` is still not rate limited and `mustChangePassword` is still enforced only in the SPA (see `docs/architecture/security.md`).
+- `mustChangePassword` is still enforced only in the SPA (see `docs/architecture/security.md`). `POST /api/auth/login` was not rate limited at the time; it is since 2026-12-23 (FR-149).
 - No UI lists or revokes a user's other sessions; follow-up if needed.

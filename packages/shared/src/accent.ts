@@ -39,6 +39,14 @@ function toHex(rgb: Rgb): string {
   return '#' + rgb.map(c => Math.round(c).toString(16).padStart(2, '0')).join('')
 }
 
+/** `from` mixed toward `to` by `t` (0–1), per sRGB channel; both must be hex colours. */
+export function mixHex(from: string, to: string, t: number): string {
+  const a = parseHex(from) as Rgb
+  const b = parseHex(to) as Rgb
+  return toHex(a.map((c, i) => c + (b[i] - c) * t) as Rgb)
+}
+
+/** WCAG relative luminance (0–1). */
 function luminance([r, g, b]: Rgb): number {
   const lin = (c: number) => {
     const s = c / 255

@@ -68,11 +68,12 @@ CapRover nginx (TLS) ──► single container: node dist/index.js (Fastify, PO
   - Content type-specific fields live in a JSONB `data` column. Per-site link overrides are in `data.siteLinks` ([ADR-007](../decisions/ADR-007-per-site-link-overrides-client-side-resolution.md)).
   - The `media` table is the authoritative record of uploads. Usage is detected by scanning JSONB fields on `content_items` and `content_translations` rather than through foreign keys ([ADR-003](../decisions/ADR-003-image-library-management.md)).
   - `content_items.exclusive_site` gates an item to one site ([ADR-009](../decisions/ADR-009-site-exclusive-content-dedicated-column.md)). `state` takes the values `draft`, `published`, `archived` or `deleted` (soft delete).
-  - `languages`, `ui_translations`, `content_translations`, `group_translations` and `series_translations` hold i18n data. `series` and the `content_series` join table hold the series taxonomy (ADR-029, migration `0017_series.sql`). No translation join is performed for the default locale (`ro`).
+  - `languages`, `ui_translations`, `content_translations`, `group_translations` and `series_translations` hold i18n data. `series` and the `content_series` join table hold the series taxonomy (ADR-029, migration `0017_series.sql`); `series_featured_items` holds the items a series page shows without them belonging to it, and `series` also stores the cover size and the page theme (ADR-036, migration `0019_series_look_and_featured.sql`). No translation join is performed for the default locale (`ro`).
   - `short_links` reference a content item and resolve the destination at redirect time ([ADR-011](../decisions/ADR-011-short-link-dynamic-url-resolution.md)).
   - `error_logs` is append-only. `analytics_events` is append-only except that permanently deleting a content item also deletes its events (see [content-model.md](../domain/content-model.md)). `analytics_events.item_id` is a soft reference (no foreign key), so events survive soft deletion of the item; `short_link_id` has an `ON DELETE SET NULL` foreign key, so events survive deletion of a short link. Both ingest endpoints (`POST /api/events`, `POST /api/errors`) respond 204 immediately and are rate-limited per IP.
   - `audit_log` records admin writes (see `security.md` for coverage).
   - `admin_sessions` holds hashed refresh tokens for admin login sessions, and `admin_session_used_tokens` the replaced ones for reuse detection ([ADR-031](../decisions/ADR-031-admin-refresh-token-sessions.md)).
+  - `email_settings` (at most one row, API key encrypted) and `email_log` (90 days) belong to the email connector ([ADR-037](../decisions/ADR-037-email-through-a-provider-interface.md), migration `0020_account_emails.sql`). `account_tokens` holds hashed reset and invitation links, and `users.invite_pending` marks accounts that have not chosen a password yet (FR-147, FR-148).
 
 ## File Storage
 - Uploaded images are re-encoded to WebP and written to `UPLOADS_DIR`, which must be a persistent volume in production. Fastify serves them at `/uploads/*`.
@@ -90,4 +91,4 @@ CapRover nginx (TLS) ──► single container: node dist/index.js (Fastify, PO
 - Sunday morning traffic spikes (thousands of users) require the stack to handle concurrency well without expensive infrastructure.
 - The extensible content type system must stay generic to avoid structural rewrites when new types are added.
 - Two MCP implementations duplicate the card/media business rules and can drift apart ([ADR-015](../decisions/ADR-015-remote-mcp-endpoint.md)); tool schemas are shared and the analytics/short-link tools use shared services ([ADR-024](../decisions/ADR-024-mcp-shared-tool-contract-and-service-layer.md)).
-- Security gaps tracked in `security.md`: permissive CORS, no login rate limiting, and incomplete audit coverage.
+- Security gaps tracked in `security.md`: permissive CORS and incomplete audit coverage.

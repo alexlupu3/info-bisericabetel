@@ -22,7 +22,7 @@ export function initialData(model: PageModel) {
     item: model.kind === 'item' ? model.item : null,
     // Spec 10: the GET /api/series/:slug payload, and the names of the series named on the page.
     seriesPage: model.kind === 'series' && model.series && model.seriesContent
-      ? { series: model.series, events: model.seriesContent.events, items: model.seriesContent.items }
+      ? { series: model.series, events: model.seriesContent.events, featured: model.seriesContent.featured, items: model.seriesContent.items }
       : null,
     seriesNames: model.seriesNames,
     seo: {

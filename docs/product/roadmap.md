@@ -10,7 +10,9 @@
   - Admin tool: content management, site management (edit only — site creation not built, FR-019), ~~media library~~ **[done — 2026-03-17]**, audit log **[partially implemented — FR-023]**
   - Preview mode (FR-018) — **not implemented**; not currently scheduled
   - Admin accounts: super-admin provisioning flow, forced password change on first login, ~~password reset~~ **[done — 2026-03-21]** (super-admin resets admin passwords via UI; temp password shown once for out-of-band delivery)
-  - **Admin email notifications (planned — no release date):** temporary passwords delivered by email on account creation (FR-030); self-service forgot-password / reset-password flow with time-limited email links (FR-031). Requires Resend integration and one-time DNS setup (SPF/DKIM). See `docs/architecture/integrations.md`.
+  - **Login protection (spec 16, part A) — done 2026-12-23:** limits on password guessing and per-visitor counting behind the proxy. FR-149.
+  - **Email connector (spec 16, part B) — done 2026-12-23:** Brevo set up, tested and turned on at `/admin/email`. FR-145, FR-146, ADR-037.
+  - **Password reset and invitations by email (spec 16, part C) — done 2026-12-23:** links to choose a password instead of temporary ones. FR-147, FR-148, replacing FR-030 and FR-031.
   - ~~Analytics dashboard: site visits, link clicks, by location, lifetime + daily views~~ **[done — 2026-03-19]**
   - Per-site QR code / deep links
   - ~~Internationalization (i18n) — multi-language public hub~~ **[done — 2026-04-19]** Romanian default + English; language switcher in footer; UI string translations and content/group field translations; super-admin Translations page; localStorage-based preference persistence; Romanian fallback when translations are absent; zero query overhead for default locale
@@ -47,14 +49,15 @@ Nine specs (eight shipped) for parallel implementation; ownership, reserved IDs 
 - ~~**Section preview on phones**~~ **[done — 2026-11-04]** — long groups collapse into a swipeable deck of 2 preview tiles with "see all" and a floating "show less" on phones; item counts in group headings; admin pins choose the cards in front. Reworked 2026-11-05 after user testing (two-tile swipeable deck instead of a fanned hand of 3, per-group opt-out; 2026-11-06 swipe moves one card between two piles). FR-096–FR-104, FR-115, ADR-026, BR-055–BR-059, migrations `0015`, `0016`. Follow-ups not scheduled: MCP pinning, expand/collapse analytics.
 - ~~**Admin sidebar and content dialog**~~ **[done — 2026-11-04]** — grouped, role-aware sidebar (icon rail on desktop, FAB drawer on phones) replacing the top bar; item and group create/edit in accessible modal dialogs with leave-page protection. FR-105–FR-114, ADR-027, BR-060. Follow-ups not scheduled: remove the legacy `/admin/groups` route, replace `UnsavedChangesProvider` with `useBlocker` if the app moves to a data router.
 
-### Shared UI components and design pass [specified — 2026-12-23]
+### Shared UI components and design pass [done — 2026-12-23]
 Follows the ui-sdk foundation (ADR-035). Order and working rules in [`specs/README.md`](specs/README.md#ui-components-phase-specs-1114).
-- **Phase 3:** ~~shared switch and tooltip~~ **[done — 2026-12-23]** (FR-136, with a lint check against hand-written popups). The remaining hand-written popups (spec 11, FR-135) are still to do, after Phase 4.
+- ~~**Phase 3:** shared switch and tooltip, then the remaining hand-written popups~~ **[done — 2026-12-23]** — FR-136 (with a lint check against hand-written popups), FR-135.
 - ~~**Phase 4:** visual redesign of the public hub, then the admin~~ **[done — 2026-12-23]** — FR-137, FR-138.
 
 ### Series (Serii) [stages 1 + 2 done — 2026-12-03]
 Site-independent labels for ministries and recurring gatherings (Mom to Mom, Girls Gathering, Young Professionals, Familii, Fiicele Sarei, El-Betel), each with a public home page of its upcoming events and its other current items. FR-116–FR-129, BR-065–BR-069, ADR-029, migration `0017_series.sql`.
 - **Stages 1 + 2 (spec 10) — done 2026-12-03:** series entity and admin page, assignment on any content item (up to two series), public page `/serie/:slug` (site-exclusive items included, undated items too), the series under card titles and in a bottom collar on posters and videos (with the site), a new card reading order, server rendering, `EventSeries` JSON-LD, per-series RSS, sitemap, `llms.txt`, MCP.
+- **Look and featured content (spec 15) — done 2026-12-23:** covers at their own proportions, optional page colours per light and dark mode, and a "Recomandate" group of items from outside the series. FR-139–FR-144, BR-070–BR-072, ADR-036.
 - **Stage 3 (after spec 01 and its first notification phase):** audiences above series (women, youth, families), filtering the hub by series, push subscriptions per series. Must respect the constraint behind the deferred profile-based views: integrated into the hub or reached from content, never a new destination users must discover (ADR-029).
 
 ## Phase 3 — Future / Out of Scope for Now

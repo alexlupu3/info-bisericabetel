@@ -8,7 +8,7 @@ Specs live in this folder until they are implemented. Each spec proposes its edi
 
 | # | Spec | Owner area | FR range | ADR range | Migration (provisional) |
 |---|------|-----------|----------|-----------|-------------------------|
-| 1 | [01-pwa.md](01-pwa.md) — real PWA: manifest, splash, icons, install invite, push notifications, staged rollout | PWA / service worker / push | FR-050 – FR-059 | ADR-019, ADR-020 | next free file at merge (migrations run through `0017_series.sql` today, so spec 1 takes `0018` or the next free number; the spec text still says `0013`) |
+| 1 | [01-pwa.md](01-pwa.md) — real PWA: manifest, splash, icons, install invite, push notifications, staged rollout | PWA / service worker / push | FR-050 – FR-059 | ADR-019, ADR-020 | next free file at merge (migrations run through `0020_account_emails.sql` today, so spec 1 takes the next free number; the spec text still says `0013`) |
 | 2 | ~~02-rss-feed.md~~ **shipped 2026-10-29** (spec removed; see git history) — RSS feed of current and upcoming events, AI-agent discoverability | Feeds, `llms.txt` | FR-060 – FR-064 | ADR-021 (Accepted) | none |
 | 3 | ~~03-seo.md~~ **shipped 2026-10-28** (spec removed; see git history) — crawlers enabled, SEO, structured data / rich results | Crawlability, `<head>` meta, sitemap, per-item pages | FR-065 – FR-074 | ADR-022 (Accepted) | `0013_site_address_fields.sql` (shipped) |
 | 4 | ~~04-event-hours.md~~ **shipped 2026-10-28** (spec removed; see git history) — optional start time for single-day events | Content model (event time) | FR-075 – FR-079 | ADR-023 (Accepted) | none (JSONB) |
@@ -18,12 +18,14 @@ Specs live in this folder until they are implemented. Each spec proposes its edi
 | 8 | ~~08-section-preview.md~~ **shipped 2026-11-04** (spec removed; see git history) — phones: long groups collapse into a swipeable deck of 2 preview tiles with "see all" (reworked 2026-11-05); group item counts; admin pins for the deck; per-group opt-out | Public group rendering (phone), group-item pin | FR-096 – FR-104, FR-115 | ADR-026 (Accepted) | `0015_content_pinned_in_group.sql`, `0016_group_section_preview.sql` (shipped) |
 | 9 | ~~09-admin-sidebar-and-create-modal.md~~ **shipped 2026-11-04** (spec removed; see git history) — grouped, role-aware admin sidebar (rail on desktop, FAB drawer on phones) and item/group create/edit in modal dialogs | Admin shell / navigation, admin dialogs | FR-105 – FR-114 | ADR-027 (Accepted) | none |
 | 10 | ~~10-series.md~~ **shipped 2026-12-03** (spec removed; see git history) — Series: site-independent labels for ministries (Mom to Mom, Girls Gathering…) with a public page `/serie/:slug` of every current item (upcoming events first), the series under card titles and in a poster/video collar, `EventSeries` JSON-LD, per-series RSS, MCP | Series (entity, public page, admin assignment chips, public series names and media collar) | FR-116 – FR-130 (FR-130: the admin Markdown editor, ADR-032; FR-131 is admin sessions; FR-132 – FR-134 were released: FR-132 accent shades, FR-133 keyboard popups, FR-134 MCP series tools in PR #36) | ADR-029 (Accepted) | `0017_series.sql` (shipped) |
-| 11 | [11-menu-rollout.md](11-menu-rollout.md) — series picker and editor heading menu on the shared `Menu` | Shared UI components | FR-135 | none | none |
+| 11 | ~~11-menu-rollout.md~~ **shipped 2026-12-23** (spec removed; see git history) — series picker and editor heading menu on the shared `Menu` | Shared UI components | FR-135 | none | none |
 | 12 | ~~12-switch-and-tooltip.md~~ **shipped 2026-12-23** (spec removed; see git history) — `Switch` and `Tooltip` wrappers, lint guard against hand-written popups | Shared UI components | FR-136 | none | none |
 | 13 | ~~13-public-design-pass.md~~ **shipped 2026-12-23** (spec removed; see git history) — visual redesign of the public hub, popup motion | Public look, popup motion | FR-137 | none reserved | none |
 | 14 | ~~14-admin-design-pass.md~~ **shipped 2026-12-23** (spec removed; see git history) — visual redesign of the Content page and forms, Romanian labels | Admin look, admin labels | FR-138 | none reserved | none |
+| 15 | ~~15-series-look-and-featured.md~~ **shipped 2026-12-23** (spec removed; see git history) — series covers at their own proportions, a validated colour theme per series page, featured content from outside the series | Series page look, featured content | FR-139 – FR-144 | ADR-036 (Accepted) | `0019_series_look_and_featured.sql` (shipped) |
+| 16 | ~~16-account-emails.md~~ **shipped 2026-12-23** (spec removed; see git history) — email connector configured in the admin, self-service password reset, account invitations, login rate limits and the proxy fix behind them | Accounts, email, rate limiting | FR-145 – FR-149 (replaces FR-030, FR-031) | ADR-037 (Accepted) | `0020_account_emails.sql` (shipped) |
 
-Business rules: each spec uses its own BR block — 1 → BR-020–024, 2 → BR-025–029, 3 → BR-030–034, 4 → BR-035–039, 5 → BR-040–044, 6 → BR-045–046 (BR-047–049 reserved, unused), 7 → BR-050–054 (BR-054 reserved, unused), 8 → BR-055–059, 9 → BR-060–064 (BR-061–064 reserved, unused; BR-060 shipped), 10 → BR-065–069, 11–14 → none (BR-016–019 left free for unplanned work).
+Business rules: each spec uses its own BR block — 1 → BR-020–024, 2 → BR-025–029, 3 → BR-030–034, 4 → BR-035–039, 5 → BR-040–044, 6 → BR-045–046 (BR-047–049 reserved, unused), 7 → BR-050–054 (BR-054 reserved, unused), 8 → BR-055–059, 9 → BR-060–064 (BR-061–064 reserved, unused; BR-060 shipped), 10 → BR-065–069, 11–14 → none, 15 → BR-070–072, 16 → BR-073–075 (BR-016–019 left free for unplanned work).
 
 Numbering notes: FR-095 is taken by the admin light/dark theme requirement; spec 8 uses FR-096 – FR-104 and FR-115 (the per-group opt-out, added after FR-114 shipped). FR-049 and ADR-018 are taken by the SQL console, merged to `main` in PR #18 (migration `0012_sql_console_role.sql`); ADR-017 and BR-015 are taken by `fix/timezone-handling` (timezone policy, `services/time.ts`, `app/dates.ts`), merged to `main` in PR #17; spec 4 builds on it. ADR-028 is taken by the borderless-surfaces decision (merged in PR #28), which is why spec 10 uses ADR-029; the poster/video collar shares that theme's surface layer instead of a 1 px frame (FR-122). Migration numbers are provisional — whoever merges second renumbers to the next free file (see `AGENTS.md` → Database migrations).
 
@@ -66,9 +68,7 @@ Server routes outside the SPA that need a service-worker denylist entry (1 adds 
 
 ## UI components phase (specs 11–14)
 
-Follows the accent shades (ADR-034), the React 19 and Tailwind 4 upgrade and the ui-sdk foundation (ADR-035, PR #35). Specs 12, 13 and 14 shipped on 2026-12-23 (FR-136 – FR-138). **Spec 11 remains and runs last**, after them rather than first as planned: it removes the `SeriesPicker.tsx` entry from `EXCEPTIONS` in `packages/app/scripts/check-ui-wrappers.mjs` (the check fails until it does) and reuses the popup motion in `.ui-popup`.
-
-**Before 11 starts:** the site switcher and one row menu should be checked on a real phone, in Safari and with VoiceOver (see `memory/open-questions.md`). It was the agreed condition for rolling ui-sdk out further. Ask the product owner whether it is done.
+Follows the accent shades (ADR-034), the React 19 and Tailwind 4 upgrade and the ui-sdk foundation (ADR-035, PR #35). All four specs shipped on 2026-12-23 (FR-135 – FR-138); the check in `packages/app/scripts/check-ui-wrappers.mjs` has no exceptions left. Still open: the menus have not been checked on a real phone, in Safari or with VoiceOver (`memory/open-questions.md`).
 
 Rules:
 - Import `@ui-sdk/*` only in `packages/app/src/ui/`. Its docs ship in `packages/app/node_modules/@ui-sdk/react/docs/components/`. The version is pinned; upgrading is a separate PR.
@@ -83,6 +83,10 @@ Learned in Phase 2:
 - Test keys with `pressKey()` (`cypress/support/keyboard.ts`); Cypress's own key events are synthetic. A ui-sdk list ignores keys for about 20 ms after opening, so wait briefly first.
 - The full Cypress suite takes about 2 minutes as four parallel `cypress run --spec` processes, against about 5.5 in one.
 - Compare `pnpm build` output before and after. Public entry JavaScript after Phase 2: 211.8 kB gzip; admin chunk: 347.8 kB.
+
+Learned in spec 11:
+- A radio item has no `onSelect`, and choosing the current one changes nothing. Act on the group's `onValueChange`, and read the `item-press` reason in the menu's `onOpenChange` to know that something was chosen.
+- A disabled menu item still takes focus: use one for an empty list, so a screen reader reads it.
 
 Learned in specs 12–14:
 - `.ui-popup` sets its own padding, which overrides padding utilities: pad an inner element.

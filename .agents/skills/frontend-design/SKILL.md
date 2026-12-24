@@ -163,6 +163,16 @@ Betel motion is **subtle and editorial**, not playful-app UI.
 
 ---
 
+### Themed series pages ([ADR-036](../../../docs/decisions/ADR-036-series-page-theme.md))
+
+A series can set the page's background and text per mode, so anything on `/serie/:slug` must work on colours you cannot predict.
+
+* On the page, in the series' colours: back link, cover, title, description, button, section headings, video titles, empty message, brand block and logo, footer. Use `--bg`, `--text`, `--muted` and `--accent-ink`, which `[data-series-theme]` redefines
+* On cards, in the normal theme: `.theme-card`, `.theme-raised`, `.theme-overlay`, `.betel-collar`, code blocks. A new surface class must be added to that list in `index.css`
+* Outlines drawn outside a card sit on the page: colour them with `var(--page-ring, var(--accent-ring))`
+* Never put a site's shade or a fixed colour straight on a themed page; the shades are made for the normal surfaces
+* The server snapshot prints the same attributes (`seriesThemeVars()`)
+
 ### Public hub layout (chosen 2026-12-23)
 
 The product owner picked: "A. Masthead, but the switcher from B; the title needs to stay on a single line, because it is the brand". The server snapshot prints the same classes.

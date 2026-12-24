@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  decideRefresh, generateRefreshToken, hashRefreshToken, nextExpiry,
+  decideRefresh, generateToken, hashToken, nextExpiry,
   ROTATION_GRACE_MS, SESSION_IDLE_MS, SESSION_MAX_AGE_MS,
 } from './admin-session-policy.js'
 
@@ -9,12 +9,12 @@ const DAY = 24 * 60 * 60 * 1000
 const at = (ms: number) => new Date(Date.UTC(2026, 0, 1) + ms)
 
 test('refresh tokens are random and hashed deterministically', () => {
-  const a = generateRefreshToken(), b = generateRefreshToken()
+  const a = generateToken(), b = generateToken()
   assert.notEqual(a, b)
   assert.ok(a.length >= 43)
-  assert.equal(hashRefreshToken(a), hashRefreshToken(a))
-  assert.notEqual(hashRefreshToken(a), a)
-  assert.match(hashRefreshToken(a), /^[0-9a-f]{64}$/)
+  assert.equal(hashToken(a), hashToken(a))
+  assert.notEqual(hashToken(a), a)
+  assert.match(hashToken(a), /^[0-9a-f]{64}$/)
 })
 
 test('expiry slides with use but never passes the absolute maximum', () => {

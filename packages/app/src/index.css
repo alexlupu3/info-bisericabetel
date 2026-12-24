@@ -1323,7 +1323,8 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):focus, text
 }
 .ui-option { cursor: pointer; }
 .ui-option[data-highlighted] { background: var(--surface-2); }
-.ui-option[data-selected] { box-shadow: inset 3px 0 0 var(--accent-ring); }
+.ui-option[data-disabled] { cursor: default; color: var(--muted); }
+.ui-option:is([data-selected], [data-checked]) { box-shadow: inset 3px 0 0 var(--accent-ring); }
 /* Options fill the popup edge to edge, so an outer ring would be clipped. */
 :root .ui-option:focus-visible { outline-offset: -2px; }
 /* The popup only holds focus until an option takes it; the options show where the user is. */
@@ -1402,7 +1403,8 @@ input[type="color"]::-moz-color-swatch { border: 0; }
   transition: transform 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
 }
 .betel-card-link:has(.betel-stretched-link:focus-visible) {
-  outline: 2px solid var(--accent-ring);
+  /* Drawn on the page, not on the card: on a themed series page the two differ (--page-ring). */
+  outline: 2px solid var(--page-ring, var(--accent-ring));
   outline-offset: 2px;
 }
 .betel-media-link { transition: transform 200ms ease; }
@@ -1462,6 +1464,74 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 /* After the transitions above (same specificity), so it wins. */
 @media (prefers-reduced-motion: reduce) {
   .betel-card-link, .betel-media-link, .betel-series-cta { transition: none; }
+}
+
+/* ── Series page theme (spec 15, FR-141, ADR-036) ────────────────
+   A series page can have its own background and text, one pair per mode. SeriesPage.tsx and the
+   server snapshot print both pairs (seriesThemeVars in @betel/shared); these rules pick the active
+   one and give it to everything drawn on the page. Cards, collars, popups and code blocks go back
+   to the normal theme. */
+/* Copies of the normal values, resolved outside the themed wrapper. */
+:root, [data-theme] {
+  --base-bg: var(--bg);
+  --base-text: var(--text);
+  --base-muted: var(--muted);
+}
+[data-series-theme] {
+  --series-bg: var(--series-bg-light);
+  --series-text: var(--series-text-light);
+  --series-muted: var(--series-muted-light);
+  --series-logo: var(--series-logo-light);
+}
+html[data-series-page] { background-color: var(--series-bg-light); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) [data-series-theme] {
+    --series-bg: var(--series-bg-dark);
+    --series-text: var(--series-text-dark);
+    --series-muted: var(--series-muted-dark);
+    --series-logo: var(--series-logo-dark);
+  }
+  html[data-series-page]:not([data-theme='light']) { background-color: var(--series-bg-dark); }
+}
+[data-theme='dark'] [data-series-theme] {
+  --series-bg: var(--series-bg-dark);
+  --series-text: var(--series-text-dark);
+  --series-muted: var(--series-muted-dark);
+  --series-logo: var(--series-logo-dark);
+}
+html[data-series-page][data-theme='dark'] { background-color: var(--series-bg-dark); }
+
+[data-series-theme] {
+  --bg: var(--series-bg);
+  --text: var(--series-text);
+  --muted: var(--series-muted);
+  --accent-ink: var(--series-text);
+  --accent-ring: var(--series-text);
+  --page-ring: var(--series-text);
+  background-color: var(--bg);
+  color: var(--text);
+}
+[data-series-theme] :is(.theme-card, .theme-raised, .theme-overlay, .betel-collar, .prose-betel code, .prose-betel pre) {
+  --bg: var(--base-bg);
+  --text: var(--base-text);
+  --muted: var(--base-muted);
+  color: var(--text);
+}
+/* A collar with a site is its own accent scope and keeps the site's shade. */
+[data-series-theme] :is(.theme-card, .theme-raised, .theme-overlay, .betel-collar, .prose-betel code, .prose-betel pre):not(.accent-scope) {
+  --accent-ink: var(--base-text);
+  --accent-ring: var(--base-text);
+}
+/* The language list keeps its normal field; its focus ring is on the page. */
+[data-series-theme] select {
+  --text: var(--base-text);
+  --muted: var(--base-muted);
+}
+/* A site's shade is made for the normal surfaces: on the page itself its bar takes the text colour. */
+[data-series-theme] footer .accent-scope { --accent-ink: var(--series-text); }
+/* Forced colours replace the background, so the logo then follows the mode as usual. */
+@media (forced-colors: none) {
+  :root [data-series-theme] .betel-logo { filter: var(--series-logo); }
 }
 
 /* ── Markdown editor (admin) ────────────────────────────────── */

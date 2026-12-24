@@ -42,7 +42,7 @@ after(async () => {
 test('a hand edit survives the pending AI job; a later Romanian edit translates again', { skip }, async () => {
   // Imported here: the database client reads DATABASE_URL when it loads.
   const { sql } = await import('../db/client.js')
-  await (await import('../db/migrate.js')).runMigrations()
+  await (await import('../db/test-migrations.js')).migrateTestDatabase()
   await sql`INSERT INTO languages (code, name) VALUES ('en', 'English') ON CONFLICT DO NOTHING`
   const { createSeries, deleteSeries, listSeriesTranslations, updateSeries, updateSeriesTranslation } = await import('./series.js')
   const { seriesHandEdits } = await import('./ai-translation.js')

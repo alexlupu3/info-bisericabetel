@@ -6,7 +6,6 @@ import jwt from '@fastify/jwt'
 import cookie from '@fastify/cookie'
 import multipart from '@fastify/multipart'
 import fastifyStatic from '@fastify/static'
-import rateLimit from '@fastify/rate-limit'
 import { sitesRoutes } from './routes/sites.js'
 import { contentRoutes } from './routes/content.js'
 import { authRoutes } from './routes/auth.js'
@@ -16,6 +15,7 @@ import { adminSeriesRoutes } from './routes/admin/series.js'
 import { seriesRoutes } from './routes/series.js'
 import { adminMediaRoutes } from './routes/admin/media.js'
 import { adminUsersRoutes } from './routes/admin/users.js'
+import { adminEmailRoutes } from './routes/admin/email.js'
 import { adminSitesRoutes } from './routes/admin/sites.js'
 import { adminLogsRoutes } from './routes/admin/logs.js'
 import { adminAnalyticsRoutes } from './routes/admin/analytics.js'
@@ -40,7 +40,10 @@ import { initPublicBaseUrl } from './services/public-url.js'
 import { loadTemplate } from './services/seo/template.js'
 import { seoCache } from './services/seo/cache.js'
 import { registerCompression } from './services/compression.js'
+import { registerRequestLimits, trustProxyHops } from './services/request-limits.js'
 import { staticCacheControl } from './services/static-cache.js'
+import { emailSecretKey } from './services/email/index.js'
+import { fillInCoverInfo } from './services/cover-image.js'
 import { runMigrations } from './db/migrate.js'
 // Root package.json carries the release version (bumped by `pnpm release`).
 // esbuild inlines this JSON into the bundle, so it also works in the Docker image.
@@ -60,19 +63,21 @@ const PUBLIC_DIR = path.join(HERE, 'public')
 async function start() {
   // Fails fast in production when PUBLIC_BASE_URL is missing or malformed (FR-066).
   initPublicBaseUrl()
+  emailSecretKey() // a malformed EMAIL_SETTINGS_KEY stops the start, too
   // index.html of the SPA build, split for server-side head injection (ADR-022).
   const pageTemplate = loadTemplate(path.join(PUBLIC_DIR, 'index.html'))
 
   await runMigrations()
+  await fillInCoverInfo().catch(err => console.error('series cover fill-in failed', err))
 
-  const app = Fastify({ logger: true })
+  const app = Fastify({ logger: true, trustProxy: trustProxyHops() })
 
   registerCompression(app)
   await app.register(cors, { origin: true })
   await app.register(jwt, { secret: JWT_SECRET! })
   await app.register(cookie)
   await app.register(multipart)
-  await app.register(rateLimit, { global: false })
+  await registerRequestLimits(app)
 
   // Serve uploaded media files at /uploads/ — also decorates reply.sendFile()
   await app.register(fastifyStatic, {
@@ -144,6 +149,7 @@ async function start() {
   await app.register(adminSeriesRoutes, { prefix: '/api' })
   await app.register(adminMediaRoutes, { prefix: '/api' })
   await app.register(adminUsersRoutes, { prefix: '/api' })
+  await app.register(adminEmailRoutes, { prefix: '/api' })
   await app.register(adminSitesRoutes, { prefix: '/api' })
   await app.register(adminLogsRoutes, { prefix: '/api' })
   await app.register(adminAnalyticsRoutes, { prefix: '/api' })

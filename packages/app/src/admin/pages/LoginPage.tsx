@@ -1,9 +1,13 @@
 import { useState, type FormEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
+import { api } from '../api/client'
+import { authErrorMessage } from '../auth-messages'
 import { useAuth } from '../context/AuthContext'
 
 export default function LoginPage() {
   const { login } = useAuth()
+  const { data: options } = useQuery({ queryKey: ['auth-options'], queryFn: api.auth.options, retry: false })
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -14,8 +18,8 @@ export default function LoginPage() {
     setBusy(true); setError('')
     try {
       await login(email, password)
-    } catch (err: any) {
-      setError(err.message ?? 'Login failed')
+    } catch (err) {
+      setError(authErrorMessage(err, { 401: 'Email sau parolă greșită.' }))
     } finally {
       setBusy(false)
     }
@@ -32,14 +36,14 @@ export default function LoginPage() {
 
         <form onSubmit={submit} className="mt-8 space-y-4" data-testid="login-form">
           {error && (
-            <p className="text-(--danger) text-sm font-content" data-testid="login-error">{error}</p>
+            <p role="alert" className="text-(--danger) text-sm font-content" data-testid="login-error">{error}</p>
           )}
           <div>
-            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
+            <label htmlFor="login-email" className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
               Email
             </label>
             <input
-              type="email" required value={email}
+              id="login-email" type="email" autoComplete="username" required value={email}
               onChange={e => setEmail(e.target.value)}
               data-testid="login-email"
               className="w-full bg-(--field) px-4 py-3
@@ -48,11 +52,11 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
-              Password
+            <label htmlFor="login-password" className="block text-xs tracking-widest uppercase text-(--muted) font-content mb-1">
+              Parolă
             </label>
             <input
-              type="password" required value={password}
+              id="login-password" type="password" autoComplete="current-password" required value={password}
               onChange={e => setPassword(e.target.value)}
               data-testid="login-password"
               className="w-full bg-(--field) px-4 py-3
@@ -70,6 +74,14 @@ export default function LoginPage() {
             {busy ? 'Se autentifică…' : 'Autentificare'}
           </button>
         </form>
+
+        {options?.passwordReset && (
+          <p className="mt-6 text-sm font-content text-center">
+            <Link to="/admin/forgot-password" className="underline hover:text-(--accent) transition-colors" data-testid="forgot-link">
+              Ai uitat parola?
+            </Link>
+          </p>
+        )}
 
         <p className="mt-6 text-xs font-content text-(--muted) text-center">
           Prima instalare?{' '}

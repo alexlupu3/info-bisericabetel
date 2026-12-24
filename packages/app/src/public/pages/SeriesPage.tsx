@@ -1,10 +1,11 @@
 import { useEffect, useMemo } from 'react'
 import { useRootAccent } from '../hooks/useRootAccent'
+import { useSeriesTheme } from '../hooks/useSeriesTheme'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
 import { NO_H1 } from '../components/content/markdown-components'
-import { itemDisplayTitle, itemSiteSlug, pageTitle, seriesPageTitle, type Site } from '@betel/shared'
+import { itemDisplayTitle, itemSiteSlug, pageTitle, seriesCoverBox, seriesPageTitle, type PublicSeries, type Site } from '@betel/shared'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { useLanguage } from '../context/LanguageContext'
 import { useSites } from '../context/SitesContext'
@@ -27,8 +28,10 @@ const REMEMBERED_SITE_KEY = 'betel-site'
 /**
  * A series on its own URL, `/serie/:seriesSlug` (spec 10, FR-121): a slim back link, the
  * header (cover, name as the page's <h1>, description, optional button), "Urmează" (upcoming
- * events), "Mai multe din serie" (its other items) and the brand sign-off above the footer. The visitor's remembered site is used only for the back link and for
- * analytics: it never changes which items are listed or which link an item opens.
+ * events), "Recomandate" (items from outside the series, FR-144), "Mai multe din serie" (its
+ * other items) and the brand sign-off above the footer. The series' own colours, if any, apply to
+ * the page but not to the cards on it (FR-141). The visitor's remembered site is used only for the
+ * back link and for analytics: it never changes which items are listed or which link an item opens.
  * Mirrored by render-snapshot.ts (ADR-022).
  */
 export default function SeriesPage() {
@@ -51,11 +54,13 @@ export default function SeriesPage() {
 
   const series = data?.series ?? null
   const events = useMemo(() => filterCurrent(data?.events ?? []), [data])
+  const featured = useMemo(() => filterCurrent(data?.featured ?? []), [data])
   const items = useMemo(() => filterCurrent(data?.items ?? []), [data])
   const notFound = isError && error instanceof HttpError && error.status === 404
 
   // No single site: the page keeps the neutral brand colour.
   useRootAccent('currentColor')
+  const themeAttrs = useSeriesTheme(series?.theme)
 
   useEffect(() => {
     if (series) trackSeriesVisit(series.slug, rememberedSite)
@@ -73,7 +78,7 @@ export default function SeriesPage() {
   const backLabel = t(UI_KEYS.SERIES_BACK_TO_HUB, UI_DEFAULTS[UI_KEYS.SERIES_BACK_TO_HUB])
 
   return (
-    <div className="min-h-full flex flex-col">
+    <div className="min-h-full flex flex-col" {...themeAttrs}>
       {/* No hero: the page opens on the series itself; the brand signs off at the bottom. */}
       <nav aria-label={t(UI_KEYS.NAV_SITES, UI_DEFAULTS[UI_KEYS.NAV_SITES])} data-testid="series-nav">
         <div className="max-w-4xl mx-auto w-full px-5 pt-4 pb-3">
@@ -95,11 +100,7 @@ export default function SeriesPage() {
             <CurrentSeriesProvider slug={series.slug}>
               <div className="betel-item-reveal space-y-14">
                 <header className="betel-series-header" data-testid="series-header">
-                  {series.coverImage && (
-                    <div className="theme-card aspect-video overflow-hidden mb-6 sm:mb-8" data-testid="series-cover">
-                      <FeedImage src={series.coverImage} alt="" width={1600} height={900} eager className="w-full h-full object-cover" />
-                    </div>
-                  )}
+                  {series.coverImage && <SeriesCover series={series} src={series.coverImage} />}
                   <h1 className="betel-title-bold text-4xl sm:text-6xl leading-[1.05] wrap-break-word" data-testid="series-name">{series.name}</h1>
                   <span className="block w-8 h-px bg-(--text) mt-5 mb-5" aria-hidden="true" />
                   {series.description.trim() && (
@@ -126,12 +127,17 @@ export default function SeriesPage() {
                   items={events}
                 />
                 <SeriesSection
+                  id="series-featured"
+                  title={t(UI_KEYS.SERIES_FEATURED, UI_DEFAULTS[UI_KEYS.SERIES_FEATURED])}
+                  items={featured}
+                />
+                <SeriesSection
                   id="series-more"
                   title={t(UI_KEYS.SERIES_MORE, UI_DEFAULTS[UI_KEYS.SERIES_MORE])}
                   items={items}
                 />
 
-                {events.length === 0 && items.length === 0 && (
+                {events.length + featured.length + items.length === 0 && (
                   <div className="flex flex-col items-start gap-3" data-testid="series-empty">
                     <span className="block w-6 h-px bg-(--muted)" aria-hidden="true" />
                     <p className="font-content text-sm text-(--muted) leading-relaxed">
@@ -159,6 +165,21 @@ export default function SeriesPage() {
 
       <BrandSignoff />
       <PublicFooter sites={footerSites} />
+    </div>
+  )
+}
+
+/**
+ * The whole cover at its own proportions (FR-139). A transparent one has no frame, so the page
+ * shows through. Without a known size (an external image) it takes the full column width.
+ */
+function SeriesCover({ series, src }: { series: PublicSeries; src: string }) {
+  const box = seriesCoverBox(series.coverWidth, series.coverHeight)
+  return (
+    <div className={`${series.coverTransparent ? '' : 'theme-card '}mx-auto mb-6 sm:mb-8`} style={box ?? undefined} data-testid="series-cover">
+      <FeedImage src={src} alt="" eager
+        width={box ? series.coverWidth! : undefined} height={box ? series.coverHeight! : undefined}
+        className={`block w-full ${box ? 'h-full' : 'h-auto'}`} />
     </div>
   )
 }

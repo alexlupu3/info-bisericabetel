@@ -37,6 +37,7 @@ export const UI_KEYS = {
   SECTION_COLLAPSED: 'section.collapsed',
   // Spec 10 (series)
   SERIES_UPCOMING: 'series.upcoming',
+  SERIES_FEATURED: 'series.featured',
   SERIES_MORE: 'series.more',
   SERIES_EMPTY: 'series.empty',
   SERIES_NOT_FOUND: 'series.notFound',

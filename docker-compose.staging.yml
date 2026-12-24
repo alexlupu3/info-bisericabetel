@@ -17,6 +17,7 @@
 #   STAGING_DB_PORT              optional — host port for PostgreSQL (default 5433)
 #   STAGING_OPEN_ROUTER_API_KEY  optional — AI translation is off unless set
 #   STAGING_MCP_SECRET           optional — /mcp is off unless set
+#   STAGING_EMAIL_SETTINGS_KEY   optional — email cannot be set up unless set
 #   STAGING_PUBLIC_BASE_URL      optional — public origin (default http://localhost:${STAGING_APP_PORT:-8080})
 #   SEO_* / GOOGLE_SITE_VERIFICATION  optional — shared with dev (configuration.md)
 #
@@ -53,12 +54,14 @@ services:
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
+      TRUST_PROXY_HOPS: 0   # nothing sits in front of the local stack
       PORT: 80
       DATABASE_URL: postgresql://betel:${DB_PASSWORD}@db:5432/info_bisericabetel
       JWT_SECRET: ${STAGING_JWT_SECRET:-${JWT_SECRET:?Set JWT_SECRET in .env}}
       UPLOADS_DIR: /app/uploads
       OPEN_ROUTER_API_KEY: ${STAGING_OPEN_ROUTER_API_KEY:-}
       MCP_SECRET: ${STAGING_MCP_SECRET:-}
+      EMAIL_SETTINGS_KEY: ${STAGING_EMAIL_SETTINGS_KEY:-}
       PUBLIC_BASE_URL: ${STAGING_PUBLIC_BASE_URL:-http://localhost:${STAGING_APP_PORT:-8080}}
       SEO_ORG_NAME: ${SEO_ORG_NAME:-}
       SEO_SITE_NAME: ${SEO_SITE_NAME:-}
