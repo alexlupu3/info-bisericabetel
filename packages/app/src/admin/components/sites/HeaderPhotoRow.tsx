@@ -14,9 +14,14 @@ export default function HeaderPhotoRow({ site }: { site: Site }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [photo, setPhoto] = useState<LoadedPhoto | null>(null)
   const [error, setError] = useState('')
+  const mountedRef = useRef(false)
   const current = site.headerImage ?? null
 
   useEffect(() => () => photo?.release(), [photo])
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
 
   const saved = (next: Site) => {
     qc.setQueryData<{ sites: Site[] }>(['sites'], old =>
@@ -35,7 +40,9 @@ export default function HeaderPhotoRow({ site }: { site: Site }) {
     if (!file) return
     setError('')
     try {
-      setPhoto(await loadPhoto(file))
+      const loaded = await loadPhoto(file)
+      if (mountedRef.current) setPhoto(loaded)
+      else loaded.release()
     } catch {
       setError('Fișierul nu poate fi citit ca imagine. Încearcă un JPEG, PNG sau WebP.')
     }

@@ -97,6 +97,24 @@ describe('Admin — site header photo', () => {
     cy.get(`${card} [data-testid="header-photo-current"]`).should('exist')
   })
 
+  it('releases a photo that finishes loading after the page was left', () => {
+    open(without)
+    cy.intercept('GET', '/api/admin/media*', { media: [], items: [] })
+    let finish = () => {}
+    cy.window().then(win => {
+      cy.stub(win.HTMLImageElement.prototype, 'decode').callsFake(() => new Promise<void>(resolve => { finish = resolve })).as('decode')
+      cy.spy(win.URL, 'revokeObjectURL').as('revoke')
+    })
+    jpegFile(2400, 1200).then(contents => {
+      cy.get(`${card} [data-testid="header-photo-input"]`).selectFile({ contents, fileName: 'sala.jpg', mimeType: 'image/jpeg' }, { force: true })
+    })
+    cy.get('@decode').should('have.been.calledOnce')
+    cy.get('a[href="/admin/media"]').first().click({ force: true })
+    cy.get(card).should('not.exist')
+    cy.get('@revoke').should('not.have.been.called').then(() => finish())
+    cy.get('@revoke').should('have.been.calledOnce')
+  })
+
   it('refuses a file that is not a readable image', () => {
     open(without)
     cy.get(`${card} [data-testid="header-photo-input"]`)
