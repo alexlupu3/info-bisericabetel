@@ -29,13 +29,16 @@ export default function AnnouncementHost() {
     let timer: number | undefined
 
     const open = async () => {
-      const pick = pickAnnouncement(ANNOUNCEMENTS, { now: Date.now(), forcedId, wasShown })
+      const pickNow = () => pickAnnouncement(ANNOUNCEMENTS, { now: Date.now(), forcedId, wasShown })
+      const pick = pickNow()
       if (!pick) return
       try {
         const { default: Loaded } = await pick.announcement.load()
         // Recorded only now, so that a failed download does not use up the one showing.
         if (cancelled || shownThisPageLoad || document.hidden) return
-        if (!pick.forced && (wasShown(pick.announcement.id) || !markShown(pick.announcement.id))) return
+        // Loading takes time: its window may have closed, or another tab may have shown it.
+        if (pickNow()?.announcement !== pick.announcement) return
+        if (!pick.forced && !markShown(pick.announcement.id)) return
         shownThisPageLoad = true
         setContent(() => Loaded)
       } catch {

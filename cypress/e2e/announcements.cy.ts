@@ -57,6 +57,21 @@ describe('One-time announcements', () => {
     expectHidden()
   })
 
+  it('stays hidden when its window closes while the code is loading', () => {
+    at('2027-01-10T23:59:59+02:00')
+    let loading = false
+    cy.intercept('GET', '**/new-year-2027/NewYear2027*', req => {
+      loading = true
+      req.continue(res => { res.setDelay(2500) })
+    }).as('code')
+    visit()
+    cy.wrap(null).should(() => expect(loading, 'the code is on its way').to.eq(true))
+    cy.clock().invoke('setSystemTime', Date.parse('2027-01-11T00:00:00+02:00'))
+    cy.wait('@code')
+    expectHidden()
+    cy.window().then(win => expect(win.localStorage.getItem(KEY)).to.eq(null))
+  })
+
   it('counts as shown once it appears, even when the page is reloaded', () => {
     at(DURING)
     visit()
