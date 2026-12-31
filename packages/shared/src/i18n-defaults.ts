@@ -53,6 +53,12 @@ export const UI_DEFAULTS = {
   'feed.title.series': '{series} — Biserica Betel',
   'feed.description.series': 'Evenimentele care urmează din seria {series}',
   'languageSwitcher.select': 'Alege limba',
+  // Spec 18 (New Year 2027 greeting): temporary, removed with it
+  'announce.newYear2027.titleLead': 'Un 2027',
+  'announce.newYear2027.titleAccent': 'binecuvântat!',
+  'announce.newYear2027.body': 'Îți dorim un an plin de har, pace și bucurie, alături de cei dragi.',
+  'announce.newYear2027.signature': 'Echipa Betel Info',
+  'announce.newYear2027.close': 'Mergi la site',
 } as const
 
 export type UiKey = keyof typeof UI_DEFAULTS

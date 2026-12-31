@@ -34,6 +34,7 @@ Deployed as a single container on CapRover (the API process also serves the buil
 | Romanian names of content states and types; shared dialog-form look | `packages/app/src/admin/labels.ts`, `packages/app/src/admin/components/ui/form.tsx` |
 | Site header photo: admin row and crop dialog; public layer; shared types and `<img>` attributes | `packages/app/src/admin/components/sites/`, `packages/app/src/public/components/HeroPhoto.tsx`, `packages/shared/src/header-image.ts` |
 | Public pages / components / hooks | `packages/app/src/public/{pages,components,hooks,context}/` |
+| One-time announcements (once per device, optional time window) | `packages/app/src/public/announcements/` |
 | Public UI string keys | `packages/app/src/public/i18n/keys.ts` |
 | Global styles and theme tokens | `packages/app/src/index.css` |
 | Shared types | `packages/shared/src/index.ts` |

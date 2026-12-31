@@ -306,3 +306,11 @@ Member-facing flows come first, followed by admin flows.
   - Click "Salvează"
 - Success state: a toast confirms, the card shows the photo and the site's page has it behind the hero
 - Failure or edge states: the file cannot be read → an error and nothing changes; the crop is narrower than 1200 px → a warning, saving is still possible; saving fails → the dialog stays open with an error. Later, "Înlocuiește" repeats the flow and "Elimină" removes the photo after a confirmation (BR-016)
+
+### Flow 27 — Visitor sees a one-time announcement
+- Trigger: a visitor opens the hub or a site page, or returns to it, while an announcement is due (FR-153)
+- Steps:
+  - The page appears as usual; just under a second later the announcement covers the screen
+  - They close it with its button or Esc
+- Success state: the page is as they left it, and the announcement does not return on this device
+- Failure or edge states: opened through a link to an item or a series → nothing shows until they visit the hub. Storage is blocked, or the code fails to load → nothing shows. To test on any date: `/?announce=new-year-2027`
