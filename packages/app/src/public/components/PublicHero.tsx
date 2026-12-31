@@ -1,20 +1,24 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { heroTitle, type Site } from '@betel/shared'
+import { heroTitle, type Site, type SiteHeaderImage } from '@betel/shared'
 import { useLanguage } from '../context/LanguageContext'
 import { UI_DEFAULTS, UI_KEYS } from '../i18n/keys'
+import HeroPhoto from './HeroPhoto'
 
 /**
  * Hero of the hub and item pages: a top bar (logo, then the page's navigation on the right) over
  * the masthead, whose title is the page's only <h1> (FR-072) and always one line. With `lead`
  * (the hub), the line that says what the hub is for is a large subtitle; on item pages it stays
- * small, so the item comes first. Mirrored by renderHero() in packages/api/src/services/seo/render-snapshot.ts.
+ * small, so the item comes first. A site's own page passes its `photo`. Mirrored by renderHero() in packages/api/src/services/seo/render-snapshot.ts.
  */
-export default function PublicHero({ site, nav, lead = false }: { site: Site | null; nav: ReactNode; lead?: boolean }) {
+export default function PublicHero({ site, nav, lead = false, photo }: {
+  site: Site | null; nav: ReactNode; lead?: boolean; photo?: SiteHeaderImage | null
+}) {
   const { t } = useLanguage()
   const title = heroTitle(site?.name ?? null)
 
   return (
-    <header>
+    <header className={photo ? 'betel-hero-with-photo' : undefined}>
+      {photo && <HeroPhoto image={photo} />}
       <div className="max-w-4xl mx-auto w-full px-5 pt-4 sm:pt-6 pb-6 sm:pb-8">
         <div className="flex items-center justify-between gap-5 min-h-12">
           {/* Decorative: the brand name is the <h1> right below. */}

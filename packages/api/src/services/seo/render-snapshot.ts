@@ -9,10 +9,10 @@
 // cypress/e2e/snapshot-parity.cy.ts compares (title, date, link) per item.
 // Classes are the SPA's Tailwind classes (index.css lists this file as an @source).
 
-import type { PublicSeries } from '@betel/shared'
+import type { PublicSeries, SiteHeaderImage } from '@betel/shared'
 import {
   UI_DEFAULTS, groupDomIds, groupSlug, itemDisplayTitle, itemPlainText, itemWhen, previewSlots, deckLayer, deckUnder, readLocation,
-  siteAddressLine, tileDate, tileTint, itemSiteSlug, stripMarkdown, stripSeriesPrefix, accentShadeStyle, heroTitle, seriesCoverBox, seriesThemeVars,
+  siteAddressLine, tileDate, tileTint, itemSiteSlug, stripMarkdown, stripSeriesPrefix, accentShadeStyle, headerImageAttrs, heroTitle, seriesCoverBox, seriesThemeVars,
 } from '@betel/shared'
 import { escapeHtml, safeUrl } from './escape.js'
 import { itemImagePath } from './item-image.js'
@@ -320,12 +320,20 @@ function renderFeed(ctx: RenderContext): string {
   return `<div class="space-y-8">${blocks.join('')}</div>`
 }
 
+/** Mirror of HeroPhoto.tsx. */
+function renderHeroPhoto(image: SiteHeaderImage): string {
+  const a = headerImageAttrs(image)
+  return `<img sizes="${escapeHtml(a.sizes)}" srcset="${escapeHtml(a.srcSet)}" src="${escapeHtml(a.src)}" width="${a.width}" height="${a.height}" alt="" fetchpriority="high" decoding="async" class="betel-hero-image">`
+}
+
 /** Mirror of PublicHero.tsx: top bar (logo + `nav`) over the one-line brand title and subtitle. */
 function renderHero(model: PageModel, nav: string): string {
   const site = model.kind === 'site' || model.kind === 'item' ? model.site : null
   const title = heroTitle(site?.name ?? null)
   const lead = model.kind === 'hub' || model.kind === 'site'
-  return `<header><div class="max-w-4xl mx-auto w-full px-5 pt-4 sm:pt-6 pb-6 sm:pb-8">`
+  // Only a site's own page shows its photo (spec 17).
+  const photo = model.kind === 'site' ? site?.headerImage : null
+  return `<header${photo ? ' class="betel-hero-with-photo"' : ''}>${photo ? renderHeroPhoto(photo) : ''}<div class="max-w-4xl mx-auto w-full px-5 pt-4 sm:pt-6 pb-6 sm:pb-8">`
     + `<div class="flex items-center justify-between gap-5 min-h-12">`
     + `<img src="/icons/favicon-dark.svg" alt="" width="44" height="44" class="shrink-0 betel-logo betel-logo-bar">`
     + `<nav class="min-w-0" aria-label="${escapeHtml(UI_DEFAULTS['nav.sites'])}">${nav}</nav></div>`

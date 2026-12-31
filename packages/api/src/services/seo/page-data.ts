@@ -5,16 +5,17 @@
 import { asc, desc, eq } from 'drizzle-orm'
 import type { Language } from '@betel/shared'
 import { db } from '../../db/client.js'
-import { languages, sites } from '../../db/schema.js'
+import { languages } from '../../db/schema.js'
 import { DEFAULT_LOCALE, findPublicItem, findSeriesBySlug, listPublicContent, listPublicSeries, listSeriesContent } from '../public-content.js'
 import { publicBaseUrl } from '../public-url.js'
+import { listSites } from '../sites.js'
 import { ensureOgImage, type OgImage } from '../og-image.js'
 import { itemImageUrl, ogDerivativePath } from '../preview-image.js'
 import { seoConfig } from './organization.js'
 import { buildPageModel, type FeedItem, type PageModel, type PublicSite } from './page-model.js'
 
 export async function loadSites(): Promise<PublicSite[]> {
-  return db.select().from(sites).orderBy(sites.slug)
+  return listSites()
 }
 
 export async function loadLanguages(): Promise<Language[]> {

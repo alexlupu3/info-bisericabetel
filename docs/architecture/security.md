@@ -20,7 +20,7 @@ All REST paths below include the `/api` prefix under which every API route is re
 - **admin or super-admin:** content (`/api/admin/content/*`), groups, media, short links (including `PATCH …/short-links/:shortLinkId` and `GET …/short-links/:shortLinkId/preview`), series (`/api/admin/series/*`, open to every admin role, FR-116) and the `seriesIds` field of content writes, analytics, and read-only listings of languages (`GET /api/admin/languages`) and UI translations (`GET /api/admin/translations`).
 - **super-admin only:**
   - users: `/api/admin/users` list, create, delete, `POST /api/admin/users/:id/invite` and `POST /api/admin/users/:id/reset-password`
-  - site edits: `PATCH /api/admin/sites/:slug`
+  - site edits: `PATCH /api/admin/sites/:slug` and the header photo, `PUT` / `DELETE /api/admin/sites/:slug/header-image`
   - language management: `POST/PATCH/DELETE /api/admin/languages[/:code]`
   - UI translation writes: `PUT /api/admin/translations`, `POST /api/admin/translations/generate`
   - audit log: `/api/admin/logs`
@@ -59,6 +59,7 @@ All REST paths below include the `/api` prefix under which every API route is re
 ### Uploads
 - `POST /api/admin/media` (admin or super-admin): at most 5 MB (`bodyLimit` and multipart `fileSize`), MIME type must start with `image/`, and the file is decoded by `sharp`, auto-rotated, resized to at most 1980 px wide and **re-encoded to WebP**. The original bytes are never stored or served, which strips metadata and neutralises polyglot or non-image payloads. Files are named `<uuid>.webp` and served statically from `/uploads/`.
 - The remote MCP `upload_media` tool applies the same pipeline and the same 5 MB check (on the decoded bytes). Because the image arrives base64-encoded in JSON, `POST /mcp` sets a route-level `bodyLimit` of 8 MiB (bearer auth runs in a `preHandler`, after the body is parsed, so unauthenticated callers can also send bodies up to this size).
+- `PUT /api/admin/sites/:slug/header-image` (super-admin only): the same 5 MB limit and `image/*` check; decoded and re-encoded by `sharp` into several sizes, so neither the original bytes nor EXIF data (including GPS position) are stored (FR-152).
 - Any reverse proxy in front of the container must allow request bodies of at least 5 MB, or 8 MB for remote MCP uploads to `/mcp`.
 
 ### Sensitive data handling
@@ -131,7 +132,7 @@ Permanent delete purges an item's history by design: `DELETE /api/admin/content/
 
 The SQL console is the exception to the best-effort rule: `sql_query` is written before the query runs and fails closed (see "SQL console").
 
-**Not audited (gaps against FR-023):** group create, update and reorder; content reordering; admin user delete; site edits; media upload and delete through the admin UI.
+**Not audited (gaps against FR-023):** group create, update and reorder; content reordering; admin user delete; site edits, including the header photo; media upload and delete through the admin UI.
 
 ### Known risks and incident concerns
 | Risk | Impact | Mitigation / follow-up |

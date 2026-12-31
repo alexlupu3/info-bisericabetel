@@ -1,5 +1,6 @@
 import type { EmailErrorKind, EmailKind } from '@betel/shared'
-import { pgTable, text, uuid, integer, smallint, timestamp, jsonb, boolean, index, primaryKey, unique, doublePrecision } from 'drizzle-orm/pg-core'
+import { pgTable, text, uuid, integer, smallint, timestamp, jsonb, boolean, index, primaryKey, unique, doublePrecision, type AnyPgColumn } from 'drizzle-orm/pg-core'
+import type { MediaVariant } from '@betel/shared'
 
 export const sites = pgTable('sites', {
   slug:      text('slug').primaryKey(),
@@ -16,6 +17,8 @@ export const sites = pgTable('sites', {
   longitude:       doublePrecision('longitude'),
   telephone:       text('telephone'),
   email:           text('email'),
+  /** The photo behind the hero of the site's page (spec 17); not exposed, see services/sites.ts. */
+  headerImageId:   uuid('header_image_id').references((): AnyPgColumn => media.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
@@ -89,6 +92,8 @@ export const media = pgTable('media', {
   originalName: text('original_name').notNull().default(''),
   size:         integer('size').notNull().default(0),
   mimeType:     text('mime_type').notNull().default(''),
+  /** Generated sizes, ascending, including the file above; null for ordinary uploads (ADR-038). */
+  variants:     jsonb('variants').$type<MediaVariant[]>(),
   createdAt:    timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 })
 

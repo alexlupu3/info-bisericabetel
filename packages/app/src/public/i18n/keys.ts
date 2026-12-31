@@ -50,6 +50,12 @@ export const UI_KEYS = {
   FEED_DESCRIPTION_SERIES: 'feed.description.series',
   // Accessibility fixes (FR-132)
   LANGUAGE_SWITCHER_SELECT: 'languageSwitcher.select',
+  // Spec 18 (New Year 2027 greeting) — temporary, removed with it
+  ANNOUNCE_NY2027_TITLE_LEAD: 'announce.newYear2027.titleLead',
+  ANNOUNCE_NY2027_TITLE_ACCENT: 'announce.newYear2027.titleAccent',
+  ANNOUNCE_NY2027_BODY: 'announce.newYear2027.body',
+  ANNOUNCE_NY2027_SIGNATURE: 'announce.newYear2027.signature',
+  ANNOUNCE_NY2027_CLOSE: 'announce.newYear2027.close',
 } as const
 
 export { UI_DEFAULTS } from '@betel/shared'

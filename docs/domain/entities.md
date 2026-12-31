@@ -5,11 +5,11 @@ One section per domain entity: purpose, key attributes, relationships, lifecycle
 ## Entities
 ### Site
 - Purpose: represent one local campus or location within the church
-- Key attributes: slug (stable unique identifier), name (display label), accent color (used for site-specific branding on the public hub), address, and other operator-defined info fields; structured address (`street_address`, `postal_code`, `address_locality`, `address_region`, `address_country`), `latitude`/`longitude`, `telephone`, `email` (migration `0013_site_address_fields.sql`, all optional) — used for the site's schema.org `Church` markup and shown in the public footer; the free-text `address` remains the display label when no structured street/locality is set
-- Relationships: used for site scoping on Groups and Content Items (`sites[]`, `exclusive_site`); referenced by ShortLink (`site_slug`), AnalyticsEvent and error logs (`site_slug`)
-- Lifecycle: stored in the `sites` table, never hardcoded in application code. The current sites are seeded by migration `0000_initial.sql`; the super-admin can edit name, accent color, address and the structured address fields on `/admin/locations` (`PATCH /api/admin/sites/:slug`). Creating or deleting sites through the admin is not implemented (FR-019)
+- Key attributes: slug (stable unique identifier), name (display label), accent color (used for site-specific branding on the public hub), address, and other operator-defined info fields; structured address (`street_address`, `postal_code`, `address_locality`, `address_region`, `address_country`), `latitude`/`longitude`, `telephone`, `email` (migration `0013_site_address_fields.sql`, all optional) — used for the site's schema.org `Church` markup and shown in the public footer; the free-text `address` remains the display label when no structured street/locality is set; an optional header photo (`header_image_id` → Media, migration `0021_site_header_photo.sql`, BR-016)
+- Relationships: used for site scoping on Groups and Content Items (`sites[]`, `exclusive_site`); referenced by ShortLink (`site_slug`), AnalyticsEvent and error logs (`site_slug`); may have one Media image as its header photo
+- Lifecycle: stored in the `sites` table, never hardcoded in application code. The current sites are seeded by migration `0000_initial.sql`; the super-admin can edit name, accent color, address and the structured address fields on `/admin/locations` (`PATCH /api/admin/sites/:slug`), and set or remove the header photo there (`PUT` / `DELETE /api/admin/sites/:slug/header-image`). Creating or deleting sites through the admin is not implemented (FR-019)
 - Validation rules: slug must be stable and unique
-- Notes: the church is multi-site and growing; the data model must support dynamic site creation at any time. Available sites are fetched at runtime from GET /api/sites and cached client-side via react-query (key: `['sites']`). The `Site` API type is `{ slug: string; name: string; accent: string }`. Each site is referenced by its per-site feed URL `/<slug>/feed.xml` and listed in `/llms.txt` (FR-060, FR-064).
+- Notes: the church is multi-site and growing; the data model must support dynamic site creation at any time. Available sites are fetched at runtime from GET /api/sites and cached client-side via react-query (key: `['sites']`). The API type is `Site` in `packages/shared`; it carries the photo as `headerImage` (all sizes) and does not expose the media id. Each site is referenced by its per-site feed URL `/<slug>/feed.xml` and listed in `/llms.txt` (FR-060, FR-064).
 
 ### Content Item
 - Purpose: represent a unit of information shown in the hub
@@ -64,11 +64,11 @@ One section per domain entity: purpose, key attributes, relationships, lifecycle
 
 ### Media
 - Purpose: represent an uploaded image file tracked by the system for reuse and lifecycle management
-- Key attributes: id (UUID), url (relative path `/uploads/<uuid>.webp`, unique, immutable), filename (`<uuid>.webp` on disk), original_name, size (bytes, after processing), mime_type (always `image/webp`), created_at
-- Relationships: referenced by Content Items via JSONB fields (`data.imageUrl` for Posters, `data.thumbnail` for Cards) and by Series via `series.cover_image` (counts as in use, FR-129)
-- Lifecycle: created on upload via `POST /api/admin/media` (or the MCP `upload_media` tool); deleted by admin via `DELETE /api/admin/media/:id` only when no content items reference it
+- Key attributes: id (UUID), url (relative path `/uploads/<uuid>.webp`, unique, immutable), filename (`<uuid>.webp` on disk), original_name, size (bytes, after processing), mime_type (always `image/webp`), variants (generated sizes of a header photo, null otherwise; ADR-038), created_at
+- Relationships: referenced by Content Items via JSONB fields (`data.imageUrl` for Posters, `data.thumbnail` for Cards), by Series via `series.cover_image` and by Sites via `sites.header_image_id` (both count as in use, FR-129, BR-016)
+- Lifecycle: created on upload via `POST /api/admin/media` (or the MCP `upload_media` tool); deleted by admin via `DELETE /api/admin/media/:id` only when nothing uses it; a header photo is created by the site's header-image upload and deleted when replaced or removed (BR-016)
 - Validation rules: input must be an `image/*` MIME type, max 5 MB; every upload is re-encoded to WebP (see content-model.md — Image Handling); URL is immutable after creation
-- Notes: a crawler-safe derivative `/uploads/og/<uuid>.jpg` is generated on demand and deleted with the media row; `brand-<accent-hex>.jpg` derivatives are not tied to any row (FR-087).
+- Notes: a crawler-safe derivative `/uploads/og/<uuid>.v2.jpg` is generated on demand and deleted with the media row; `brand-<accent-hex>.jpg` derivatives are not tied to any row (FR-087).
 - Notes: usage is detected by querying content_items JSONB fields rather than a foreign key relationship. See ADR-003 for rationale and the maintenance obligation if new content types introduce image fields with different names.
 
 ### Language

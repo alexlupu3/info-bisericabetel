@@ -6,6 +6,7 @@ import { SeriesProvider } from './public/context/SeriesContext'
 import HomePage from './public/pages/HomePage'
 import ItemPage from './public/pages/ItemPage'
 import SeriesPage from './public/pages/SeriesPage'
+import AnnouncementHost from './public/announcements/AnnouncementHost'
 import ErrorBoundary from './ErrorBoundary'
 
 const AdminApp = lazy(() => import('./admin/AdminApp'))
@@ -18,6 +19,7 @@ function SharedPublicRoute({ page = 'home' }: { page?: 'home' | 'item' | 'series
           <SeriesProvider>
             {page === 'item' ? <ItemPage /> : page === 'series' ? <SeriesPage /> : <HomePage />}
           </SeriesProvider>
+          {page === 'home' && <AnnouncementHost />}
         </LanguageProvider>
       </SitesProvider>
     </ErrorBoundary>

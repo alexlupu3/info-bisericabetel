@@ -15,3 +15,11 @@ beforeEach(() => {
     req.reply({ statusCode: 404, body: { error: 'Not stubbed in this Cypress spec' } })
   })
 })
+
+// A one-time announcement (FR-153) would cover the public pages while its window is open: every
+// spec runs as a device that has already seen it, except the one that tests announcements.
+const SEEN_ANNOUNCEMENTS = ['new-year-2027']
+Cypress.on('window:before:load', win => {
+  if (Cypress.spec.name === 'announcements.cy.ts') return
+  for (const id of SEEN_ANNOUNCEMENTS) win.localStorage.setItem(`betel-announcement:${id}`, 'cypress')
+})
