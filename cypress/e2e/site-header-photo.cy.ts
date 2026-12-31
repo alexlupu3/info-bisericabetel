@@ -129,6 +129,24 @@ describe('Site header photo', () => {
     }
   })
 
+  it('keeps a remembered site that the list from the last visit does not know', () => {
+    const [centru, vest] = [SITES_WITH_PHOTO.find(x => x.slug === 'centru')!, SITES_WITH_PHOTO.find(x => x.slug === 'vest')!]
+    const open = (sites: object[]) => {
+      cy.intercept('GET', '/api/sites', { delay: 1000, body: { sites } }).as('late')
+      cy.visit('/', { onBeforeLoad(win) {
+        win.localStorage.setItem('betel-site', 'centru')
+        win.localStorage.setItem('betel-sites', JSON.stringify([vest]))
+      } })
+      cy.wait('@late')
+    }
+    open([centru, vest])
+    cy.get('h1').should('contain', 'CENTRU')
+    cy.window().then(win => expect(win.localStorage.getItem('betel-site')).to.eq('centru'))
+
+    open([vest])   // the server confirms that it is gone
+    cy.window().should(win => expect(win.localStorage.getItem('betel-site')).to.eq(null))
+  })
+
   it('a returning visitor sees the photo before the sites arrive, and a new list replaces it', () => {
     visit('/centru')
     cy.get(PHOTO).should('exist')

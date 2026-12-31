@@ -5,6 +5,7 @@ import { safeGet, safeSet } from '../utils/storage'
 import type { Site } from '@betel/shared'
 
 const SitesContext = createContext<Site[]>([])
+const SitesConfirmedContext = createContext(false)
 
 const STORAGE_KEY = 'betel-sites'
 
@@ -33,11 +34,18 @@ export function SitesProvider({ children }: { children: React.ReactNode }) {
   }, [data, isPlaceholderData])
   return (
     <SitesContext.Provider value={data?.sites ?? []}>
-      {children}
+      <SitesConfirmedContext.Provider value={data !== undefined && !isPlaceholderData}>
+        {children}
+      </SitesConfirmedContext.Provider>
     </SitesContext.Provider>
   )
 }
 
 export function useSites() {
   return useContext(SitesContext)
+}
+
+/** False while the list is missing or from the last visit: a site absent from it may still exist. */
+export function useSitesConfirmed() {
+  return useContext(SitesConfirmedContext)
 }

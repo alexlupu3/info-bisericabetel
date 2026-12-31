@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import type { Site } from '@betel/shared'
-import { useSites } from '../context/SitesContext'
+import { useSites, useSitesConfirmed } from '../context/SitesContext'
 import { safeGet, safeSet, safeRemove } from '../utils/storage'
 
 const STORAGE_KEY = 'betel-site'
 
 export function useSite() {
   const sites = useSites()
+  const sitesConfirmed = useSitesConfirmed()
   const { siteSlug } = useParams<{ siteSlug?: string }>()
   const navigate = useNavigate()
 
@@ -28,14 +29,14 @@ export function useSite() {
     }
   }, [siteSlug])
 
-  // Once sites load, clear a stored slug that no longer exists
+  // Once the server's list is here (not the one from the last visit), clear a stored slug that no longer exists
   useEffect(() => {
-    if (sites.length === 0 || siteSlug) return
+    if (!sitesConfirmed || sites.length === 0 || siteSlug) return
     if (activeSite && !sites.some(s => s.slug === activeSite)) {
       setActiveSite(null)
       safeRemove(STORAGE_KEY)
     }
-  }, [sites, activeSite, siteSlug])
+  }, [sites, sitesConfirmed, activeSite, siteSlug])
 
   const selectSite = (slug: string | null) => {
     setActiveSite(slug)
