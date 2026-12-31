@@ -146,15 +146,17 @@ When any applicable expiry condition is met, the item is automatically hidden fr
 
 ## Image Handling
 - Images are uploaded directly to the server — no external URL references.
-- Every upload is recorded in the `media` table (`url`, `filename`, `original_name`, `size`, `mime_type`, `created_at`).
+- Every upload is recorded in the `media` table (`url`, `filename`, `original_name`, `size`, `mime_type`, `variants`, `created_at`).
 - Accepted input: any `image/*` MIME type, up to 5 MB per upload (`MAX_UPLOAD_SIZE` in `packages/api/src/routes/admin/media.ts`).
-- Every upload is processed with `sharp`: EXIF auto-rotation, resized down to a maximum width of 1980 px (never enlarged), and re-encoded to WebP (quality 82). The stored file is always `<uuid>.webp` served under `/uploads/`, and the `media` row records `mime_type = image/webp` and the size of the processed file.
+- Every media upload, other than a site header photo (below), is processed with `sharp`: EXIF auto-rotation, resized down to a maximum width of 1980 px (never enlarged), and re-encoded to WebP (quality 82). The stored file is always `<uuid>.webp` served under `/uploads/`, and the `media` row records `mime_type = image/webp` and the size of the processed file.
 - Image URLs are **immutable after upload**. Changing a URL after the fact would silently break all content items that reference it.
 - Cards (via `data.thumbnail`) and Posters (via `data.imageUrl`) both reference images by their stored URL.
 - The admin Media page provides a gallery view, filter by usage (all / in use / not in use), per-image usage info (which content item uses it), and a delete action for unused images.
 - Usage detection: `GET /api/admin/media` and `DELETE /api/admin/media/:id` scan both `content_items.data` and `content_translations.data` for `imageUrl` and `thumbnail` field matches. This covers both base images and locale-specific image overrides on Poster and Card types. If a future content type stores images under a different JSONB field name, the usage query must be extended (see ADR-003).
-- Delete is blocked server-side (HTTP 409) for any image currently referenced by a content item or used as a series cover (`series.cover_image`, FR-129); the media library lists the series name as the user.
+- Delete is blocked server-side (HTTP 409) for any image currently referenced by a content item, used as a series cover (`series.cover_image`, FR-129) or as a site's header photo (`sites.header_image_id`, BR-016); the media library lists the series or site name as the user.
 - Share-preview derivative: the first time a link-preview crawler (or the admin preview) needs an image, the API builds `<UPLOADS_DIR>/og/<uuid>.v2.jpg` — progressive JPEG of the image as is, at its own aspect, fitted inside 1200×1200 (smaller only when needed to stay ≤ 300 000 bytes), no padding or crop (ADR-030) — and serves it immutable at `/uploads/og/<uuid>.v2.jpg`. Deleting the media row deletes the derivative. See FR-087.
+- Site header photo (FR-150 – FR-152, BR-016, ADR-038): cropped to 2:1 in the browser to at most 2400 × 1200 px (never enlarged) and uploaded as JPEG. The server turns it by EXIF, crops to 2:1 from the centre if needed and writes WebP (quality 78) without metadata, 640, 960, 1440, 1920 and 2400 px wide, skipping widths above the crop's own and always including the crop's width. All files belong to one `media` row: `url` is the largest (`<uuid>.webp`), `variants` lists all of them (`<uuid>-w<width>.webp`), and deleting the row deletes them all. The photo stays in the library, so an item can use its largest file too.
+- Editorial rule, not enforced in code: photos are public, so the church should have permission from recognisable people, especially children.
 
 ## Ordering and Site Scoping — Relationship
 - **Order is global and admin-defined.** Site scoping only controls visibility (show/hide), never the order items appear.

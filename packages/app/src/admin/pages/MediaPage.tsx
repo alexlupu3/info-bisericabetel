@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { api, type MediaItem } from '../api/client'
+import { api, smallestUrl, type MediaItem } from '../api/client'
 import { useToast } from '../context/ToastContext'
 
 type Filter = 'all' | 'in-use' | 'unused'
@@ -96,7 +96,7 @@ function MediaCard({ item, onDelete, deleting }: {
     <div className="theme-card flex flex-col" data-testid="media-card">
       <div className="aspect-square overflow-hidden bg-(--surface)">
         <img
-          src={item.url}
+          src={smallestUrl(item)}
           alt={item.originalName}
           className="w-full h-full object-cover"
           loading="lazy"
@@ -115,7 +115,7 @@ function MediaCard({ item, onDelete, deleting }: {
             </span>
             {item.usedBy.map(u => (
               <p key={u.id} className="text-xs font-content text-(--muted) truncate" title={u.name}>
-                {u.type === 'series' ? `Serie: ${u.name}` : u.name}
+                {u.type === 'series' ? `Serie: ${u.name}` : u.type === 'site' ? `Locație: ${u.name}` : u.name}
               </p>
             ))}
           </div>

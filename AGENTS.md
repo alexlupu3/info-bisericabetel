@@ -23,6 +23,7 @@ Deployed as a single container on CapRover (the API process also serves the buil
 | Admin API routes | `packages/api/src/routes/admin/*.ts` |
 | Remote MCP endpoint | `packages/api/src/routes/mcp.ts` |
 | Business logic / background jobs | `packages/api/src/services/` |
+| Sites as readers get them; media files, header photo sizes and in-use check | `packages/api/src/services/{sites,media-files}.ts` |
 | DB schema (Drizzle) | `packages/api/src/db/schema.ts` |
 | SQL migrations | `packages/api/src/db/migrations/NNNN_name.sql` |
 | Migration runner | `packages/api/src/db/migrate.ts` |
@@ -31,6 +32,7 @@ Deployed as a single container on CapRover (the API process also serves the buil
 | Admin dialog primitive / unsaved-changes guard | `packages/app/src/admin/components/ui/Dialog.tsx`, `packages/app/src/admin/context/UnsavedChangesContext.tsx` |
 | Shared UI wrappers over ui-sdk (menu, select, switch, tooltip) | `packages/app/src/ui/` |
 | Romanian names of content states and types; shared dialog-form look | `packages/app/src/admin/labels.ts`, `packages/app/src/admin/components/ui/form.tsx` |
+| Site header photo: admin row and crop dialog; public layer; shared types and `<img>` attributes | `packages/app/src/admin/components/sites/`, `packages/app/src/public/components/HeroPhoto.tsx`, `packages/shared/src/header-image.ts` |
 | Public pages / components / hooks | `packages/app/src/public/{pages,components,hooks,context}/` |
 | Public UI string keys | `packages/app/src/public/i18n/keys.ts` |
 | Global styles and theme tokens | `packages/app/src/index.css` |
@@ -61,7 +63,7 @@ pnpm release          # release-it: bumps version, tags, regenerates CHANGELOG.m
 
 Ports: Vite 5173, local API 3100, container 80. Every environment variable is documented in `docs/architecture/configuration.md` — add new ones there, not here.
 
-Testing reality: every Cypress spec stubs the API with `cy.intercept`, so the API does not need to run for `pnpm test`, and backend behaviour is **not** covered by the suite. `pnpm test:unit` covers pure helpers (e.g. `services/time.ts`, `services/rss.ts`, `packages/shared/src/event-time.ts`) and response compression and caching headers (`services/compression.test.ts`); routes and SQL are untested, except `services/series-translation.test.ts`, `services/series-look.test.ts`, `services/account-links.test.ts` and `services/email/email-settings.test.ts`, which are skipped unless `TEST_DATABASE_URL` points at a disposable PostgreSQL. Verify API changes manually (or add tests that exercise them) and say so in your report.
+Testing reality: every Cypress spec stubs the API with `cy.intercept`, so the API does not need to run for `pnpm test`, and backend behaviour is **not** covered by the suite. `pnpm test:unit` covers pure helpers (e.g. `services/time.ts`, `services/rss.ts`, `packages/shared/src/event-time.ts`) and response compression and caching headers (`services/compression.test.ts`); routes and SQL are untested, except `services/series-translation.test.ts`, `services/series-look.test.ts`, `services/account-links.test.ts`, `services/email/email-settings.test.ts` and the database half of `services/header-photo.test.ts`, which are skipped unless `TEST_DATABASE_URL` points at a disposable PostgreSQL. Verify API changes manually (or add tests that exercise them) and say so in your report.
 
 Any `/api/*` request a spec leaves un-stubbed gets a 404 from a catch-all in `cypress/support/e2e.ts` and shows as an `unstubbed` entry in the Cypress command log. It never reaches :3100, so the suite behaves the same whether or not `pnpm dev:api` is running. Stubs in a spec override the catch-all. A spy-only `cy.intercept(...).as()` therefore sees a 404 unless the spec adds a response.
 

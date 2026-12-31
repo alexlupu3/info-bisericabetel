@@ -41,7 +41,7 @@ All routes live under `/admin`. The ones marked ★ are visible to the **super-a
 | `/admin/archive` | Soft-deleted items: restore them to draft or delete them permanently. |
 | `/admin/media` | Media library: browse uploads, see where each is used, delete unused ones. |
 | `/admin/analytics` | Analytics dashboard. |
-| `/admin/locations` ★ | Manage church sites. |
+| `/admin/locations` ★ | Manage church sites: name, colour, address and header photo (FR-151). |
 | `/admin/users` ★ | Manage admin accounts: invite by email or temporary password, reset passwords (FR-148). |
 | `/admin/forgot-password`, `/admin/set-password` | Ask for a reset link; choose a password from a reset or invitation link (FR-147). |
 | `/admin/email` ★ | Email service: API key, sender, test, on/off, recent messages (FR-145, [ADR-037](docs/decisions/ADR-037-email-through-a-provider-interface.md)). |
@@ -84,7 +84,7 @@ Both create a **super-admin**. Further admins are created in `/admin/users`.
 
 **Optional: real data.** `pnpm seed:dev` replaces the dev database and uploads with a copy of live (read-only on live). Set `LIVE_SSH` (or `LIVE_DATABASE_URL`, which copies the database only, not uploads) in `.env` first; see [configuration.md](docs/architecture/configuration.md#seeding-from-live-scriptsseed-from-livesh). Live users come along, so log in with live credentials.
 
-Without database access, `pnpm seed:public:dev` rebuilds the dev content from the public website instead: sites, languages, UI strings, currently visible items, their groups and images. Drafts, archived items, users, analytics and short links are not public and are not copied, and local users are kept, so create a local admin first (step 6).
+Without database access, `pnpm seed:public:dev` rebuilds the dev content from the public website instead: sites, languages, UI strings, currently visible items, their groups and images. Header photos, drafts, archived items, users, analytics and short links are not public and are not copied, and local users are kept, so create a local admin first (step 6).
 
 The minimum variables are `DATABASE_URL`, `JWT_SECRET` and (for the compose databases) `DB_PASSWORD`. Every variable is documented in [docs/architecture/configuration.md](docs/architecture/configuration.md).
 

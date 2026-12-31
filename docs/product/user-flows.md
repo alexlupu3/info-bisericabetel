@@ -297,3 +297,12 @@ Member-facing flows come first, followed by admin flows.
   - Open the link from the email within an hour, choose a new password and sign in with it
 - Success state: the new password works, and every device that was signed in is signed out (within 15 minutes)
 - Failure or edge states: the link is used, expired, or the page was reloaded → the page says so before anything is typed and offers a new one. Someone else is signed in in this browser → the link still works, and they are signed out. Email is off → the link is not shown; an admin asks a super-admin for a temporary password (Flow 4)
+
+### Flow 26 (Super-Admin) — Adding a site's header photo
+- Trigger: a site's page should show a photo of that location
+- Steps:
+  - On the Locations page (`/admin/locations`), in the site's "Fotografie antet" row, click "Adaugă fotografie" and choose a file
+  - In the dialog, drag and zoom the photo inside the 2:1 frame; the two guides mark what a phone shows
+  - Click "Salvează"
+- Success state: a toast confirms, the card shows the photo and the site's page has it behind the hero
+- Failure or edge states: the file cannot be read → an error and nothing changes; the crop is narrower than 1200 px → a warning, saving is still possible; saving fails → the dialog stays open with an error. Later, "Înlocuiește" repeats the flow and "Elimină" removes the photo after a confirmation (BR-016)

@@ -1,3 +1,5 @@
+import type { SiteHeaderImage } from './header-image.js'
+
 export interface Site {
   slug: string
   name: string
@@ -16,6 +18,8 @@ export interface Site {
   longitude?: number | null
   telephone?: string | null
   email?: string | null
+  /** The photo behind the hero of the site's own page (spec 17); absent in older cached responses = none. */
+  headerImage?: SiteHeaderImage | null
 }
 
 export type ContentType = 'card' | 'richtext' | 'poster' | 'video'
@@ -264,3 +268,4 @@ export * from './accent.js'
 export * from './hero-title.js'
 export * from './password.js'
 export * from './email.js'
+export * from './header-image.js'

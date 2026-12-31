@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, type Site, type SiteUpdate } from '../api/client'
 import { useToast } from '../context/ToastContext'
+import HeaderPhotoRow from '../components/sites/HeaderPhotoRow'
 
 export default function LocationsPage() {
   const { data, isLoading } = useQuery({ queryKey: ['sites'], queryFn: api.sites.list })
@@ -186,6 +187,8 @@ function SiteCard({ site }: { site: Site }) {
           )}
         </div>
       )}
+
+      <HeaderPhotoRow site={site} />
     </div>
   )
 }

@@ -635,6 +635,87 @@
     text-wrap: balance;
   }
 
+  /* A site's photo behind the top of its page (ADR-038). It is as tall as its full 2:1 crop
+     where the screen allows (70svh keeps the title in the first view), and 18rem on phones.
+     The title starts near its lower edge, so only a short strip has to fade: at most 15 % of
+     the photo is left from just above the title (room for the marks on Ă and Ș) down, which
+     keeps the title in any accent at 3:1. The logo and switcher are white in both
+     themes, over a light shade and their own soft shadow, so they read on any photo. */
+  .betel-hero-with-photo {
+    --hero-photo-height: max(18rem, min(50vw, 70svh));
+    --hero-photo-tail: 1.5rem;
+    --hero-photo-fade: 5rem;
+    --hero-bar: 4rem;
+    --hero-title-top: calc(var(--hero-photo-height) - var(--hero-photo-tail));
+    position: relative;
+  }
+  .betel-hero-image {
+    --hero-fade-end: calc(var(--hero-title-top) - 1.5rem);
+    --hero-photo-mask: linear-gradient(
+      to bottom,
+      rgb(0 0 0 / 1) calc(var(--hero-fade-end) - var(--hero-photo-fade)),
+      rgb(0 0 0 / 0.85) calc(var(--hero-fade-end) - var(--hero-photo-fade) * 0.75),
+      rgb(0 0 0 / 0.3) calc(var(--hero-fade-end) - var(--hero-photo-fade) * 0.2),
+      rgb(0 0 0 / 0.15) var(--hero-fade-end),
+      transparent 100%
+    );
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: var(--hero-photo-height);
+    object-fit: cover;
+    filter: saturate(0.15);
+    -webkit-mask-image: var(--hero-photo-mask);
+    mask-image: var(--hero-photo-mask);
+    pointer-events: none;
+    user-select: none;
+  }
+  .betel-hero-with-photo::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 9rem;
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.4) 3.5rem, rgb(0 0 0 / 0.12) 6.5rem, transparent);
+    pointer-events: none;
+  }
+  .betel-hero-with-photo > div {
+    position: relative;
+    z-index: 1;
+  }
+  .betel-hero-with-photo .betel-masthead {
+    margin-top: calc(var(--hero-title-top) - var(--hero-bar));
+  }
+  /* Doubled class names: these win over the theme, hover and open rules. */
+  .betel-hero-with-photo .betel-switcher.betel-switcher {
+    color: #fff;
+    text-shadow: 0 0 2px rgb(0 0 0 / 0.6), 0 0 8px rgb(0 0 0 / 0.6);
+  }
+  .betel-hero-with-photo .betel-switcher svg {
+    filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.6));
+  }
+  .betel-hero-with-photo .betel-logo.betel-logo-bar.betel-logo-bar {
+    filter: drop-shadow(0 0 4px rgb(0 0 0 / 0.5));
+  }
+  @media (min-width: 40rem) {
+    .betel-hero-with-photo {
+      --hero-photo-tail: 3rem;
+      --hero-photo-fade: 8rem;
+      --hero-bar: 4.5rem;
+    }
+  }
+
+  /* The part of the 2:1 crop a 375 px phone shows (admin crop dialog). */
+  .header-photo-guides {
+    position: absolute;
+    inset-block: 0;
+    left: 17.5%;
+    right: 17.5%;
+    border-inline: 1px dashed #fff;
+    filter: drop-shadow(0 0 1px #000);
+    pointer-events: none;
+  }
+
   /* The church's website, in the footer. */
   .betel-website-link {
     display: inline-block;
@@ -1280,16 +1361,16 @@
 
 /* Reset native controls, including the UA border on <dialog>. */
 input, select, textarea, button, dialog, hr { border: 0; }
-input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea {
+input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), select, textarea {
   background: var(--field);
 }
 /* Admin fields show where they are at rest too: a quiet bottom line, which the focus line below
    replaces (spec 14). `.field-frame` is a field made of several parts, such as a prefix and an
    input. `:where()` keeps the focus rule stronger. */
-:where(:root.admin-theme :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea, .markdown-editor, .field-frame)) {
+:where(:root.admin-theme :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), select, textarea, .markdown-editor, .field-frame)) {
   box-shadow: inset 0 -1px 0 var(--field-edge);
 }
-input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):focus, textarea:focus {
+input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):focus, textarea:focus {
   box-shadow: inset 0 -2px 0 var(--accent-ring);
 }
 :root :is(a, button, input, select, textarea, summary, [tabindex], [role="button"], [contenteditable="true"]):focus-visible {

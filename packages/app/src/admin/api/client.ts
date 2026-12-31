@@ -1,5 +1,5 @@
 import type {
-  Site, SqlQueryResult, ShortLink as SharedShortLink, ShortLinkPreview, ShortLinkPreviewMode,
+  MediaVariant, Site, SqlQueryResult, ShortLink as SharedShortLink, ShortLinkPreview, ShortLinkPreviewMode,
   AdminSeries, SeriesInput, SeriesTranslation,
   AccountDelivery, AccountDeliveryResult, AccountLinkPurpose,
   EmailLogEntry, EmailSettings, EmailSettingsInput, EmailTestResult,
@@ -63,12 +63,15 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
 
-  const res = await authFetch(path, {
+  return send<T>(path, {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
+}
 
+async function send<T>(path: string, init: RequestInit): Promise<T> {
+  const res = await authFetch(path, init)
   if (res.status === 204) return undefined as T
   const data = await res.json()
   if (!res.ok) throw Object.assign(new Error(data.error ?? res.statusText), { status: res.status, data })
@@ -160,6 +163,13 @@ export interface MediaItem {
   id: string; url: string; filename: string
   originalName: string; size: number; mimeType: string
   createdAt: string; usedBy: MediaUsedBy[]
+  /** Generated sizes, ascending (header photos, ADR-038); null for ordinary uploads. */
+  variants?: MediaVariant[] | null
+}
+
+/** The lightest file of an image, for thumbnails. */
+export function smallestUrl(m: MediaItem): string {
+  return m.variants?.length ? `/uploads/${m.variants[0].filename}` : m.url
 }
 
 export interface AuditLogEntry {
@@ -330,6 +340,12 @@ export const api = {
     list:   () => get<{ sites: Site[] }>('/api/sites'),
     update: (slug: string, body: SiteUpdate) =>
       patch<Site>(`/api/admin/sites/${slug}`, body),
+    setHeaderImage: (slug: string, image: Blob, name: string) => {
+      const body = new FormData()
+      body.append('file', image, name)
+      return send<Site>(`/api/admin/sites/${slug}/header-image`, { method: 'PUT', body })
+    },
+    removeHeaderImage: (slug: string) => del<Site>(`/api/admin/sites/${slug}/header-image`),
   },
   users: {
     list:   () => get<{ users: User[] }>('/api/admin/users'),

@@ -16,6 +16,7 @@ import { createShortLink, listShortLinks } from '../services/short-links.js'
 import { isServiceError } from '../services/errors.js'
 import { MCP_SESSION_LIMITS, SessionRegistry } from '../services/mcp-sessions.js'
 import { invalidContentData } from '../services/content-validation.js'
+import { listSites } from '../services/sites.js'
 import { applyLocation } from '../services/event-location.js'
 import { dropTranslatedLocation } from '../services/content-translations.js'
 import {
@@ -63,7 +64,7 @@ function buildMcpServer(): McpServer {
 
   const handlers: ToolHandlers = {
     // ── list_sites ──────────────────────────────────────────────
-    list_sites: async () => ok(await db.select().from(sites)),
+    list_sites: async () => ok(await listSites()),
 
     // ── list_groups ─────────────────────────────────────────────
     list_groups: async () => ok(

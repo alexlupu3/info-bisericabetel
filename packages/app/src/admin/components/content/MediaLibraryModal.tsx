@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { api } from '../../api/client'
+import { api, smallestUrl } from '../../api/client'
 import Dialog, { DialogBody } from '../ui/Dialog'
 
 /**
@@ -35,7 +35,7 @@ export default function MediaLibraryModal({ onSelect, onClose }: {
               data-testid={`media-library-item-${m.id}`}
               className="theme-secondary hover:bg-(--surface-3) transition-colors group flex flex-col text-left">
               <div className="aspect-square overflow-hidden bg-(--surface)">
-                <img src={m.url} alt={m.originalName} className="w-full h-full object-cover group-hover:opacity-80 transition-opacity" loading="lazy" />
+                <img src={smallestUrl(m)} alt={m.originalName} className="w-full h-full object-cover group-hover:opacity-80 transition-opacity" loading="lazy" />
               </div>
               <p className="p-1.5 text-xs font-content text-(--muted) truncate">{m.originalName || m.filename}</p>
             </button>

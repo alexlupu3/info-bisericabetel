@@ -1,12 +1,12 @@
 import type { FastifyInstance } from 'fastify'
-import { createWriteStream, mkdirSync, statSync, unlinkSync } from 'fs'
+import { mkdirSync, statSync } from 'fs'
 import { join } from 'path'
 import { randomUUID } from 'crypto'
 import sharp from 'sharp'
 import { db } from '../../db/client.js'
-import { media, contentItems, contentTranslations, series } from '../../db/schema.js'
+import { media, contentItems, contentTranslations, series, sites } from '../../db/schema.js'
 import { eq, sql } from 'drizzle-orm'
-import { deleteOgDerivative } from '../../services/og-image.js'
+import { deleteMediaIfUnused } from '../../services/media-files.js'
 
 const UPLOADS_DIR = process.env.UPLOADS_DIR || join(process.cwd(), '..', 'uploads')
 const MAX_UPLOAD_SIZE = 5 * 1024 * 1024 // 5 MB — enforced by Fastify (bodyLimit + multipart fileSize). A reverse proxy in front (e.g. CapRover's nginx) must allow at least this much.
@@ -90,6 +90,12 @@ export async function adminMediaRoutes(app: FastifyInstance) {
           .from(series)
           .where(eq(series.coverImage, m.url))
 
+        // So does a site's header photo (spec 17 FR-152).
+        const siteUsers = await db
+          .select({ slug: sites.slug, name: sites.name })
+          .from(sites)
+          .where(eq(sites.headerImageId, m.id))
+
         const seen = new Set<string>()
         const allUsers = [...directUsers, ...transUsers].filter(u => {
           if (seen.has(u.id)) return false
@@ -105,6 +111,7 @@ export async function adminMediaRoutes(app: FastifyInstance) {
               return { id: u.id, type: u.type, name: d.name ?? d.title ?? u.id }
             }),
             ...seriesUsers.map(s => ({ id: s.id, type: 'series', name: s.name })),
+            ...siteUsers.map(s => ({ id: s.slug, type: 'site', name: s.name })),
           ],
         }
       })
@@ -120,39 +127,9 @@ export async function adminMediaRoutes(app: FastifyInstance) {
     const [row] = await db.select().from(media).where(eq(media.id, id))
     if (!row) return reply.code(404).send({ error: 'Not found' })
 
-    // Check if in use — either directly on content items or via locale-specific translations
-    const [inUseItem] = await db
-      .select({ id: contentItems.id })
-      .from(contentItems)
-      .where(sql`${contentItems.data}->>'imageUrl' = ${row.url} OR ${contentItems.data}->>'thumbnail' = ${row.url}`)
-      .limit(1)
-
-    const [inUseTrans] = await db
-      .select({ id: contentTranslations.id })
-      .from(contentTranslations)
-      .where(sql`${contentTranslations.data}->>'imageUrl' = ${row.url} OR ${contentTranslations.data}->>'thumbnail' = ${row.url}`)
-      .limit(1)
-
-    const [inUseSeries] = await db
-      .select({ id: series.id })
-      .from(series)
-      .where(eq(series.coverImage, row.url))
-      .limit(1)
-
-    if (inUseItem || inUseTrans || inUseSeries) {
+    if (!(await deleteMediaIfUnused(row))) {
       return reply.code(409).send({ error: 'Image is in use and cannot be deleted' })
     }
-
-    // Delete file from disk
-    try {
-      unlinkSync(join(UPLOADS_DIR, row.filename))
-    } catch {
-      // File may already be missing — continue with DB cleanup
-    }
-    // Its share-image derivative belongs to the row too (spec 06 FR-087).
-    await deleteOgDerivative(row.filename).catch(err => req.log.warn({ err }, 'could not delete og derivative'))
-
-    await db.delete(media).where(eq(media.id, id))
     return reply.code(204).send()
   })
 }
